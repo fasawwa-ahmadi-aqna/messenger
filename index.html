@@ -520,6 +520,7 @@
 							<option value="Yusuf Mansyur - Al-Mulk">Surah Al-Mulk</option>
 							<option value="Midnight - Starlight">Midnight Lo-Fi Chill</option>
 						</select>
+
 						<div class="flex items-center gap-2">
 							<span class="text-[10px] text-slate-400 font-mono w-8" id="currentTime">0:00</span>
 							<input type="range" id="musicProgress" class="music-progress flex-1" min="0" max="100" value="0" step="0.1">
@@ -1369,6 +1370,7 @@
         }
 
         function initBbmApp(userRef) {
+            // ========== ADD CONTACT (dengan auto-mutual) ==========
             addContactBtn.onclick = async () => {
                 const targetPin = await inputDialog('Tambah Kontak', 'Masukkan PIN Messenger teman...');
                 if (!targetPin) return;
@@ -1381,8 +1383,28 @@
                         Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'PIN Tidak Ditemukan', text: 'PIN Messenger tersebut tidak ditemukan!' });
                         return;
                     }
+
+                    // Cek apakah sudah ada di kontak saya
+                    const mySnap = await getDoc(userRef);
+                    const myCurrentContacts = (mySnap.exists() ? mySnap.data().contacts : []) || [];
+                    const targetData = targetSnap.data();
+                    const targetContacts = targetData.contacts || [];
+
+                    if (myCurrentContacts.includes(cleanPin)) {
+                        toastInfo(`${targetData.name} sudah ada di daftar kontak kamu.`);
+                        return;
+                    }
+
+                    // 1. Tambahkan target ke kontak saya
                     await updateDoc(userRef, { contacts: arrayUnion(cleanPin) });
-                    toastSuccess(`Berhasil meng-add kontak ${cleanPin}!`);
+
+                    // 2. AUTO-MUTUAL: Tambahkan saya ke kontak target (jika belum ada)
+                    if (!targetContacts.includes(myPin)) {
+                        await updateDoc(targetRef, { contacts: arrayUnion(myPin) });
+                        toastSuccess(`Berhasil! ${targetData.name} juga otomatis mendapat kontak kamu.`);
+                    } else {
+                        toastSuccess(`Berhasil meng-add ${targetData.name} ke daftar kontak!`);
+                    }
                 } catch (err) {
                     Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Gagal Menambahkan Kontak', text: err.message });
                 }
@@ -1459,11 +1481,11 @@
                             });
                             item.querySelector('.delete-btn').addEventListener('click', async (e) => {
                                 e.stopPropagation();
-                                const ok = await confirmDialog('Hapus Kontak?', `Hapus ${userData.name} (${userData.pin}) dari daftar kontak?`, 'Ya, Hapus', 'warning');
+                                const ok = await confirmDialog('Hapus Kontak?', `Hapus ${userData.name} (${userData.pin}) dari daftar kontak kamu?`, 'Ya, Hapus', 'warning');
                                 if (ok) {
                                     try {
                                         await updateDoc(userRef, { contacts: arrayRemove(userData.pin) });
-                                        toastSuccess(`Kontak ${userData.name} dihapus.`);
+                                        toastSuccess(`Kontak ${userData.name} dihapus dari daftar kamu.`);
                                     } catch (err) {
                                         Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Gagal Menghapus', text: err.message });
                                     }
@@ -1661,4 +1683,3 @@
     </script>
 </body>
 </html>
-
