@@ -604,7 +604,12 @@
                     <input type="file" id="avatarFileInput" accept="image/*" class="hidden">
                 </div>
                 <div class="info flex-1 overflow-hidden">
-                    <div class="name font-bold text-sm text-slate-100 truncate" id="myName">Memuat...</div>
+                    <div class="name font-bold text-sm text-slate-100 truncate cursor-pointer hover:text-emerald-400 transition-colors flex items-center gap-1.5 group" 
+						 id="myName" 
+						 title="Klik untuk ubah nama">
+						<span id="myNameText">Memuat...</span>
+						<span class="text-[11px] opacity-50 group-hover:opacity-100 transition-opacity">✏️</span>
+					</div>					
                     <div class="pm text-xs text-slate-400 truncate hover:text-slate-200 transition-colors cursor-pointer italic" id="editPmBtn" title="Klik untuk ubah PM">Belum ada PM (Klik untuk ubah)</div>
                 </div>
             </div>
@@ -651,7 +656,7 @@
 					</button>
 
 				  <div id="musicPlayerBox" 
-					   class="music-player-box w-full bg-gradient-to-br from-slate-800/95 to-slate-900/95 backdrop-blur-md px-4 py-3 border-b border-slate-700/80 flex flex-col gap-2.5 mt-1 rounded-xl shadow-2xl
+					   class="music-player-box w-9/12 bg-gradient-to-br from-slate-800/95 to-slate-900/95 backdrop-blur-md px-4 py-3 border-b border-slate-700/80 flex flex-col gap-2.5 mt-1 rounded-xl shadow-2xl
 							  absolute top-full left-0 right-0 mt-2 origin-top
 							  scale-y-0 opacity-0 pointer-events-none
 							  transition-all duration-300 ease-out z-10">
@@ -946,6 +951,8 @@
         const appContainer = document.getElementById('appContainer');
 
         let myPin = null;
+		let userFullName = "";
+		let userEmail = "";
         let displayName = "";
         let userPm = "Available";
         let userMusic = "";
@@ -1426,18 +1433,26 @@
         });
 
         function setupDashboard(userData) {
-            myName.innerText = userData.name;
-            editPmBtn.innerText = userData.pm || "Available";
-            myMusicDisplay.innerText = userData.music ? `🎵 Listening: ${userData.music}` : "Status: Tidak memutar lagu";
-            myAvatar.src = userData.avatar || `https://i.pravatar.cc/150?u=${userData.pin}`;
-            myPinDisplay.innerText = "PIN: " + userData.pin;
-            registerView.classList.add('hidden');
-            loginView.classList.add('hidden');
-            homeView.classList.remove('hidden');
-            const userRef = doc(db, "users", userData.pin);
-            initBbmApp(userRef);
-            startGlobalMessageListener();
-        }
+			displayName = userData.name || "User";
+			userFullName = userData.fullName || "";
+			userEmail = userData.email || "";
+
+			if (myNameText) {
+				myNameText.innerText = displayName;
+			} else {
+				myName.innerText = displayName;
+			}
+			editPmBtn.innerText = userData.pm || "Available";
+			myMusicDisplay.innerText = userData.music ? `🎵 Listening: ${userData.music}` : "Status: Tidak memutar lagu";
+			myAvatar.src = userData.avatar || `https://i.pravatar.cc/150?u=${userData.pin}`;
+			myPinDisplay.innerText = "PIN: " + userData.pin;
+			registerView.classList.add('hidden');
+			loginView.classList.add('hidden');
+			homeView.classList.remove('hidden');
+			const userRef = doc(db, "users", userData.pin);
+			initBbmApp(userRef);
+			startGlobalMessageListener();
+		}
 
         logoutBtn.addEventListener('click', async () => {
             const ok = await confirmDialog('Keluar Akun?', 'Kamu akan keluar dari akun ini dan perlu memasukkan PIN lagi untuk masuk.', 'Ya, Keluar', 'question');
@@ -1472,6 +1487,90 @@
                 toastSuccess("PM berhasil diperbarui!");
             }
         });
+		
+		const myNameText = document.getElementById('myNameText'); // hapus baris ini jika tidak pakai <span> di dalam #myName
+
+		myName.addEventListener('click', async () => {
+			if (!myPin) return;
+
+			const { value: formValues, isConfirmed } = await Swal.fire({
+				...SWAL_THEME,
+				title: 'Edit Profil',
+				html: `
+					<div class="flex flex-col gap-2.5 text-left mt-2">
+						<div>
+							<label class="block text-[11px] text-slate-400 mb-1">Nama Tampilan (Username)</label>
+							<input id="swalInputDisplayName" class="swal2-input w-full m-0" placeholder="Nama Tampilan" value="${displayName.replace(/"/g, '&quot;')}">
+						</div>
+						<div>
+							<label class="block text-[11px] text-slate-400 mb-1">Nama Lengkap</label>
+							<input id="swalInputFullName" class="swal2-input w-full m-0" placeholder="Nama Lengkap" value="${userFullName.replace(/"/g, '&quot;')}">
+						</div>
+						<div>
+							<label class="block text-[11px] text-slate-400 mb-1">Alamat Email</label>
+							<input id="swalInputEmail" type="email" class="swal2-input w-full m-0" placeholder="email@contoh.com" value="${userEmail.replace(/"/g, '&quot;')}">
+						</div>
+					</div>
+				`,
+				showCancelButton: true,
+				confirmButtonText: 'Simpan',
+				cancelButtonText: 'Batal',
+				focusConfirm: false,
+				preConfirm: () => {
+					const nameVal = document.getElementById('swalInputDisplayName').value.trim();
+					const fullNameVal = document.getElementById('swalInputFullName').value.trim();
+					const emailVal = document.getElementById('swalInputEmail').value.trim();
+
+					if (!nameVal) {
+						Swal.showValidationMessage('Nama tampilan tidak boleh kosong!');
+						return false;
+					}
+					if (!fullNameVal) {
+						Swal.showValidationMessage('Nama lengkap tidak boleh kosong!');
+						return false;
+					}
+					if (!emailVal || !emailVal.includes('@')) {
+						Swal.showValidationMessage('Masukkan alamat email yang valid!');
+						return false;
+					}
+
+					return {
+						name: nameVal,
+						fullName: fullNameVal,
+						email: emailVal
+					};
+				}
+			});
+
+			if (isConfirmed && formValues) {
+				try {
+					displayName = formValues.name;
+					userFullName = formValues.fullName;
+					userEmail = formValues.email;
+
+					if (myNameText) {
+						myNameText.innerText = displayName;
+					} else {
+						myName.innerText = displayName;
+					}
+
+					await updateDoc(doc(db, "users", myPin), {
+						name: displayName,
+						fullName: userFullName,
+						email: userEmail
+					});
+
+					toastSuccess("Profil berhasil diperbarui!");
+				} catch (err) {
+					Swal.fire({
+						...SWAL_THEME,
+						icon: 'error',
+						title: 'Gagal Memperbarui Profil',
+						text: err.message
+					});
+				}
+			}
+		});
 
         // ========== GLOBAL MESSAGE LISTENER (untuk notifikasi) ==========
         let unsubscribeGlobal = null;
