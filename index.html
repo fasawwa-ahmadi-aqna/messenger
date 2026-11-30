@@ -564,28 +564,29 @@
         </div>
 
         <!-- HALAMAN 2: CHAT ROOM -->
-        <div id="chatView" class="view flex-1 flex flex-col overflow-hidden bg-slate-950 hidden">
-            <div class="chat-header bg-slate-900/90 backdrop-blur-md px-3.5 py-2.5 border-b border-slate-800 flex items-center gap-3 z-10">
-                <button id="backBtn" class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-1.5 rounded-lg text-xs transition-all flex items-center justify-center">❮</button>
-                <img id="chatTargetAvatar" class="avatar w-9 h-9 rounded-full object-cover bg-slate-800 ring-2 ring-slate-700" src="" alt="DP">
-                <div class="chat-header-info flex-1 overflow-hidden">
-                    <div class="name font-bold text-sm text-slate-100 truncate" id="chatTargetName">Target</div>
-                    <div class="pm text-[11px] text-slate-400 truncate" id="chatTargetPm">Status...</div>
-                </div>
-                <button id="inviteMemberBtn" class="hidden bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-md text-xs font-semibold transition-all">+ Invite</button>
-            </div>
+        <div id="chatView" class="view h-[100dvh] max-h-[100dvh] w-full flex flex-col overflow-hidden bg-slate-950 hidden">
 
-            <div id="messagesList" class="chat-messages flex-1 p-4 overflow-y-auto flex flex-col gap-3 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:16px_16px]"></div>
-            
-            <form id="chatForm" class="chat-input p-2.5 bg-slate-900 border-t border-slate-800 flex gap-2 items-center">
-                <label for="imageInput" class="file-label bg-slate-800 hover:bg-slate-700 text-slate-300 p-2.5 rounded-xl cursor-pointer text-sm font-bold transition-all border border-slate-700/60" title="Kirim Gambar">📷</label>
-                <input type="file" id="imageInput" accept="image/*" class="hidden">
-                <input type="text" id="messageInput" placeholder="Tulis pesan..." autocomplete="off"
-                       class="flex-1 bg-slate-800/90 border border-slate-700/60 rounded-xl px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-all">
-                <button type="button" id="pingBtn" class="btn-ping bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 px-3 py-2 rounded-xl font-bold text-xs transition-all active:scale-95">PING</button>
-                <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl font-bold text-xs shadow-md shadow-emerald-950/40 transition-all active:scale-95">Kirim</button>
-            </form>
-        </div>
+			<div class="chat-header shrink-0 bg-slate-900/90 backdrop-blur-md px-3.5 py-2.5 border-b border-slate-800 flex items-center gap-3 z-10">
+				<button id="backBtn" class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-1.5 rounded-lg text-xs transition-all flex items-center justify-center">❮</button>
+				<img id="chatTargetAvatar" class="avatar w-9 h-9 rounded-full object-cover bg-slate-800 ring-2 ring-slate-700" src="" alt="DP">
+				<div class="chat-header-info flex-1 overflow-hidden">
+					<div class="name font-bold text-sm text-slate-100 truncate" id="chatTargetName">Target</div>
+					<div class="pm text-[11px] text-slate-400 truncate" id="chatTargetPm">Status...</div>
+				</div>
+				<button id="inviteMemberBtn" class="hidden bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-md text-xs font-semibold transition-all">+ Invite</button>
+			</div>
+
+			<div id="messagesList" class="chat-messages flex-1 min-h-0 p-4 overflow-y-auto flex flex-col gap-3 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:16px_16px]"></div>
+			
+			<form id="chatForm" class="chat-input shrink-0 p-2.5 bg-slate-900 border-t border-slate-800 flex gap-2 items-center">
+				<label for="imageInput" class="file-label bg-slate-800 hover:bg-slate-700 text-slate-300 p-2.5 rounded-xl cursor-pointer text-sm font-bold transition-all border border-slate-700/60" title="Kirim Gambar">📷</label>
+				<input type="file" id="imageInput" accept="image/*" class="hidden">
+				<input type="text" id="messageInput" placeholder="Tulis pesan..." autocomplete="off"
+					   class="flex-1 min-w-0 bg-slate-800/90 border border-slate-700/60 rounded-xl px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-all">
+				<button type="button" id="pingBtn" class="btn-ping shrink-0 bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 px-3 py-2 rounded-xl font-bold text-xs transition-all active:scale-95">PING</button>
+				<button type="submit" class="shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl font-bold text-xs shadow-md shadow-emerald-950/40 transition-all active:scale-95">Kirim</button>
+			</form>
+		</div>
 
     </div>
 
