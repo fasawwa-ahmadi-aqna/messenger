@@ -369,61 +369,91 @@
     <!-- App Container -->
     <div class="w-full sm:max-w-md bg-slate-900 sm:rounded-2xl shadow-2xl shadow-emerald-950/40 border border-slate-800/80 overflow-hidden flex flex-direction-col h-screen sm:h-[90vh] relative transition-all duration-300" id="appContainer">
         
-        <!-- HALAMAN 0A: REGISTRASI -->
-        <div id="registerView" class="view flex-1 flex flex-col justify-center items-center p-6 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950/40 text-center overflow-y-auto">
-            <div class="w-16 h-16 bg-gradient-to-tr from-emerald-500 to-teal-400 rounded-2xl flex items-center justify-center shadow-lg shadow-emerald-500/30 mb-4 transform hover:rotate-6 transition-transform">
-                <span class="text-3xl">💬</span>
-            </div>
-            <h2 class="text-2xl font-black tracking-tight text-white mb-1">Aqna Messenger</h2>
-            <p class="text-xs text-slate-400 mb-8 max-w-[260px]">Daftar akun baru untuk mendapatkan PIN Anda.</p>
-            
-            <form id="registerForm" class="w-full flex flex-col gap-3.5 max-w-xs">
-                <div class="relative">
-                    <input type="text" id="regDisplayName" placeholder="Nama Tampilan (Username)" required autocomplete="off"
-                           class="w-full bg-slate-800/80 border border-slate-700/60 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all">
-                </div>
-                <div class="relative">
-                    <input type="text" id="regFullName" placeholder="Nama Lengkap" required autocomplete="off"
-                           class="w-full bg-slate-800/80 border border-slate-700/60 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all">
-                </div>
-                <div class="relative">
-                    <input type="email" id="regEmail" placeholder="Alamat Email" required autocomplete="off"
-                           class="w-full bg-slate-800/80 border border-slate-700/60 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all">
-                </div>
-                <button type="submit" 
-                        class="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-emerald-600/30 active:scale-[0.98] transition-all text-sm mt-2">
-                    Daftar & Buat Akun
-                </button>
-            </form>
-            
-            <button id="toLoginBtn" class="mt-6 text-xs text-emerald-400 hover:text-emerald-300 font-medium transition-colors underline decoration-emerald-500/30 underline-offset-4">
-                Masuk dengan PIN
-            </button>
-        </div>
+        <!-- HALAMAN 0A: REGISTER -->
+		<div id="registerView" class="view relative flex-1 flex flex-col justify-center items-center p-6 bg-[#070514] text-center overflow-y-auto overflow-x-hidden hidden">
+			<!-- Latar Liquid Blob Ungu & Indigo -->
+			<div class="pointer-events-none fixed inset-0 overflow-hidden z-0">
+				<div class="liquid-blob blob-indigo -top-20 -left-20 w-72 h-72 rounded-full opacity-55"></div>
+				<div class="liquid-blob blob-violet top-1/3 -right-24 w-80 h-80 rounded-full opacity-45"></div>
+				<div class="liquid-blob blob-fuchsia -bottom-24 left-1/4 w-72 h-72 rounded-full opacity-35"></div>
+			</div>
 
-        <!-- HALAMAN 0B: LOGIN -->
-        <div id="loginView" class="view flex-1 flex flex-col justify-center items-center p-6 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950/40 text-center overflow-y-auto hidden">
-            <div class="w-16 h-16 bg-gradient-to-tr from-emerald-500 to-teal-400 rounded-2xl flex items-center justify-center shadow-lg shadow-emerald-500/30 mb-4 transform hover:-rotate-6 transition-transform">
-                <span class="text-3xl">🔑</span>
-            </div>
-            <h2 class="text-2xl font-black tracking-tight text-white mb-1">Selamat Datang</h2>
-            <p class="text-xs text-slate-400 mb-8 max-w-[260px]">Masukkan PIN Messenger yang sudah kamu miliki.</p>
-            
-            <form id="loginForm" class="w-full flex flex-col gap-3.5 max-w-xs">
-                <div class="relative">
-                    <input type="text" id="loginPin" placeholder="Masukkan PIN Messenger" required autocomplete="off"
-                           class="w-full bg-slate-800/80 border border-slate-700/60 rounded-xl px-4 py-3.5 text-center text-lg tracking-widest font-mono text-emerald-400 uppercase placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all">
-                </div>
-                <button type="submit" 
-                        class="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-emerald-600/30 active:scale-[0.98] transition-all text-sm mt-2">
-                    Masuk Sekarang
-                </button>
-            </form>
-            
-            <button id="toRegisterViewBtn" class="mt-6 text-xs text-emerald-400 hover:text-emerald-300 font-medium transition-colors underline decoration-emerald-500/30 underline-offset-4">
-                Belum punya akun? Daftar di sini
-            </button>
-        </div>
+			<!-- Kartu Liquid Glass -->
+			<div class="relative z-10 w-full max-w-xs rounded-3xl bg-white/[0.06] backdrop-blur-2xl border border-white/15 shadow-[0_20px_50px_rgba(7,5,20,0.85),inset_0_1px_0_rgba(255,255,255,0.2)] p-6 flex flex-col items-center">
+				<div class="w-16 h-16 bg-gradient-to-tr from-indigo-500 via-violet-500 to-fuchsia-500 rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-500/35 ring-1 ring-white/25 mb-4 transform hover:rotate-6 hover:scale-105 transition-all duration-300">
+					<span class="text-3xl drop-shadow">🔑</span>
+				</div>
+				<h2 class="text-2xl font-black tracking-tight bg-gradient-to-r from-white via-indigo-100 to-violet-300 bg-clip-text text-transparent mb-1">
+					Aqna Messenger
+				</h2>
+				<p class="text-xs text-indigo-200/70 mb-6 max-w-[240px]">
+					Daftar akun baru untuk mendapatkan PIN
+				</p>
+
+				<form id="registerForm" class="w-full flex flex-col gap-3.5">
+					<div class="relative">
+						<input type="text" id="regDisplayName" placeholder="Nama Tampilan (Username)" required autocomplete="off"
+							   class="w-full bg-indigo-950/45 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-indigo-300/40 backdrop-blur-md focus:outline-none focus:border-violet-400/70 focus:bg-indigo-950/65 focus:ring-2 focus:ring-violet-500/25 transition-all">
+					</div>
+					<div class="relative">
+						<input type="text" id="regFullName" placeholder="Nama Lengkap" required autocomplete="off"
+							   class="w-full bg-indigo-950/45 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-indigo-300/40 backdrop-blur-md focus:outline-none focus:border-violet-400/70 focus:bg-indigo-950/65 focus:ring-2 focus:ring-violet-500/25 transition-all">
+					</div>
+					<div class="relative">
+						<input type="email" id="regEmail" placeholder="Alamat Email" required autocomplete="off"
+							   class="w-full bg-indigo-950/45 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-indigo-300/40 backdrop-blur-md focus:outline-none focus:border-violet-400/70 focus:bg-indigo-950/65 focus:ring-2 focus:ring-violet-500/25 transition-all">
+					</div>
+					<button type="submit"
+							class="w-full bg-gradient-to-r from-indigo-500 via-violet-600 to-fuchsia-600 hover:from-indigo-400 hover:via-violet-500 hover:to-fuchsia-500 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-violet-600/35 ring-1 ring-white/20 active:scale-[0.98] transition-all text-sm mt-2 cursor-pointer">
+						Daftar &amp; Buat Akun
+					</button>
+				</form>
+
+				<button id="toLoginBtn" class="mt-6 text-xs text-violet-300 hover:text-fuchsia-300 font-medium transition-colors underline decoration-violet-400/40 underline-offset-4 cursor-pointer">
+					Masuk dengan PIN
+				</button>
+			</div>
+		</div>
+
+		<!-- HALAMAN 0B: LOGIN -->
+		<div id="loginView" class="view relative flex-1 flex flex-col justify-center items-center p-6 bg-[#070514] text-center overflow-y-auto overflow-x-hidden">
+			<!-- Latar Liquid Blob Ungu & Indigo -->
+			<div class="pointer-events-none fixed inset-0 overflow-hidden z-0">
+				<div class="liquid-blob blob-violet -top-24 -right-20 w-72 h-72 rounded-full opacity-55"></div>
+				<div class="liquid-blob blob-indigo bottom-1/4 -left-24 w-80 h-80 rounded-full opacity-50"></div>
+				<div class="liquid-blob blob-fuchsia -bottom-24 right-1/4 w-72 h-72 rounded-full opacity-35"></div>
+			</div>
+
+			<!-- Kartu Liquid Glass -->
+			<div class="relative z-10 w-full max-w-xs rounded-3xl bg-white/[0.06] backdrop-blur-2xl border border-white/15 shadow-[0_20px_50px_rgba(7,5,20,0.85),inset_0_1px_0_rgba(255,255,255,0.2)] p-6 flex flex-col items-center">
+				<div class="w-16 h-16 bg-gradient-to-tr from-indigo-500 via-violet-500 to-fuchsia-500 rounded-2xl flex items-center justify-center shadow-lg shadow-violet-500/35 ring-1 ring-white/25 mb-4 transform hover:-rotate-6 hover:scale-105 transition-all duration-300">
+					<span class="text-3xl drop-shadow">
+					<img src="fazz.png" class="avatar w-14 h-14 rounded-full object-cover bg-slate-800 ring-2 ring-emerald-500/40 group-hover:ring-emerald-400 transition-all" alt="fasawwa-ahmadi-aqna">
+					</span>
+				</div>
+				<h2 class="text-2xl font-black tracking-tight bg-gradient-to-r from-white via-indigo-100 to-violet-300 bg-clip-text text-transparent mb-1">
+					Selamat Datang
+				</h2>
+				<p class="text-xs text-indigo-200/70 mb-6 max-w-[240px]">
+					Masukkan PIN Messenger Anda...
+				</p>
+
+				<form id="loginForm" class="w-full flex flex-col gap-3.5">
+					<div class="relative">
+						<input type="text" id="loginPin" placeholder="Masukkan PIN Anda" required autocomplete="off"
+							   class="w-full bg-indigo-950/45 border border-white/10 rounded-xl px-4 py-3.5 text-center text-lg tracking-widest font-mono text-violet-200 uppercase placeholder-indigo-300/40 backdrop-blur-md focus:outline-none focus:border-violet-400/70 focus:bg-indigo-950/65 focus:ring-2 focus:ring-violet-500/25 transition-all">
+					</div>
+					<button type="submit"
+							class="w-full bg-gradient-to-r from-indigo-500 via-violet-600 to-fuchsia-600 hover:from-indigo-400 hover:via-violet-500 hover:to-fuchsia-500 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-violet-600/35 ring-1 ring-white/20 active:scale-[0.98] transition-all text-sm mt-2 cursor-pointer">
+						Masuk Sekarang
+					</button>
+				</form>
+
+				<button id="toRegisterViewBtn" class="mt-6 text-xs text-violet-300 hover:text-fuchsia-300 font-medium transition-colors underline decoration-violet-400/40 underline-offset-4 cursor-pointer">
+					Belum punya akun? Daftar di sini
+				</button>
+			</div>
+		</div>
 		<style>
 		@keyframes rainbow-move {
 		  0% {background-position: 0% 50%;}
@@ -565,26 +595,30 @@
 
         <!-- HALAMAN 2: CHAT ROOM -->
         <div id="chatView" class="view flex-1 min-h-0 w-full flex flex-col overflow-hidden bg-slate-950 hidden">
-		    <div class="chat-header shrink-0 bg-slate-900/90 backdrop-blur-md px-3.5 py-2.5 border-b border-slate-800 flex items-center gap-3 z-10">
-		        <button id="backBtn" class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-1.5 rounded-lg text-xs transition-all flex items-center justify-center">❮</button>
-		        <img id="chatTargetAvatar" class="avatar w-9 h-9 rounded-full object-cover bg-slate-800 ring-2 ring-slate-700" src="" alt="DP">
-		        <div class="chat-header-info flex-1 overflow-hidden">
-		            <div class="name font-bold text-sm text-slate-100 truncate" id="chatTargetName">Target</div>
-		            <div class="pm text-[11px] text-slate-400 truncate" id="chatTargetPm">Status...</div>
-		        </div>
-		        <button id="inviteMemberBtn" class="hidden bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-md text-xs font-semibold transition-all">+ Invite</button>
-		    </div>
-		
-		    <div id="messagesList" class="chat-messages flex-1 min-h-0 p-4 overflow-y-auto flex flex-col gap-3 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:16px_16px]"></div>
-		    
-		    <form id="chatForm" class="chat-input shrink-0 p-2.5 bg-slate-900 border-t border-slate-800 flex gap-2 items-center">
-		        <label for="imageInput" class="file-label bg-slate-800 hover:bg-slate-700 text-slate-300 p-2.5 rounded-xl cursor-pointer text-sm font-bold transition-all border border-slate-700/60" title="Kirim Gambar">📷</label>
-		        <input type="file" id="imageInput" accept="image/*" class="hidden">
-		        <input type="text" id="messageInput" placeholder="Tulis pesan..." autocomplete="off"
-		               class="flex-1 min-w-0 bg-slate-800/90 border border-slate-700/60 rounded-xl px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-all">
-		        <button type="button" id="pingBtn" class="btn-ping shrink-0 bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 px-3 py-2 rounded-xl font-bold text-xs transition-all active:scale-95">PING</button>
-		        <button type="submit" class="shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl font-bold text-xs shadow-md shadow-emerald-950/40 transition-all active:scale-95">Kirim</button>
-		    </form>
+
+			<!-- HEADER: shrink-0 supaya tidak ikut menyusut -->
+			<div class="chat-header shrink-0 bg-slate-900/90 backdrop-blur-md px-3.5 py-2.5 border-b border-slate-800 flex items-center gap-3 z-10">
+				<button id="backBtn" class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-1.5 rounded-lg text-xs transition-all flex items-center justify-center">❮</button>
+				<img id="chatTargetAvatar" class="avatar w-9 h-9 rounded-full object-cover bg-slate-800 ring-2 ring-slate-700" src="" alt="DP">
+				<div class="chat-header-info flex-1 overflow-hidden">
+					<div class="name font-bold text-sm text-slate-100 truncate" id="chatTargetName">Target</div>
+					<div class="pm text-[11px] text-slate-400 truncate" id="chatTargetPm">Status...</div>
+				</div>
+				<button id="inviteMemberBtn" class="hidden bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-md text-xs font-semibold transition-all">+ Invite</button>
+			</div>
+
+			<!-- MESSAGES: flex-1 + min-h-0 supaya scroll hanya di sini -->
+			<div id="messagesList" class="chat-messages flex-1 min-h-0 p-4 overflow-y-auto flex flex-col gap-3 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:16px_16px]"></div>
+			
+			<!-- FORM: shrink-0 supaya selalu terlihat di bawah -->
+			<form id="chatForm" class="chat-input shrink-0 p-2.5 bg-slate-900 border-t border-slate-800 flex gap-2 items-center">
+				<label for="imageInput" class="file-label bg-slate-800 hover:bg-slate-700 text-slate-300 p-2.5 rounded-xl cursor-pointer text-sm font-bold transition-all border border-slate-700/60" title="Kirim Gambar">📷</label>
+				<input type="file" id="imageInput" accept="image/*" class="hidden">
+				<input type="text" id="messageInput" placeholder="Tulis pesan..." autocomplete="off"
+					   class="flex-1 min-w-0 bg-slate-800/90 border border-slate-700/60 rounded-xl px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-all">
+				<button type="button" id="pingBtn" class="btn-ping shrink-0 bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 px-3 py-2 rounded-xl font-bold text-xs transition-all active:scale-95">PING</button>
+				<button type="submit" class="shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl font-bold text-xs shadow-md shadow-emerald-950/40 transition-all active:scale-95">Kirim</button>
+			</form>
 		</div>
 
     </div>
@@ -1218,7 +1252,7 @@
                 } catch (err) { console.error("Gagal auto-login:", err); }
                 localStorage.removeItem('bbm_user_pin');
             }
-            registerView.classList.remove('hidden');
+            loginView.classList.remove('hidden');
         });
 
         toLoginBtn.addEventListener('click', () => { registerView.classList.add('hidden'); loginView.classList.remove('hidden'); });
