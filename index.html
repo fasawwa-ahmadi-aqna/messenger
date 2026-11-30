@@ -359,6 +359,119 @@
             background: #7f1d1d !important; color: #fecaca !important;
             border-radius: 0.5rem !important;
         }
+		/* State saat collapsed (default) */
+		#musicPlayerBox.collapsed {
+		  transform: scaleY(0);
+		  opacity: 0;
+		  pointer-events: none;
+		}
+
+		/* State saat expanded */
+		#musicPlayerBox.expanded {
+		  transform: scaleY(1);
+		  opacity: 1;
+		  z-index: 999;
+		  pointer-events: auto;
+		}
+
+		/* Rotasi arrow saat terbuka */
+		#toggleArrow.rotate-180 {
+		  transform: rotate(180deg);
+		}
+
+		/* Animasi visualizer (opsional, kalau belum ada) */
+		.visualizer {
+		  display: flex;
+		  align-items: flex-end;
+		  gap: 2px;
+		  height: 16px;
+		}
+		.visualizer-bar {
+		  width: 3px;
+		  background: #34d399;
+		  border-radius: 2px;
+		  animation: bounceBar 0.8s ease-in-out infinite;
+		}
+		.visualizer-bar:nth-child(2) { animation-delay: 0.1s; }
+		.visualizer-bar:nth-child(3) { animation-delay: 0.2s; }
+		.visualizer-bar:nth-child(4) { animation-delay: 0.3s; }
+		.visualizer-bar:nth-child(5) { animation-delay: 0.4s; }
+
+		@keyframes bounceBar {
+		  0%, 100% { height: 4px; }
+		  50% { height: 16px; }
+		}
+
+		/* Saat paused, matikan animasi */
+		.visualizer.paused .visualizer-bar {
+		  animation-play-state: paused;
+		  height: 4px;
+		}
+		/* ===============================
+		   Equalizer kecil di tombol
+		   =============================== */
+		.btn-equalizer {
+		  display: flex;
+		  align-items: flex-end;
+		  gap: 2px;
+		  height: 14px;
+		  width: 16px;
+		}
+
+		.btn-equalizer .eq-bar {
+		  display: block;
+		  width: 3px;
+		  background: #ffffff;
+		  border-radius: 1px;
+		  height: 4px;
+		  animation: eqBounce 0.9s ease-in-out infinite;
+		}
+
+		.btn-equalizer .eq-bar:nth-child(1) { animation-delay: 0s; }
+		.btn-equalizer .eq-bar:nth-child(2) { animation-delay: 0.2s; }
+		.btn-equalizer .eq-bar:nth-child(3) { animation-delay: 0.4s; }
+		
+		.music-btn-rainbow .btn-equalizer .eq-bar:nth-child(1) { background: #f43f5e; }
+		.music-btn-rainbow .btn-equalizer .eq-bar:nth-child(2) { background: #f59e0b; }
+		.music-btn-rainbow .btn-equalizer .eq-bar:nth-child(3) { background: #22c55e; }
+
+		@keyframes eqBounce {
+		  0%, 100% { height: 4px; }
+		  50%      { height: 14px; }
+		}
+		
+		#musicToggleBtn.playing {
+		  box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.4),
+					  0 0 18px rgba(217, 70, 239, 0.55);
+		  animation: pulseGlowPurple 1.8s ease-in-out infinite;
+		}
+		@keyframes pulseGlowPurple {
+		  0%, 100% { box-shadow: 0 0 0 2px rgba(139,92,246,0.4), 0 0 14px rgba(217,70,239,0.5); }
+		  50%      { box-shadow: 0 0 0 2px rgba(139,92,246,0.65), 0 0 22px rgba(217,70,239,0.85); }
+		}
+
+		/* Saat musik diputar, animasi berjalan */
+		#musicToggleBtn.playing .btn-equalizer .eq-bar {
+		  animation-play-state: running;
+		}
+
+		/* Saat paused, beku di ketinggian rendah */
+		#musicToggleBtn:not(.playing) .btn-equalizer .eq-bar {
+		  animation-play-state: paused;
+		  height: 4px;
+		}
+
+		/* Efek glow lembut saat playing */
+		#musicToggleBtn.playing {
+		  box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.4),
+					  0 0 18px rgba(99, 102, 241, 0.55);
+		  animation: pulseGlow 1.8s ease-in-out infinite;
+		}
+
+		@keyframes pulseGlow {
+		  0%, 100% { box-shadow: 0 0 0 2px rgba(244,63,94,0.4), 0 0 14px rgba(99,102,241,0.5); }
+		  50%      { box-shadow: 0 0 0 2px rgba(244,63,94,0.6), 0 0 22px rgba(99,102,241,0.85); }
+		}
     </style>
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex items-center justify-center p-0 sm:p-4 md:p-6 antialiased selection:bg-emerald-500 selection:text-white">
@@ -369,16 +482,14 @@
     <!-- App Container -->
     <div class="w-full sm:max-w-md bg-slate-900 sm:rounded-2xl shadow-2xl shadow-emerald-950/40 border border-slate-800/80 overflow-hidden flex flex-direction-col h-screen sm:h-[90vh] relative transition-all duration-300" id="appContainer">
         
-        <!-- HALAMAN 0A: REGISTER -->
+        <!-- HALAMAN: REGISTER -->
 		<div id="registerView" class="view relative flex-1 flex flex-col justify-center items-center p-6 bg-[#070514] text-center overflow-y-auto overflow-x-hidden hidden">
-			<!-- Latar Liquid Blob Ungu & Indigo -->
 			<div class="pointer-events-none fixed inset-0 overflow-hidden z-0">
 				<div class="liquid-blob blob-indigo -top-20 -left-20 w-72 h-72 rounded-full opacity-55"></div>
 				<div class="liquid-blob blob-violet top-1/3 -right-24 w-80 h-80 rounded-full opacity-45"></div>
 				<div class="liquid-blob blob-fuchsia -bottom-24 left-1/4 w-72 h-72 rounded-full opacity-35"></div>
 			</div>
 
-			<!-- Kartu Liquid Glass -->
 			<div class="relative z-10 w-full max-w-xs rounded-3xl bg-white/[0.06] backdrop-blur-2xl border border-white/15 shadow-[0_20px_50px_rgba(7,5,20,0.85),inset_0_1px_0_rgba(255,255,255,0.2)] p-6 flex flex-col items-center">
 				<div class="w-16 h-16 bg-gradient-to-tr from-indigo-500 via-violet-500 to-fuchsia-500 rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-500/35 ring-1 ring-white/25 mb-4 transform hover:rotate-6 hover:scale-105 transition-all duration-300">
 					<span class="text-3xl drop-shadow">🔑</span>
@@ -415,16 +526,14 @@
 			</div>
 		</div>
 
-		<!-- HALAMAN 0B: LOGIN -->
+		<!-- HALAMAN: LOGIN -->
 		<div id="loginView" class="view relative flex-1 flex flex-col justify-center items-center p-6 bg-[#070514] text-center overflow-y-auto overflow-x-hidden">
-			<!-- Latar Liquid Blob Ungu & Indigo -->
 			<div class="pointer-events-none fixed inset-0 overflow-hidden z-0">
 				<div class="liquid-blob blob-violet -top-24 -right-20 w-72 h-72 rounded-full opacity-55"></div>
 				<div class="liquid-blob blob-indigo bottom-1/4 -left-24 w-80 h-80 rounded-full opacity-50"></div>
 				<div class="liquid-blob blob-fuchsia -bottom-24 right-1/4 w-72 h-72 rounded-full opacity-35"></div>
 			</div>
 
-			<!-- Kartu Liquid Glass -->
 			<div class="relative z-10 w-full max-w-xs rounded-3xl bg-white/[0.06] backdrop-blur-2xl border border-white/15 shadow-[0_20px_50px_rgba(7,5,20,0.85),inset_0_1px_0_rgba(255,255,255,0.2)] p-6 flex flex-col items-center">
 				<div class="w-16 h-16 bg-gradient-to-tr from-indigo-500 via-violet-500 to-fuchsia-500 rounded-2xl flex items-center justify-center shadow-lg shadow-violet-500/35 ring-1 ring-white/25 mb-4 transform hover:-rotate-6 hover:scale-105 transition-all duration-300">
 					<span class="text-3xl drop-shadow">
@@ -527,50 +636,69 @@
             <!-- List Workspace Area -->
             <div class="flex-1 overflow-y-auto flex flex-col divide-y divide-slate-800/60">
                 
-				<!-- ========== AUDIO PLAYER MODERN ========== -->
-				<div class="music-player-box bg-gradient-to-br from-slate-800/95 to-slate-900/95 backdrop-blur-md px-4 py-3 border-b border-slate-700/80 flex flex-col gap-2.5 mt-1">
+				<!-- ========== AUDIO PLAYER ========== -->
+				<div class="relative">
+					<button id="musicToggleBtn" 
+							class="music-btn-rainbow flex items-center gap-2 w-full bg-gradient-to-r from-red-500 to-indigo-500 hover:from-indigo-700 hover:to-fuchsia-400 text-white px-3 py-2 rounded-xl shadow-lg shadow-emerald-900/50 transition-all active:scale-95 z-20 relative">
+					  <span id="musicIcon" class="text-base">🎵</span>
+					  <div id="btnEqualizer" class="btn-equalizer hidden">
+						<span class="eq-bar"></span>
+						<span class="eq-bar"></span>
+						<span class="eq-bar"></span>
+					  </div>
+					  <span class="text-xs font-bold">Music Player</span>
+					  <span id="toggleArrow" class="text-[10px] transition-transform duration-300 ml-auto">▼</span>
+					</button>
+
+				  <div id="musicPlayerBox" 
+					   class="music-player-box w-9/12 bg-gradient-to-br from-slate-800/95 to-slate-900/95 backdrop-blur-md px-4 py-3 border-b border-slate-700/80 flex flex-col gap-2.5 mt-1 rounded-xl shadow-2xl
+							  absolute top-full left-0 right-0 mt-2 origin-top
+							  scale-y-0 opacity-0 pointer-events-none
+							  transition-all duration-300 ease-out z-10">
+					
 					<div class="flex items-center justify-between">
-						<div class="flex items-center gap-2">
-							<div class="visualizer" id="musicVisualizer">
-								<div class="visualizer-bar" style="height: 6px;"></div>
-								<div class="visualizer-bar" style="height: 12px;"></div>
-								<div class="visualizer-bar" style="height: 8px;"></div>
-								<div class="visualizer-bar" style="height: 16px;"></div>
-								<div class="visualizer-bar" style="height: 10px;"></div>
-							</div>
-							<span class="text-xs font-bold text-slate-200">Music Player</span>
+					  <div class="flex items-center gap-2">
+						<div class="visualizer" id="musicVisualizer">
+						  <div class="visualizer-bar" style="height: 6px;"></div>
+						  <div class="visualizer-bar" style="height: 12px;"></div>
+						  <div class="visualizer-bar" style="height: 8px;"></div>
+						  <div class="visualizer-bar" style="height: 16px;"></div>
+						  <div class="visualizer-bar" style="height: 10px;"></div>
 						</div>
-						<label for="deviceSongInput" class="bg-slate-700/80 hover:bg-slate-600 text-slate-200 border border-slate-600 px-2.5 py-1 rounded-lg cursor-pointer text-[10px] font-semibold transition-all">📂 Device</label>
-						<input type="file" id="deviceSongInput" accept="audio/*" class="hidden">
+						<span class="text-xs font-bold text-slate-200">Music Player</span>
+					  </div>
+					  <label for="deviceSongInput" class="bg-slate-700/80 hover:bg-slate-600 text-slate-200 border border-slate-600 px-2.5 py-1 rounded-lg cursor-pointer text-[10px] font-semibold transition-all">📂 Device</label>
+					  <input type="file" id="deviceSongInput" accept="audio/*" class="hidden">
 					</div>
 
 					<div class="flex flex-col gap-2">
-						<select id="songSelect" class="bg-slate-900/80 text-slate-200 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500 transition-all">
-							<option value="">-- Pilih Lagu Bawaan --</option>
-							<option value="Yusuf Mansyur - Al-Mulk">Surah Al-Mulk</option>
-							<option value="Midnight - Starlight">Midnight Lo-Fi Chill</option>
-						</select>
+					  <select id="songSelect" class="bg-slate-900/80 text-slate-200 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500 transition-all">
+						<option value="">-- Pilih Lagu Bawaan --</option>
+						<option value="Yusuf Mansyur - Al-Mulk">Surah Al-Mulk</option>
+						<option value="Midnight - Starlight">Midnight Lo-Fi Chill</option>
+					  </select>
 
-						<div class="flex items-center gap-2">
-							<span class="text-[10px] text-slate-400 font-mono w-8" id="currentTime">0:00</span>
-							<input type="range" id="musicProgress" class="music-progress flex-1" min="0" max="100" value="0" step="0.1">
-							<span class="text-[10px] text-slate-400 font-mono w-8 text-right" id="totalDuration">0:00</span>
-						</div>
+					  <div class="flex items-center gap-2">
+						<span class="text-[10px] text-slate-400 font-mono w-8" id="currentTime">0:00</span>
+						<input type="range" id="musicProgress" class="music-progress flex-1" min="0" max="100" value="0" step="0.1">
+						<span class="text-[10px] text-slate-400 font-mono w-8 text-right" id="totalDuration">0:00</span>
+					  </div>
 					</div>
 
 					<div class="flex items-center justify-between">
-						<div class="flex items-center gap-2">
-							<button id="prevBtn" class="text-slate-400 hover:text-emerald-400 transition-colors text-sm">⏮</button>
-							<button id="playMusicBtn" class="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-bold w-9 h-9 rounded-full flex items-center justify-center text-sm transition-all active:scale-90 shadow-lg shadow-emerald-900/50">▶</button>
-							<button id="nextBtn" class="text-slate-400 hover:text-emerald-400 transition-colors text-sm">⏭</button>
-						</div>
-						<div class="flex items-center gap-2">
-							<span class="text-[10px] text-slate-400">🔊</span>
-							<input type="range" id="volumeSlider" class="volume-slider" min="0" max="1" step="0.01" value="0.8">
-						</div>
+					  <div class="flex items-center gap-2">
+						<button id="prevBtn" class="text-slate-400 hover:text-emerald-400 transition-colors text-sm">⏮</button>
+						<button id="playMusicBtn" class="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-bold w-9 h-9 rounded-full flex items-center justify-center text-sm transition-all active:scale-90 shadow-lg shadow-emerald-900/50">▶</button>
+						<button id="nextBtn" class="text-slate-400 hover:text-emerald-400 transition-colors text-sm">⏭</button>
+					  </div>
+					  <div class="flex items-center gap-2">
+						<span class="text-[10px] text-slate-400">🔊</span>
+						<input type="range" id="volumeSlider" class="volume-slider" min="0" max="1" step="0.01" value="0.8">
+					  </div>
 					</div>
 
 					<div class="music-status text-[11px] text-emerald-400 font-medium truncate" id="myMusicDisplay">Status: Tidak memutar lagu</div>
+				  </div>
 				</div>
 			
 				<!-- Daftar Grup -->
@@ -596,7 +724,6 @@
         <!-- HALAMAN 2: CHAT ROOM -->
         <div id="chatView" class="view flex-1 min-h-0 w-full flex flex-col overflow-hidden bg-slate-950 hidden">
 
-			<!-- HEADER: shrink-0 supaya tidak ikut menyusut -->
 			<div class="chat-header shrink-0 bg-slate-900/90 backdrop-blur-md px-3.5 py-2.5 border-b border-slate-800 flex items-center gap-3 z-10">
 				<button id="backBtn" class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-1.5 rounded-lg text-xs transition-all flex items-center justify-center">❮</button>
 				<img id="chatTargetAvatar" class="avatar w-9 h-9 rounded-full object-cover bg-slate-800 ring-2 ring-slate-700" src="" alt="DP">
@@ -607,10 +734,8 @@
 				<button id="inviteMemberBtn" class="hidden bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-md text-xs font-semibold transition-all">+ Invite</button>
 			</div>
 
-			<!-- MESSAGES: flex-1 + min-h-0 supaya scroll hanya di sini -->
 			<div id="messagesList" class="chat-messages flex-1 min-h-0 p-4 overflow-y-auto flex flex-col gap-3 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:16px_16px]"></div>
 			
-			<!-- FORM: shrink-0 supaya selalu terlihat di bawah -->
 			<form id="chatForm" class="chat-input shrink-0 p-2.5 bg-slate-900 border-t border-slate-800 flex gap-2 items-center">
 				<label for="imageInput" class="file-label bg-slate-800 hover:bg-slate-700 text-slate-300 p-2.5 rounded-xl cursor-pointer text-sm font-bold transition-all border border-slate-700/60" title="Kirim Gambar">📷</label>
 				<input type="file" id="imageInput" accept="image/*" class="hidden">
@@ -833,10 +958,10 @@
         let activeChatType = null; 
 
         // ========== NOTIFICATION STATE ==========
-        let unreadCounts = {};        // { chatKey: count }
-        let knownChatKeys = new Set(); // chatKey yang sudah pernah diproses
-        let isInitialChatLoad = true;  // supaya pesan lama tidak memicu notif
-        let currentOpenChatKey = null; // chat yang sedang dibuka
+        let unreadCounts = {};        
+        let knownChatKeys = new Set(); 
+        let isInitialChatLoad = true;  
+        let currentOpenChatKey = null; 
         let notifSoundEnabled = true;
         let notifBannerTimeout = null;
 
@@ -872,6 +997,7 @@
                 playMusicBtn.classList.add('from-emerald-500', 'to-teal-500', 'hover:from-emerald-400', 'hover:to-teal-400');
             }
             updateVisualizer(playing);
+			if (window.updateMusicButtonState) window.updateMusicButtonState(playing);
         }
 
         function resetPlayerUI() {
@@ -908,6 +1034,11 @@
         });
 
         bgMusicPlayer.addEventListener('error', () => { resetPlayerUI(); });
+		
+		bgMusicPlayer.addEventListener('play',  () => { if (window.updateMusicButtonState) window.updateMusicButtonState(true); });
+		bgMusicPlayer.addEventListener('pause', () => { if (window.updateMusicButtonState) window.updateMusicButtonState(false); });
+		bgMusicPlayer.addEventListener('ended', () => { if (window.updateMusicButtonState) window.updateMusicButtonState(false); });
+		bgMusicPlayer.addEventListener('error', () => { if (window.updateMusicButtonState) window.updateMusicButtonState(false); });
 
         musicProgress.addEventListener('input', () => {
             if (bgMusicPlayer.duration) bgMusicPlayer.currentTime = (musicProgress.value / 100) * bgMusicPlayer.duration;
@@ -1114,7 +1245,6 @@
                 updateGlobalBadge();
             }
             currentOpenChatKey = chatKey;
-            // Refresh badge di list item
             refreshContactBadges();
         }
 
@@ -1144,42 +1274,35 @@
         // Handler pesan baru dari Firestore
         function handleNewMessage(data, docId) {
             const isMe = data.senderPin === myPin;
-            if (isMe) return; // abaikan pesan sendiri
+            if (isMe) return; 
 
-            // Tentukan key chat & info
             let chatKey, chatType, targetId;
             if (data.chatType === 'private') {
-                // chatKey harus sama dari kedua sisi
                 const otherPin = data.senderPin === myPin ? data.targetId : data.senderPin;
-                if (data.senderPin !== myPin && data.targetId !== myPin) return; // bukan untuk saya
+                if (data.senderPin !== myPin && data.targetId !== myPin) return; 
                 chatKey = `private_${otherPin}`;
                 chatType = 'private';
-                targetId = data.senderPin; // yang mengirim
+                targetId = data.senderPin; 
             } else {
-                // group — cek apakah saya member
                 chatKey = `group_${data.targetId}`;
                 chatType = 'group';
                 targetId = data.targetId;
             }
 
-            // Kalau chat sedang dibuka, skip notif
             if (isChatOpen(chatKey)) {
                 currentOpenChatKey = chatKey;
                 return;
             }
 
-            // Tambah unread
             unreadCounts[chatKey] = (unreadCounts[chatKey] || 0) + 1;
             updateGlobalBadge();
             refreshContactBadges();
 
-            // Sound + bell
             playNotifSound();
             ringBell();
 
-            // Banner
             const previewText = data.type === 'image' ? '📷 Mengirim gambar' : (data.type === 'ping' ? '🔔 PING!' : (data.text || ''));
-            // Untuk group, tampilkan nama grup juga
+
             let senderDisplay = data.senderName;
             if (chatType === 'group') {
                 senderDisplay = `${data.senderName} • 👥 Grup`;
@@ -1191,7 +1314,6 @@
                 chatKey, chatType, targetId
             });
 
-            // Browser notification (kalau tab tidak aktif)
             if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
                 const notif = new Notification(`💬 ${data.senderName}`, {
                     body: previewText,
@@ -1206,7 +1328,6 @@
             }
         }
 
-        // Klik bell → scroll ke kontak / tampilkan info
         bellIcon.addEventListener('click', () => {
             const total = Object.values(unreadCounts).reduce((a,b) => a+b, 0);
             if (total === 0) {
@@ -1214,15 +1335,12 @@
                 return;
             }
             toastInfo(`Kamu punya ${total} pesan baru`);
-            // Scroll ke daftar kontak
             const cl = document.getElementById('contactList');
             if (cl) cl.scrollIntoView({ behavior: 'smooth', block: 'center' });
         });
 
-        // Handler ketika user kembali ke tab → refresh notif permission
         document.addEventListener('visibilitychange', () => {
             if (!document.hidden) {
-                // kalau tab aktif lagi, matikan banner sisa
                 const b = document.getElementById('activeNotifBanner');
                 if (b) dismissNotifBanner(b);
             }
@@ -1360,11 +1478,10 @@
         let globalListenerInitialized = false;
 
         function startGlobalMessageListener() {
-            if (unsubscribeGlobal) return; // sudah jalan
+            if (unsubscribeGlobal) return; 
 
             const q = query(collection(db, "chats"), orderBy("createdAt", "asc"));
 
-            // Ambil kontak & grup user dulu untuk filter
             const userRef = doc(db, "users", myPin);
             let myContacts = [];
             let myGroups = new Set();
@@ -1387,12 +1504,10 @@
                     const data = change.doc.data();
                     const docId = change.doc.id;
 
-                    // Skip pesan lama saat pertama kali load
                     if (!globalListenerInitialized) {
                         return;
                     }
 
-                    // Filter: apakah pesan untuk saya?
                     const isForMe = (data.chatType === 'private' && data.targetId === myPin) ||
                                     (data.chatType === 'group' && myGroups.has(data.targetId));
                     if (!isForMe) return;
@@ -1418,7 +1533,6 @@
                         return;
                     }
 
-                    // Cek apakah sudah ada di kontak saya
                     const mySnap = await getDoc(userRef);
                     const myCurrentContacts = (mySnap.exists() ? mySnap.data().contacts : []) || [];
                     const targetData = targetSnap.data();
@@ -1429,10 +1543,8 @@
                         return;
                     }
 
-                    // 1. Tambahkan target ke kontak saya
                     await updateDoc(userRef, { contacts: arrayUnion(cleanPin) });
 
-                    // 2. AUTO-MUTUAL: Tambahkan saya ke kontak target (jika belum ada)
                     if (!targetContacts.includes(myPin)) {
                         await updateDoc(targetRef, { contacts: arrayUnion(myPin) });
                         toastSuccess(`Berhasil! ${targetData.name} juga otomatis mendapat kontak kamu.`);
@@ -1715,5 +1827,62 @@
             });
         }
     </script>
+<script>
+const musicToggleBtn = document.getElementById('musicToggleBtn');
+const musicPlayerBox = document.getElementById('musicPlayerBox');
+const toggleArrow = document.getElementById('toggleArrow');
+const musicIcon      = document.getElementById('musicIcon');
+const btnEqualizer   = document.getElementById('btnEqualizer');
+
+function updateMusicButtonState(isPlaying) {
+  if (isPlaying) {
+    musicToggleBtn.classList.add('playing');
+    musicIcon.classList.add('hidden');
+    btnEqualizer.classList.remove('hidden');
+  } else {
+    musicToggleBtn.classList.remove('playing');
+    musicIcon.classList.remove('hidden');
+    btnEqualizer.classList.add('hidden');
+  }
+}
+
+window.updateMusicButtonState = updateMusicButtonState;
+
+updateMusicButtonState(false);
+
+musicPlayerBox.classList.add('collapsed');
+
+musicToggleBtn.addEventListener('click', (e) => {
+  e.stopPropagation(); 
+  const isCollapsed = musicPlayerBox.classList.contains('collapsed');
+  
+  if (isCollapsed) {
+    musicPlayerBox.classList.remove('collapsed');
+    musicPlayerBox.classList.add('expanded');
+    toggleArrow.classList.add('rotate-180');
+  } else {
+    musicPlayerBox.classList.remove('expanded');
+    musicPlayerBox.classList.add('collapsed');
+    toggleArrow.classList.remove('rotate-180');
+  }
+});
+
+document.addEventListener('click', (e) => {
+  if (!musicPlayerBox.contains(e.target) && !musicToggleBtn.contains(e.target)) {
+    musicPlayerBox.classList.remove('expanded');
+    musicPlayerBox.classList.add('collapsed');
+    toggleArrow.classList.remove('rotate-180');
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    musicPlayerBox.classList.remove('expanded');
+    musicPlayerBox.classList.add('collapsed');
+    toggleArrow.classList.remove('rotate-180');
+  }
+});
+</script>
+
 </body>
 </html>
