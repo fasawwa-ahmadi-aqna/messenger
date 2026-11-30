@@ -7,6 +7,7 @@
 	<link rel="icon" type="image/svg+xml" href="iconfazz.png">
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+	<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
     <script>
         tailwind.config = {
             theme: {
@@ -34,12 +35,27 @@
                         'float-slow': {
                             '0%, 100%': { transform: 'translateY(0px)' },
                             '50%': { transform: 'translateY(-4px)' },
+                        },
+                        'slide-in-right': {
+                            '0%': { opacity: '0', transform: 'translateX(100%)' },
+                            '100%': { opacity: '1', transform: 'translateX(0)' },
+                        },
+                        'slide-out-right': {
+                            '0%': { opacity: '1', transform: 'translateX(0)' },
+                            '100%': { opacity: '0', transform: 'translateX(100%)' },
+                        },
+                        'bounce-badge': {
+                            '0%, 100%': { transform: 'scale(1)' },
+                            '50%': { transform: 'scale(1.25)' },
                         }
                     },
                     animation: {
                         'fade-in-up': 'fade-in-up 0.6s ease-out',
                         'shimmer': 'shimmer 3s linear infinite',
                         'float-slow': 'float-slow 4s ease-in-out infinite',
+                        'slide-in-right': 'slide-in-right 0.35s cubic-bezier(0.34, 1.56, 0.64, 1)',
+                        'slide-out-right': 'slide-out-right 0.3s ease-in forwards',
+                        'bounce-badge': 'bounce-badge 0.4s ease-out',
                     }
                 }
             }
@@ -59,42 +75,25 @@
         .shake { animation: shake 0.4s ease-in-out; }
         
         /* Custom Scrollbar */
-        ::-webkit-scrollbar {
-            width: 5px;
-        }
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 9999px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
         /* Music Player Visualizer */
-        .visualizer {
-            display: flex;
-            align-items: flex-end;
-            gap: 2px;
-            height: 24px;
-        }
+        .visualizer { display: flex; align-items: flex-end; gap: 2px; height: 24px; }
         .visualizer-bar {
             width: 3px;
             background: linear-gradient(to top, #22c55e, #5eead4);
             border-radius: 2px;
             transition: height 0.15s ease;
         }
-        .visualizer-bar.animating {
-            animation: visualizer 0.6s ease-in-out infinite alternate;
-        }
+        .visualizer-bar.animating { animation: visualizer 0.6s ease-in-out infinite alternate; }
         .visualizer-bar:nth-child(1) { animation-delay: 0s; }
         .visualizer-bar:nth-child(2) { animation-delay: 0.1s; }
         .visualizer-bar:nth-child(3) { animation-delay: 0.2s; }
         .visualizer-bar:nth-child(4) { animation-delay: 0.3s; }
         .visualizer-bar:nth-child(5) { animation-delay: 0.4s; }
-
         @keyframes visualizer {
             0% { height: 4px; }
             100% { height: 24px; }
@@ -121,55 +120,29 @@
             box-shadow: 0 0 6px rgba(34, 197, 94, 0.6);
             transition: transform 0.15s;
         }
-        input[type="range"].music-progress::-webkit-slider-thumb:hover {
-            transform: scale(1.2);
-        }
+        input[type="range"].music-progress::-webkit-slider-thumb:hover { transform: scale(1.2); }
         input[type="range"].music-progress::-moz-range-thumb {
-            width: 12px;
-            height: 12px;
-            background: #22c55e;
-            border-radius: 50%;
-            cursor: pointer;
-            border: none;
-            box-shadow: 0 0 6px rgba(34, 197, 94, 0.6);
+            width: 12px; height: 12px; background: #22c55e; border-radius: 50%;
+            cursor: pointer; border: none; box-shadow: 0 0 6px rgba(34, 197, 94, 0.6);
         }
 
         /* Delete Button Animation */
-        .delete-btn {
-            opacity: 0;
-            transition: all 0.2s ease;
-        }
-        .list-item:hover .delete-btn {
-            opacity: 1;
-        }
+        .delete-btn { opacity: 0; transition: all 0.2s ease; }
+        .list-item:hover .delete-btn { opacity: 1; }
 
         /* Volume Slider */
         input[type="range"].volume-slider {
-            -webkit-appearance: none;
-            appearance: none;
-            height: 3px;
-            background: #334155;
-            border-radius: 9999px;
-            outline: none;
-            cursor: pointer;
-            width: 60px;
+            -webkit-appearance: none; appearance: none; height: 3px;
+            background: #334155; border-radius: 9999px; outline: none;
+            cursor: pointer; width: 60px;
         }
         input[type="range"].volume-slider::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 10px;
-            height: 10px;
-            background: #5eead4;
-            border-radius: 50%;
-            cursor: pointer;
+            -webkit-appearance: none; appearance: none; width: 10px; height: 10px;
+            background: #5eead4; border-radius: 50%; cursor: pointer;
         }
         input[type="range"].volume-slider::-moz-range-thumb {
-            width: 10px;
-            height: 10px;
-            background: #5eead4;
-            border-radius: 50%;
-            cursor: pointer;
-            border: none;
+            width: 10px; height: 10px; background: #5eead4; border-radius: 50%;
+            cursor: pointer; border: none;
         }
 
         /* ========== AYAT CARD STYLES ========== */
@@ -187,10 +160,8 @@
         .ayat-card::before {
             content: '';
             position: absolute;
-            top: -50%;
-            right: -20%;
-            width: 150px;
-            height: 150px;
+            top: -50%; right: -20%;
+            width: 150px; height: 150px;
             background: radial-gradient(circle, rgba(34, 197, 94, 0.15) 0%, transparent 70%);
             border-radius: 50%;
             pointer-events: none;
@@ -198,9 +169,8 @@
         .ayat-card::after {
             content: '۞';
             position: absolute;
-            bottom: -10px;
-            left: -8px;
-            font-size: 60px;
+            bottom: -10px; left: -8px;
+            font-size: 50px;
             color: rgba(34, 197, 94, 0.06);
             pointer-events: none;
             font-family: serif;
@@ -226,8 +196,7 @@
         }
         .ayat-decoration {
             position: absolute;
-            top: 6px;
-            right: 8px;
+            top: 6px; right: 8px;
             font-size: 18px;
             opacity: 0.3;
             animation: float-slow 4s ease-in-out infinite;
@@ -235,6 +204,115 @@
         @keyframes float-slow {
             0%, 100% { transform: translateY(0px) rotate(0deg); }
             50% { transform: translateY(-3px) rotate(5deg); }
+        }
+
+        /* ========== NOTIFICATION BANNER ========== */
+        .notif-banner {
+            position: fixed;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100% - 32px);
+            max-width: 400px;
+            z-index: 9999;
+            cursor: pointer;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            border: 1px solid rgba(34, 197, 94, 0.4);
+            border-radius: 16px;
+            box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(34, 197, 94, 0.1);
+            backdrop-filter: blur(12px);
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        .notif-banner::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 4px; height: 100%;
+            background: linear-gradient(to bottom, #22c55e, #14b8a6);
+        }
+        .notif-banner:hover {
+            border-color: rgba(34, 197, 94, 0.7);
+            box-shadow: 0 25px 50px -10px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(34, 197, 94, 0.3);
+            transform: translateX(-50%) translateY(-2px);
+        }
+        .notif-banner.slide-in {
+            animation: notifSlideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .notif-banner.slide-out {
+            animation: notifSlideOut 0.35s ease-in forwards;
+        }
+        @keyframes notifSlideIn {
+            0% { opacity: 0; transform: translateX(-50%) translateY(-80px) scale(0.9); }
+            100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+        }
+        @keyframes notifSlideOut {
+            0% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateX(-50%) translateY(-80px) scale(0.9); }
+        }
+
+        /* Badge Counter (di header) */
+        .badge-counter {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            background: linear-gradient(135deg, #ef4444, #f43f5e);
+            color: white;
+            border-radius: 9999px;
+            font-size: 10px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 6px rgba(239, 68, 68, 0.5);
+            border: 2px solid #0f172a;
+            font-family: monospace;
+            animation: bounce-badge 0.4s ease-out;
+        }
+        @keyframes bounce-badge {
+            0% { transform: scale(0); }
+            50% { transform: scale(1.3); }
+            100% { transform: scale(1); }
+        }
+        .badge-counter.hidden { display: none; }
+
+        /* Badge per contact (dot merah) */
+        .contact-badge {
+            position: absolute;
+            top: 50%;
+            right: 48px;
+            transform: translateY(-50%);
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            background: linear-gradient(135deg, #ef4444, #f43f5e);
+            color: white;
+            border-radius: 9999px;
+            font-size: 10px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 6px rgba(239, 68, 68, 0.5);
+            font-family: monospace;
+            animation: bounce-badge 0.4s ease-out;
+        }
+
+        /* Global Bell Icon (di header) */
+        .bell-icon {
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .bell-icon:hover { transform: scale(1.1); }
+        .bell-icon.ringing { animation: bellRing 0.8s ease-in-out; }
+        @keyframes bellRing {
+            0%, 100% { transform: rotate(0deg); }
+            10%, 30%, 50%, 70%, 90% { transform: rotate(-12deg); }
+            20%, 40%, 60%, 80% { transform: rotate(12deg); }
         }
 
         /* SweetAlert2 Custom Theme - Dark Mode */
@@ -246,75 +324,47 @@
             font-family: inherit !important;
             box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7) !important;
         }
-        .pmd-swal .swal2-title {
-            color: #f1f5f9 !important;
-            font-weight: 800 !important;
-            font-size: 1.25rem !important;
-        }
-        .pmd-swal .swal2-html-container {
-            color: #94a3b8 !important;
-            font-size: 0.875rem !important;
-        }
-        .pmd-swal .swal2-input,
-        .pmd-swal .swal2-textarea {
-            background: #1e293b !important;
-            border: 1px solid #334155 !important;
-            color: #f1f5f9 !important;
-            border-radius: 0.75rem !important;
-            font-size: 0.875rem !important;
-            box-shadow: none !important;
+        .pmd-swal .swal2-title { color: #f1f5f9 !important; font-weight: 800 !important; font-size: 1rem !important; }
+        .pmd-swal .swal2-html-container { color: #94a3b8 !important; font-size: 0.675rem !important; }
+        .pmd-swal .swal2-input, .pmd-swal .swal2-textarea {
+            background: #1e293b !important; border: 1px solid #334155 !important;
+            color: #f1f5f9 !important; border-radius: 0.75rem !important;
+            font-size: 0.675rem !important; box-shadow: none !important;
             margin: 0.5rem auto !important;
         }
-        .pmd-swal .swal2-input:focus,
-        .pmd-swal .swal2-textarea:focus {
+        .pmd-swal .swal2-input:focus, .pmd-swal .swal2-textarea:focus {
             border-color: #22c55e !important;
             box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2) !important;
         }
-        .pmd-swal .swal2-input::placeholder {
-            color: #64748b !important;
-        }
+        .pmd-swal .swal2-input::placeholder { color: #64748b !important; }
         .pmd-swal .swal2-confirm {
             background: linear-gradient(to right, #22c55e, #14b8a6) !important;
-            border-radius: 0.75rem !important;
-            font-weight: 700 !important;
-            font-size: 0.8rem !important;
-            padding: 0.65rem 1.5rem !important;
+            border-radius: 0.75rem !important; font-weight: 700 !important;
+            font-size: 0.6rem !important; padding: 0.65rem 1rem !important;
             box-shadow: 0 10px 15px -3px rgba(34, 197, 94, 0.3) !important;
             transition: all 0.2s !important;
         }
-        .pmd-swal .swal2-confirm:hover {
-            transform: scale(1.02);
-            box-shadow: 0 10px 20px -3px rgba(34, 197, 94, 0.5) !important;
-        }
+        .pmd-swal .swal2-confirm:hover { transform: scale(1.02); }
         .pmd-swal .swal2-cancel {
-            background: #1e293b !important;
-            border: 1px solid #334155 !important;
-            border-radius: 0.75rem !important;
-            font-weight: 700 !important;
-            font-size: 0.8rem !important;
-            padding: 0.65rem 1.5rem !important;
+            background: #1e293b !important; border: 1px solid #334155 !important;
+            border-radius: 0.75rem !important; font-weight: 700 !important;
+            font-size: 0.6rem !important; padding: 0.65rem 1.5rem !important;
             color: #cbd5e1 !important;
         }
-        .pmd-swal .swal2-cancel:hover {
-            background: #334155 !important;
-        }
-        .pmd-swal .swal2-actions {
-            gap: 0.5rem !important;
-        }
-        .pmd-swal .swal2-icon {
-            border-width: 2px !important;
-        }
-        .pmd-swal .swal2-timer-progress-bar {
-            background: #22c55e !important;
-        }
+        .pmd-swal .swal2-cancel:hover { background: #334155 !important; }
+        .pmd-swal .swal2-actions { gap: 0.5rem !important; }
+        .pmd-swal .swal2-icon { border-width: 2px !important; }
+        .pmd-swal .swal2-timer-progress-bar { background: #22c55e !important; }
         .pmd-swal .swal2-validation-message {
-            background: #7f1d1d !important;
-            color: #fecaca !important;
+            background: #7f1d1d !important; color: #fecaca !important;
             border-radius: 0.5rem !important;
         }
     </style>
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex items-center justify-center p-0 sm:p-4 md:p-6 antialiased selection:bg-emerald-500 selection:text-white">
+
+    <!-- ========== NOTIFICATION BANNER CONTAINER ========== -->
+    <div id="notifContainer"></div>
 
     <!-- App Container -->
     <div class="w-full sm:max-w-md bg-slate-900 sm:rounded-2xl shadow-2xl shadow-emerald-950/40 border border-slate-800/80 overflow-hidden flex flex-direction-col h-screen sm:h-[90vh] relative transition-all duration-300" id="appContainer">
@@ -392,6 +442,11 @@
 					</span>
 				</div>
                 <div class="flex items-center gap-2">
+                    <!-- Bell Icon with Badge -->
+                    <div id="bellIcon" class="bell-icon relative" title="Notifikasi">
+                        <span class="text-lg">🔔</span>
+                        <span id="globalBadge" class="badge-counter hidden">0</span>
+                    </div>
                     <span id="myPinDisplay" 
                           class="font-mono text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2.5 py-1 rounded-lg cursor-pointer hover:bg-emerald-500/20 transition-all" 
                           title="Klik untuk salin PIN">PIN: ...</span>
@@ -418,17 +473,12 @@
             <!-- ========== KARTU AYAT AL-QURAN RANDOM ========== -->
             <div class="px-3 pt-3 pb-1">
                 <div id="ayatCard" class="ayat-card rounded-2xl p-4 shadow-lg animate-fade-in-up">
-                    <!-- Teks Arab -->
-                    <div id="ayatArabic" class="ayat-arabic text-right text-emerald-200 text-[15px] leading-loose mb-3 relative z-10">
+                    <div id="ayatArabic" class="ayat-arabic text-right text-emerald-200 text-[15px] leading-loose mb-1 relative z-10">
                         بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
                     </div>
-                    
-                    <!-- Terjemahan -->
-                    <div id="ayatTranslation" class="text-[11px] text-slate-300 italic leading-relaxed mb-2.5 relative z-10 border-l-2 border-emerald-500/50 pl-2.5">
+                    <div id="ayatTranslation" class="text-[11px] text-slate-300 italic leading-relaxed mb-1.5 relative z-10 border-l-2 border-emerald-500/50 pl-2.5">
                         "Dengan menyebut nama Allah Yang Maha Pengasih, Maha Penyayang."
                     </div>
-                    
-                    <!-- Footer: Sumber -->
                     <div class="flex items-center justify-between relative z-10">
                         <span id="ayatSource" class="text-[10px] font-bold text-emerald-400 tracking-wide">
                             — QS. Al-Fatihah: 1
@@ -440,68 +490,63 @@
                         </button>
                         <span class="text-[9px] text-slate-500 font-mono" id="ayatCounter">1/30</span>
                     </div>
-                    
-                    <!-- Dekorasi -->
                     <span class="ayat-decoration">✨</span>
                 </div>
             </div>
 
-            <!-- ========== AUDIO PLAYER MODERN ========== -->
-            <div class="music-player-box bg-gradient-to-br from-slate-800/95 to-slate-900/95 backdrop-blur-md px-4 py-3 border-b border-slate-700/80 flex flex-col gap-2.5 mt-1">
-                <!-- Header Player -->
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                        <div class="visualizer" id="musicVisualizer">
-                            <div class="visualizer-bar" style="height: 6px;"></div>
-                            <div class="visualizer-bar" style="height: 12px;"></div>
-                            <div class="visualizer-bar" style="height: 8px;"></div>
-                            <div class="visualizer-bar" style="height: 16px;"></div>
-                            <div class="visualizer-bar" style="height: 10px;"></div>
-                        </div>
-                        <span class="text-xs font-bold text-slate-200">Music Player</span>
-                    </div>
-                    <label for="deviceSongInput" class="bg-slate-700/80 hover:bg-slate-600 text-slate-200 border border-slate-600 px-2.5 py-1 rounded-lg cursor-pointer text-[10px] font-semibold transition-all">📂 Device</label>
-                    <input type="file" id="deviceSongInput" accept="audio/*" class="hidden">
-                </div>
-
-                <!-- Song Info & Select -->
-                <div class="flex flex-col gap-2">
-                    <select id="songSelect" class="bg-slate-900/80 text-slate-200 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500 transition-all">
-                        <option value="">-- Pilih Lagu Bawaan --</option>
-                        <option value="Yusuf Mansyur - Al-Mulk">Surah Al-Mulk</option>
-                        <option value="Midnight - Starlight">Midnight Lo-Fi Chill</option>
-                    </select>
-
-                    <!-- Progress Bar -->
-                    <div class="flex items-center gap-2">
-                        <span class="text-[10px] text-slate-400 font-mono w-8" id="currentTime">0:00</span>
-                        <input type="range" id="musicProgress" class="music-progress flex-1" min="0" max="100" value="0" step="0.1">
-                        <span class="text-[10px] text-slate-400 font-mono w-8 text-right" id="totalDuration">0:00</span>
-                    </div>
-                </div>
-
-                <!-- Controls -->
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                        <button id="prevBtn" class="text-slate-400 hover:text-emerald-400 transition-colors text-sm">⏮</button>
-                        <button id="playMusicBtn" class="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-bold w-9 h-9 rounded-full flex items-center justify-center text-sm transition-all active:scale-90 shadow-lg shadow-emerald-900/50">
-                            ▶
-                        </button>
-                        <button id="nextBtn" class="text-slate-400 hover:text-emerald-400 transition-colors text-sm">⏭</button>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <span class="text-[10px] text-slate-400">🔊</span>
-                        <input type="range" id="volumeSlider" class="volume-slider" min="0" max="1" step="0.01" value="0.8">
-                    </div>
-                </div>
-
-                <!-- Status Display -->
-                <div class="music-status text-[11px] text-emerald-400 font-medium truncate" id="myMusicDisplay">Status: Tidak memutar lagu</div>
-            </div>
-
             <!-- List Workspace Area -->
             <div class="flex-1 overflow-y-auto flex flex-col divide-y divide-slate-800/60">
-                <!-- Daftar Grup -->
+                
+				<!-- ========== AUDIO PLAYER MODERN ========== -->
+				<div class="music-player-box bg-gradient-to-br from-slate-800/95 to-slate-900/95 backdrop-blur-md px-4 py-3 border-b border-slate-700/80 flex flex-col gap-2.5 mt-1">
+					<div class="flex items-center justify-between">
+						<div class="flex items-center gap-2">
+							<div class="visualizer" id="musicVisualizer">
+								<div class="visualizer-bar" style="height: 6px;"></div>
+								<div class="visualizer-bar" style="height: 12px;"></div>
+								<div class="visualizer-bar" style="height: 8px;"></div>
+								<div class="visualizer-bar" style="height: 16px;"></div>
+								<div class="visualizer-bar" style="height: 10px;"></div>
+							</div>
+							<span class="text-xs font-bold text-slate-200">Music Player</span>
+						</div>
+						<label for="deviceSongInput" class="bg-slate-700/80 hover:bg-slate-600 text-slate-200 border border-slate-600 px-2.5 py-1 rounded-lg cursor-pointer text-[10px] font-semibold transition-all">📂 Device</label>
+						<input type="file" id="deviceSongInput" accept="audio/*" class="hidden">
+					</div>
+
+					<div class="flex flex-col gap-2">
+						<select id="songSelect" class="bg-slate-900/80 text-slate-200 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500 transition-all">
+							<option value="">-- Pilih Lagu Bawaan --</option>
+							<option value="Yusuf Mansyur - Al-Mulk">Surah Al-Mulk</option>
+							<option value="Linkin Park - Numb">Calm Ambient</option>
+							<option value="Dewa 19 - Kangen">Inspirational</option>
+							<option value="Peterpan - Separuh Aku">Autumn Background</option>
+							<option value="Sheila on 7 - Sephia">Nature</option>
+						</select>
+
+						<div class="flex items-center gap-2">
+							<span class="text-[10px] text-slate-400 font-mono w-8" id="currentTime">0:00</span>
+							<input type="range" id="musicProgress" class="music-progress flex-1" min="0" max="100" value="0" step="0.1">
+							<span class="text-[10px] text-slate-400 font-mono w-8 text-right" id="totalDuration">0:00</span>
+						</div>
+					</div>
+
+					<div class="flex items-center justify-between">
+						<div class="flex items-center gap-2">
+							<button id="prevBtn" class="text-slate-400 hover:text-emerald-400 transition-colors text-sm">⏮</button>
+							<button id="playMusicBtn" class="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-bold w-9 h-9 rounded-full flex items-center justify-center text-sm transition-all active:scale-90 shadow-lg shadow-emerald-900/50">▶</button>
+							<button id="nextBtn" class="text-slate-400 hover:text-emerald-400 transition-colors text-sm">⏭</button>
+						</div>
+						<div class="flex items-center gap-2">
+							<span class="text-[10px] text-slate-400">🔊</span>
+							<input type="range" id="volumeSlider" class="volume-slider" min="0" max="1" step="0.01" value="0.8">
+						</div>
+					</div>
+
+					<div class="music-status text-[11px] text-emerald-400 font-medium truncate" id="myMusicDisplay">Status: Tidak memutar lagu</div>
+				</div>
+			
+				<!-- Daftar Grup -->
                 <div>
                     <div class="menu-section px-4 py-2.5 bg-slate-900/90 text-xs font-bold text-slate-400 tracking-wider uppercase flex justify-between items-center border-b border-slate-800/60 sticky top-0 backdrop-blur-sm z-10">
                         <span>Grup Saya</span>
@@ -523,7 +568,6 @@
 
         <!-- HALAMAN 2: CHAT ROOM -->
         <div id="chatView" class="view flex-1 flex flex-col overflow-hidden bg-slate-950 hidden">
-            <!-- Chat Header -->
             <div class="chat-header bg-slate-900/90 backdrop-blur-md px-3.5 py-2.5 border-b border-slate-800 flex items-center gap-3 z-10">
                 <button id="backBtn" class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-1.5 rounded-lg text-xs transition-all flex items-center justify-center">❮</button>
                 <img id="chatTargetAvatar" class="avatar w-9 h-9 rounded-full object-cover bg-slate-800 ring-2 ring-slate-700" src="" alt="DP">
@@ -534,17 +578,13 @@
                 <button id="inviteMemberBtn" class="hidden bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-md text-xs font-semibold transition-all">+ Invite</button>
             </div>
 
-            <!-- Messages Area -->
             <div id="messagesList" class="chat-messages flex-1 p-4 overflow-y-auto flex flex-col gap-3 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:16px_16px]"></div>
             
-            <!-- Chat Input Form -->
             <form id="chatForm" class="chat-input p-2.5 bg-slate-900 border-t border-slate-800 flex gap-2 items-center">
                 <label for="imageInput" class="file-label bg-slate-800 hover:bg-slate-700 text-slate-300 p-2.5 rounded-xl cursor-pointer text-sm font-bold transition-all border border-slate-700/60" title="Kirim Gambar">📷</label>
                 <input type="file" id="imageInput" accept="image/*" class="hidden">
-                
                 <input type="text" id="messageInput" placeholder="Tulis pesan..." autocomplete="off"
                        class="flex-1 bg-slate-800/90 border border-slate-700/60 rounded-xl px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-all">
-                
                 <button type="button" id="pingBtn" class="btn-ping bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 px-3 py-2 rounded-xl font-bold text-xs transition-all active:scale-95">PING</button>
                 <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl font-bold text-xs shadow-md shadow-emerald-950/40 transition-all active:scale-95">Kirim</button>
             </form>
@@ -554,6 +594,7 @@
 
     <!-- Audio Elements -->
     <audio id="pingAudio" src="https://www.myinstants.com/media/sounds/bbm-ping.mp3" preload="auto"></audio>
+    <audio id="notifAudio" src="https://www.myinstants.com/media/sounds/bbm-ping.mp3" preload="auto"></audio>
     <audio id="bgMusicPlayer" preload="auto"></audio>
 
     <!-- App Logic Script -->
@@ -579,15 +620,11 @@
             buttonsStyling: false,
             reverseButtons: true
         };
-
         const Swal = window.Swal;
 
         const Toast = Swal.mixin({
-            toast: true,
-            position: 'top-end',
-            showConfirmButton: false,
-            timer: 2500,
-            timerProgressBar: true,
+            toast: true, position: 'top-end', showConfirmButton: false,
+            timer: 2500, timerProgressBar: true,
             customClass: { popup: 'pmd-swal' },
             didOpen: (toast) => {
                 toast.addEventListener('mouseenter', Swal.stopTimer);
@@ -601,8 +638,7 @@
 
         async function confirmDialog(title, text, confirmText = 'Ya, Lanjutkan', icon = 'warning') {
             const result = await Swal.fire({
-                ...SWAL_THEME,
-                title, text, icon,
+                ...SWAL_THEME, title, text, icon,
                 showCancelButton: true,
                 confirmButtonText: confirmText,
                 cancelButtonText: 'Batal',
@@ -613,14 +649,11 @@
 
         async function inputDialog(title, placeholder, value = '') {
             const result = await Swal.fire({
-                ...SWAL_THEME,
-                title,
-                input: 'text',
-                inputValue: value,
+                ...SWAL_THEME, title,
+                input: 'text', inputValue: value,
                 inputPlaceholder: placeholder,
                 showCancelButton: true,
-                confirmButtonText: 'Simpan',
-                cancelButtonText: 'Batal',
+                confirmButtonText: 'Simpan', cancelButtonText: 'Batal',
                 inputValidator: (val) => {
                     if (!val || !val.trim()) return 'Kolom ini tidak boleh kosong!';
                 }
@@ -647,7 +680,6 @@
             { arabic: "إِنَّ اللَّهَ يُحِبُّ الْمُتَوَكِّلِينَ", translation: "Sesungguhnya Allah menyukai orang-orang yang bertawakal kepada-Nya.", source: "QS. Ali 'Imran: 159" },
             { arabic: "وَقُل رَّبِّ زِدْنِي عِلْمًا", translation: "Dan katakanlah, 'Ya Tuhanku, tambahkanlah ilmu kepadaku.'", source: "QS. Ta-Ha: 114" },
             { arabic: "رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي", translation: "Ya Tuhanku, lapangkanlah dadaku, dan mudahkanlah untukku urusanku.", source: "QS. Ta-Ha: 25-26" },
-            { arabic: "فَإِنَّ اللَّهَ يُضِلُّ مَن يَشَاءُ وَيَهْدِي مَن يَشَاءُ", translation: "Maka sesungguhnya Allah menyesatkan siapa yang Dia kehendaki dan memberi petunjuk kepada siapa yang Dia kehendaki.", source: "QS. Fatir: 8" },
             { arabic: "وَاللَّهُ خَيْرُ الرَّازِقِينَ", translation: "Dan Allah adalah sebaik-baik pemberi rezeki.", source: "QS. Al-Jumu'ah: 11" },
             { arabic: "إِنَّ اللَّهَ لَا يُغَيِّرُ مَا بِقَوْمٍ حَتَّىٰ يُغَيِّرُوا مَا بِأَنفُسِهِمْ", translation: "Sesungguhnya Allah tidak akan mengubah keadaan suatu kaum sebelum mereka mengubah keadaan diri mereka sendiri.", source: "QS. Ar-Ra'd: 11" },
             { arabic: "وَلَا تَيْأَسُوا مِن رَّوْحِ اللَّهِ", translation: "Dan janganlah kamu berputus asa dari rahmat Allah.", source: "QS. Yusuf: 87" },
@@ -658,7 +690,6 @@
             { arabic: "رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا", translation: "Ya Tuhan kami, janganlah Engkau condongkan hati kami kepada kesesatan setelah Engkau berikan petunjuk kepada kami.", source: "QS. Ali 'Imran: 8" },
             { arabic: "وَأَن لَّيْسَ لِلْإِنسَانِ إِلَّا مَا سَعَىٰ", translation: "Dan bahwa manusia hanya memperoleh apa yang telah diusahakannya.", source: "QS. An-Najm: 39" },
             { arabic: "فَاسْتَقِمْ كَمَا أُمِرْتَ", translation: "Maka tetaplah engkau di jalan yang lurus sebagaimana diperintahkan kepadamu.", source: "QS. Hud: 112" },
-            { arabic: "إِنَّ اللَّهَ عَزِيزٌ ذُو انتِقَامٍ", translation: "Sesungguhnya Allah Maha Perkasa, Maha Pemberi balasan.", source: "QS. Ali 'Imran: 4" },
             { arabic: "يَا أَيُّهَا الَّذِينَ آمَنُوا اسْتَعِينُوا بِالصَّبْرِ وَالصَّلَاةِ", translation: "Wahai orang-orang yang beriman, mintalah pertolongan dengan sabar dan shalat.", source: "QS. Al-Baqarah: 153" }
         ];
 
@@ -671,11 +702,8 @@
             const ayatSource = document.getElementById('ayatSource');
             const ayatCounter = document.getElementById('ayatCounter');
             const ayatCard = document.getElementById('ayatCard');
-
-            // Animasi fade out
             ayatCard.style.opacity = '0';
             ayatCard.style.transform = 'translateY(6px)';
-
             setTimeout(() => {
                 ayatArabic.textContent = ayat.arabic;
                 ayatTranslation.textContent = `"${ayat.translation}"`;
@@ -688,23 +716,17 @@
 
         function randomAyat() {
             let newIndex;
-            do {
-                newIndex = Math.floor(Math.random() * AYAT_LIST.length);
-            } while (newIndex === currentAyatIndex && AYAT_LIST.length > 1);
+            do { newIndex = Math.floor(Math.random() * AYAT_LIST.length); }
+            while (newIndex === currentAyatIndex && AYAT_LIST.length > 1);
             currentAyatIndex = newIndex;
             displayAyat(currentAyatIndex);
         }
 
-        // Event listener tombol refresh ayat
-        document.getElementById('refreshAyatBtn').addEventListener('click', () => {
-            randomAyat();
-        });
-
-        // Auto-rotate ayat setiap 60 detik (opsional)
+        document.getElementById('refreshAyatBtn').addEventListener('click', () => { randomAyat(); });
         setInterval(() => {
             if (document.getElementById('homeView').classList.contains('hidden')) return;
             randomAyat();
-        }, 60000);
+        }, 360000);
 
         // DOM Elements
         const registerView = document.getElementById('registerView');
@@ -734,6 +756,12 @@
         const changeAvatarBtn = document.getElementById('changeAvatarBtn');
         const avatarFileInput = document.getElementById('avatarFileInput');
         const myPinDisplay = document.getElementById('myPinDisplay');
+
+        // Notif Elements
+        const bellIcon = document.getElementById('bellIcon');
+        const globalBadge = document.getElementById('globalBadge');
+        const notifContainer = document.getElementById('notifContainer');
+        const notifAudio = document.getElementById('notifAudio');
 
         // Music Player Elements
         const songSelect = document.getElementById('songSelect');
@@ -773,9 +801,20 @@
         let activeChatId = null;   
         let activeChatType = null; 
 
+        // ========== NOTIFICATION STATE ==========
+        let unreadCounts = {};        // { chatKey: count }
+        let knownChatKeys = new Set(); // chatKey yang sudah pernah diproses
+        let isInitialChatLoad = true;  // supaya pesan lama tidak memicu notif
+        let currentOpenChatKey = null; // chat yang sedang dibuka
+        let notifSoundEnabled = true;
+        let notifBannerTimeout = null;
+
         const sampleAudioUrls = {
             "Yusuf Mansyur - Al-Mulk": "al_mulk.mp3",
-            "Midnight - Starlight": "audio2026_11_29.mp3"
+            "Linkin Park - Numb": "atlasaudio-calm-ambient-625684.mp3",
+            "Dewa 19 - Kangen": "kulakovka-inspirational-624629.mp3",
+            "Peterpan - Separuh Aku": "atlasaudio-autumn-background-621525.mp3",
+            "Sheila on 7 - Sephia": "atlasaudio-nature-621587.mp3"
         };
 
         // ========== MUSIC PLAYER FUNCTIONS ==========
@@ -853,7 +892,6 @@
             if (!currentPlaylist[index]) return;
             const track = currentPlaylist[index];
             bgMusicPlayer.src = track.type === 'builtin' ? sampleAudioUrls[track.name] : track.url;
-            
             try {
                 await bgMusicPlayer.play();
                 isPlayingMusic = true;
@@ -921,11 +959,252 @@
             toastSuccess(`Lagu "${songName}" siap diputar!`);
         });
 
-        // Auto Login
+        // ========== NOTIFICATION FUNCTIONS ==========
+
+        // Minta izin browser notification
+        function requestNotifPermission() {
+            if (!('Notification' in window)) return;
+            if (Notification.permission === 'default') {
+                Notification.requestPermission().catch(() => {});
+            }
+        }
+
+        // Mainkan suara notifikasi
+        function playNotifSound() {
+            if (!notifSoundEnabled) return;
+            try {
+                notifAudio.currentTime = 0;
+                notifAudio.play().catch(() => {});
+            } catch (e) {}
+        }
+
+        // Animasi bell
+        function ringBell() {
+            bellIcon.classList.add('ringing');
+            setTimeout(() => bellIcon.classList.remove('ringing'), 800);
+        }
+
+        // Tampilkan badge global
+        function updateGlobalBadge() {
+            let total = 0;
+            Object.values(unreadCounts).forEach(c => total += c);
+            if (total > 0) {
+                globalBadge.textContent = total > 99 ? '99+' : total;
+                globalBadge.classList.remove('hidden');
+            } else {
+                globalBadge.classList.add('hidden');
+            }
+        }
+
+        // Tampilkan notifikasi banner in-app
+        function showNotifBanner({ senderName, message, avatar, chatKey, chatType, targetId }) {
+            const existing = document.getElementById('activeNotifBanner');
+            if (existing) existing.remove();
+
+            const isGroup = chatType === 'group';
+            const banner = document.createElement('div');
+            banner.id = 'activeNotifBanner';
+            banner.className = 'notif-banner slide-in p-3 flex items-center gap-3';
+
+            const previewText = message.length > 50 ? message.substring(0, 50) + '...' : message;
+
+            banner.innerHTML = `
+                <img src="${avatar}" class="w-10 h-10 rounded-full object-cover ring-2 ring-emerald-500/40 flex-shrink-0" alt="DP">
+                <div class="flex-1 overflow-hidden min-w-0">
+                    <div class="flex items-center gap-1.5 mb-0.5">
+                        ${isGroup ? '<span class="text-[10px]">👥</span>' : ''}
+                        <span class="text-[11px] font-bold text-emerald-400 truncate">${senderName}</span>
+                        <span class="text-[9px] text-slate-500 ml-auto flex-shrink-0">baru</span>
+                    </div>
+                    <div class="text-[11px] text-slate-200 truncate">${previewText}</div>
+                </div>
+                <span class="text-emerald-400 text-xs flex-shrink-0">➤</span>
+            `;
+
+            banner.addEventListener('click', () => {
+                openChatFromNotif({ chatKey, chatType, targetId });
+                dismissNotifBanner(banner);
+            });
+
+            notifContainer.appendChild(banner);
+
+            // Auto dismiss setelah 5 detik
+            if (notifBannerTimeout) clearTimeout(notifBannerTimeout);
+            notifBannerTimeout = setTimeout(() => {
+                dismissNotifBanner(banner);
+            }, 5000);
+        }
+
+        function dismissNotifBanner(banner) {
+            if (!banner || !banner.parentNode) return;
+            banner.classList.add('slide-out');
+            setTimeout(() => {
+                if (banner.parentNode) banner.remove();
+            }, 350);
+        }
+
+        // Buka chat dari notifikasi
+        function openChatFromNotif({ chatType, targetId }) {
+            if (chatType === 'private') {
+                // cari data user di cache? kita ambil dari Firestore cepat saja
+                getDoc(doc(db, "users", targetId)).then(snap => {
+                    if (!snap.exists()) return;
+                    const u = snap.data();
+                    activeChatId = u.pin;
+                    activeChatType = "private";
+                    inviteMemberBtn.classList.add('hidden');
+                    chatTargetName.innerText = u.name;
+                    chatTargetPm.innerText = u.pm || 'Available';
+                    chatTargetAvatar.src = u.avatar || 'https://i.pravatar.cc/150?u=' + u.pin;
+                    homeView.classList.add('hidden');
+                    chatView.classList.remove('hidden');
+                    loadChatMessages();
+                    clearUnreadForChat(`private_${u.pin}`);
+                });
+            } else if (chatType === 'group') {
+                getDoc(doc(db, "groups", targetId)).then(snap => {
+                    if (!snap.exists()) return;
+                    const g = snap.data();
+                    activeChatId = targetId;
+                    activeChatType = "group";
+                    inviteMemberBtn.classList.remove('hidden');
+                    chatTargetName.innerText = g.groupName;
+                    chatTargetPm.innerText = `Grup Chat (${(g.members||[]).length} Anggota)`;
+                    chatTargetAvatar.src = `https://api.dicebear.com/7.x/identicon/svg?seed=${g.groupName}`;
+                    homeView.classList.add('hidden');
+                    chatView.classList.remove('hidden');
+                    loadChatMessages();
+                    clearUnreadForChat(`group_${targetId}`);
+                });
+            }
+        }
+
+        // Hapus hitungan unread untuk chat tertentu
+        function clearUnreadForChat(chatKey) {
+            if (unreadCounts[chatKey]) {
+                delete unreadCounts[chatKey];
+                updateGlobalBadge();
+            }
+            currentOpenChatKey = chatKey;
+            // Refresh badge di list item
+            refreshContactBadges();
+        }
+
+        // Refresh badge per kontak
+        function refreshContactBadges() {
+            document.querySelectorAll('.contact-badge').forEach(b => b.remove());
+            document.querySelectorAll('.list-item[data-chat-key]').forEach(item => {
+                const key = item.getAttribute('data-chat-key');
+                const count = unreadCounts[key] || 0;
+                if (count > 0) {
+                    const badge = document.createElement('span');
+                    badge.className = 'contact-badge';
+                    badge.textContent = count > 99 ? '99+' : count;
+                    const delBtn = item.querySelector('.delete-btn');
+                    if (delBtn) item.insertBefore(badge, delBtn);
+                    else item.appendChild(badge);
+                }
+            });
+        }
+
+        // Cek apakah chat sedang dibuka (untuk skip notif)
+        function isChatOpen(chatKey) {
+            if (chatView.classList.contains('hidden')) return false;
+            return currentOpenChatKey === chatKey;
+        }
+
+        // Handler pesan baru dari Firestore
+        function handleNewMessage(data, docId) {
+            const isMe = data.senderPin === myPin;
+            if (isMe) return; // abaikan pesan sendiri
+
+            // Tentukan key chat & info
+            let chatKey, chatType, targetId;
+            if (data.chatType === 'private') {
+                // chatKey harus sama dari kedua sisi
+                const otherPin = data.senderPin === myPin ? data.targetId : data.senderPin;
+                if (data.senderPin !== myPin && data.targetId !== myPin) return; // bukan untuk saya
+                chatKey = `private_${otherPin}`;
+                chatType = 'private';
+                targetId = data.senderPin; // yang mengirim
+            } else {
+                // group — cek apakah saya member
+                chatKey = `group_${data.targetId}`;
+                chatType = 'group';
+                targetId = data.targetId;
+            }
+
+            // Kalau chat sedang dibuka, skip notif
+            if (isChatOpen(chatKey)) {
+                currentOpenChatKey = chatKey;
+                return;
+            }
+
+            // Tambah unread
+            unreadCounts[chatKey] = (unreadCounts[chatKey] || 0) + 1;
+            updateGlobalBadge();
+            refreshContactBadges();
+
+            // Sound + bell
+            playNotifSound();
+            ringBell();
+
+            // Banner
+            const previewText = data.type === 'image' ? '📷 Mengirim gambar' : (data.type === 'ping' ? '🔔 PING!' : (data.text || ''));
+            // Untuk group, tampilkan nama grup juga
+            let senderDisplay = data.senderName;
+            if (chatType === 'group') {
+                senderDisplay = `${data.senderName} • 👥 Grup`;
+            }
+            showNotifBanner({
+                senderName: senderDisplay,
+                message: previewText,
+                avatar: data.chatType === 'group' ? `https://api.dicebear.com/7.x/identicon/svg?seed=${targetId}` : (data.senderAvatar || `https://i.pravatar.cc/150?u=${data.senderPin}`),
+                chatKey, chatType, targetId
+            });
+
+            // Browser notification (kalau tab tidak aktif)
+            if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+                const notif = new Notification(`💬 ${data.senderName}`, {
+                    body: previewText,
+                    icon: data.senderAvatar || `https://i.pravatar.cc/150?u=${data.senderPin}`,
+                    tag: chatKey
+                });
+                notif.onclick = () => {
+                    window.focus();
+                    openChatFromNotif({ chatType, targetId });
+                    notif.close();
+                };
+            }
+        }
+
+        // Klik bell → scroll ke kontak / tampilkan info
+        bellIcon.addEventListener('click', () => {
+            const total = Object.values(unreadCounts).reduce((a,b) => a+b, 0);
+            if (total === 0) {
+                toastInfo("Tidak ada pesan baru");
+                return;
+            }
+            toastInfo(`Kamu punya ${total} pesan baru`);
+            // Scroll ke daftar kontak
+            const cl = document.getElementById('contactList');
+            if (cl) cl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+
+        // Handler ketika user kembali ke tab → refresh notif permission
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                // kalau tab aktif lagi, matikan banner sisa
+                const b = document.getElementById('activeNotifBanner');
+                if (b) dismissNotifBanner(b);
+            }
+        });
+
+        // ========== AUTO LOGIN & MAIN APP ==========
         window.addEventListener('DOMContentLoaded', async () => {
-            // Tampilkan ayat random pertama
             currentAyatIndex = Math.floor(Math.random() * AYAT_LIST.length);
             displayAyat(currentAyatIndex);
+            requestNotifPermission();
 
             const savedPin = localStorage.getItem('bbm_user_pin');
             if (savedPin) {
@@ -970,6 +1249,7 @@
                 const userSnap = await getDoc(userRef);
                 setupDashboard(userSnap.data());
                 toastSuccess("Akun berhasil dibuat! Selamat datang 🎉");
+                requestNotifPermission();
             } catch (err) {
                 Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Pendaftaran Gagal', text: err.message });
             }
@@ -993,6 +1273,7 @@
                 localStorage.setItem('bbm_user_pin', myPin);
                 setupDashboard(userData);
                 toastSuccess(`Selamat datang kembali, ${userData.name}!`);
+                requestNotifPermission();
             } catch (err) {
                 Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Gagal Masuk', text: err.message });
             }
@@ -1009,6 +1290,7 @@
             homeView.classList.remove('hidden');
             const userRef = doc(db, "users", userData.pin);
             initBbmApp(userRef);
+            startGlobalMessageListener();
         }
 
         logoutBtn.addEventListener('click', async () => {
@@ -1044,6 +1326,54 @@
                 toastSuccess("PM berhasil diperbarui!");
             }
         });
+
+        // ========== GLOBAL MESSAGE LISTENER (untuk notifikasi) ==========
+        let unsubscribeGlobal = null;
+        let globalListenerInitialized = false;
+
+        function startGlobalMessageListener() {
+            if (unsubscribeGlobal) return; // sudah jalan
+
+            const q = query(collection(db, "chats"), orderBy("createdAt", "asc"));
+
+            // Ambil kontak & grup user dulu untuk filter
+            const userRef = doc(db, "users", myPin);
+            let myContacts = [];
+            let myGroups = new Set();
+
+            onSnapshot(userRef, (snap) => {
+                if (snap.exists()) myContacts = snap.data().contacts || [];
+            });
+
+            onSnapshot(collection(db, "groups"), (snap) => {
+                myGroups.clear();
+                snap.forEach(d => {
+                    const g = d.data();
+                    if ((g.members || []).includes(myPin)) myGroups.add(d.id);
+                });
+            });
+
+            unsubscribeGlobal = onSnapshot(q, (snapshot) => {
+                snapshot.docChanges().forEach(change => {
+                    if (change.type !== 'added') return;
+                    const data = change.doc.data();
+                    const docId = change.doc.id;
+
+                    // Skip pesan lama saat pertama kali load
+                    if (!globalListenerInitialized) {
+                        return;
+                    }
+
+                    // Filter: apakah pesan untuk saya?
+                    const isForMe = (data.chatType === 'private' && data.targetId === myPin) ||
+                                    (data.chatType === 'group' && myGroups.has(data.targetId));
+                    if (!isForMe) return;
+
+                    handleNewMessage(data, docId);
+                });
+                globalListenerInitialized = true;
+            });
+        }
 
         function initBbmApp(userRef) {
             addContactBtn.onclick = async () => {
@@ -1106,8 +1436,10 @@
                     usersSnapshot.forEach((userDoc) => {
                         const userData = userDoc.data();
                         if (myContactsPins.includes(userData.pin)) {
+                            const chatKey = `private_${userData.pin}`;
                             const item = document.createElement('div');
                             item.className = 'list-item flex items-center gap-3 p-3 hover:bg-slate-800/60 transition-all cursor-pointer border-b border-slate-800/40 relative group';
+                            item.setAttribute('data-chat-key', chatKey);
                             const musicHtml = userData.music ? `<div class="music-status text-[11px] text-emerald-400 font-medium truncate">🎵 ${userData.music}</div>` : "";
                             item.innerHTML = `
                                 <img class="avatar w-10 h-10 rounded-full object-cover bg-slate-800 ring-1 ring-slate-700" src="${userData.avatar || 'https://i.pravatar.cc/150?u=' + userData.pin}" alt="DP">
@@ -1122,6 +1454,8 @@
                                 if (e.target.closest('.delete-btn')) return;
                                 activeChatId = userData.pin;
                                 activeChatType = "private";
+                                currentOpenChatKey = chatKey;
+                                clearUnreadForChat(chatKey);
                                 inviteMemberBtn.classList.add('hidden');
                                 chatTargetName.innerText = userData.name;
                                 chatTargetPm.innerText = userData.pm || 'Available';
@@ -1145,6 +1479,7 @@
                             contactList.appendChild(item);
                         }
                     });
+                    refreshContactBadges();
                 });
             });
 
@@ -1156,9 +1491,11 @@
                     const members = data.members || [];
                     if (members.includes(myPin)) {
                         hasGroups = true;
+                        const chatKey = `group_${docSnap.id}`;
                         const isCreator = data.createdByPin === myPin || data.createdBy === displayName;
                         const item = document.createElement('div');
                         item.className = 'list-item flex items-center gap-3 p-3 hover:bg-slate-800/60 transition-all cursor-pointer border-b border-slate-800/40 relative group';
+                        item.setAttribute('data-chat-key', chatKey);
                         item.innerHTML = `
                             <img class="avatar w-10 h-10 rounded-full object-cover bg-slate-800 ring-1 ring-slate-700" src="https://api.dicebear.com/7.x/identicon/svg?seed=${data.groupName}" alt="Group">
                             <div class="info flex-1 overflow-hidden">
@@ -1171,6 +1508,8 @@
                             if (e.target.closest('.delete-btn')) return;
                             activeChatId = docSnap.id;
                             activeChatType = "group";
+                            currentOpenChatKey = chatKey;
+                            clearUnreadForChat(chatKey);
                             inviteMemberBtn.classList.remove('hidden');
                             chatTargetName.innerText = data.groupName;
                             chatTargetPm.innerText = `Grup Chat (${members.length} Anggota)`;
@@ -1210,6 +1549,7 @@
                 if (!hasGroups) {
                     groupList.innerHTML = `<div class="p-4 text-center text-slate-500 text-xs">Belum ada grup. Klik "+ Buat Grup" di atas!</div>`;
                 }
+                refreshContactBadges();
             });
         }
 
@@ -1217,7 +1557,11 @@
             chatView.classList.add('hidden');
             homeView.classList.remove('hidden');
             activeChatId = null;
+            currentOpenChatKey = null;
             inviteMemberBtn.classList.add('hidden');
+            // Dismiss banner yang masih tampil
+            const b = document.getElementById('activeNotifBanner');
+            if (b) dismissNotifBanner(b);
         });
 
         chatForm.addEventListener('submit', async (e) => {
@@ -1242,6 +1586,7 @@
             try {
                 await addDoc(collection(db, "chats"), {
                     senderPin: myPin, senderName: displayName,
+                    senderAvatar: userAvatar,
                     chatType: activeChatType, targetId: activeChatId,
                     ...payload, createdAt: serverTimestamp()
                 });
