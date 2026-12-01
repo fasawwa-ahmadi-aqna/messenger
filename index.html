@@ -693,7 +693,7 @@
 
     <!-- App Logic Script -->
     <script type="module">
-		import { getAuth, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+		import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, serverTimestamp, doc, setDoc, getDoc, updateDoc, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
@@ -709,6 +709,44 @@
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
 		const auth = getAuth(app);
+		
+		async function cekAutoLoginPIN() {
+			const savedPin = localStorage.getItem('bbm_user_pin');
+			if (savedPin) {
+				try {
+					const userRef = doc(db, "users", savedPin);
+					const userSnap = await getDoc(userRef); 
+					if (userSnap.exists()) {
+						const userData = userSnap.data();
+						myPin = userData.pin;
+						displayName = userData.name;
+						userPm = userData.pm || "Available";
+						userMusic = userData.music || "";
+						userAvatar = userData.avatar || `https://i.pravatar.cc/150?u=${myPin}`;
+						setupDashboard(userData);
+						return; 
+					}
+				} catch (err) { 
+					console.error("Gagal auto-login:", err); 
+				}
+				localStorage.removeItem('bbm_user_pin');
+			}
+			loginView.classList.remove('hidden');
+		}
+
+		window.addEventListener('DOMContentLoaded', async () => {
+			currentAyatIndex = Math.floor(Math.random() * AYAT_LIST.length);
+			displayAyat(currentAyatIndex);
+			requestNotifPermission();
+			try {
+				await signInAnonymously(auth);
+				console.log("Firebase Auth sukses (Anonim)");				
+				cekAutoLoginPIN();
+			} catch (error) {
+				console.error("Gagal login ke Firebase Auth:", error);
+				Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Koneksi Gagal', text: 'Gagal terhubung ke server autentikasi.' });
+			}
+		});
 		
         // ========== SWEETALERT2 HELPER ==========
         const SWAL_THEME = {
