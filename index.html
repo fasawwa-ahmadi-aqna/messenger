@@ -1046,16 +1046,17 @@
 		}
 
 		async function playFromPlaylist(item) {
-		  activePlaylistId = item.id;
-		  currentPlaylist = [{ 
-			type: item.type, 
-			name: item.name, 
-			url: item.url, 
-			displayName: item.displayName 
-		  }];
-		  currentTrackIndex = 0;
-		  await playTrackByIndex(0);
-		  renderPlaylist();
+			activePlaylistId = item.id;
+			currentPlaylist = userPlaylist.map(p => ({
+				type: p.type,
+				name: p.name,
+				url: p.url,
+				displayName: p.displayName
+			}));
+			currentTrackIndex = userPlaylist.findIndex(p => p.id === item.id);
+			if (currentTrackIndex < 0) currentTrackIndex = 0;
+			await playTrackByIndex(currentTrackIndex);
+			renderPlaylist();
 		}
 
 		document.getElementById('addToPlaylistBtn').addEventListener('click', async () => {
@@ -1197,17 +1198,25 @@
             totalDurationEl.textContent = formatTime(bgMusicPlayer.duration);
         });
 
-        bgMusicPlayer.addEventListener('ended', () => {
+        bgMusicPlayer.addEventListener('ended', async () => {
+			// Kalau masih ada lagu berikutnya di playlist → main lagu berikutnya
+			if (currentPlaylist.length > 0 && currentTrackIndex < currentPlaylist.length - 1) {
+				currentTrackIndex++;
+				await playTrackByIndex(currentTrackIndex);
+				return;
+			}
+			// Kalau sudah di lagu terakhir → balik ke awal (loop playlist)
+			if (currentPlaylist.length > 1) {
+				currentTrackIndex = 0;
+				await playTrackByIndex(0);
+				return;
+			}
+			// Kalau cuma 1 lagu → reset
 			activePlaylistId = null;
 			renderPlaylist();
-            if (currentPlaylist.length > 1 && currentTrackIndex < currentPlaylist.length - 1) {
-                currentTrackIndex++;
-                playTrackByIndex(currentTrackIndex);
-            } else {
-                resetPlayerUI();
-                updateDoc(doc(db, "users", myPin), { music: "" });
-            }
-        });
+			resetPlayerUI();
+			try { await updateDoc(doc(db, "users", myPin), { music: "" }); } catch (e) {}
+		});
 
         bgMusicPlayer.addEventListener('error', () => { resetPlayerUI(); });		
 		bgMusicPlayer.addEventListener('play',  () => { if (window.updateMusicButtonState) window.updateMusicButtonState(true); });
@@ -1223,19 +1232,26 @@
         bgMusicPlayer.volume = 0.8;
 
         async function playTrackByIndex(index) {
-            if (!currentPlaylist[index]) return;
-            const track = currentPlaylist[index];
-            bgMusicPlayer.src = track.type === 'builtin' ? sampleAudioUrls[track.name] : track.url;
-            try {
-                await bgMusicPlayer.play();
-                isPlayingMusic = true;
-                userMusic = track.displayName;
-                myMusicDisplay.innerText = `🎵 Listening: ${userMusic}`;
-                updatePlayButton(true);
-                songSelect.value = track.type === 'builtin' ? track.name : '';
-                await updateDoc(doc(db, "users", myPin), { music: userMusic });
-            } catch (err) { console.log('Play error:', err); }
-        }
+			if (!currentPlaylist[index]) return;
+			const track = currentPlaylist[index];
+			bgMusicPlayer.src = track.type === 'builtin' ? sampleAudioUrls[track.name] : track.url;
+			try {
+				await bgMusicPlayer.play();
+				isPlayingMusic = true;
+				userMusic = track.displayName;
+				myMusicDisplay.innerText = `🎵 Listening: ${userMusic}`;
+				updatePlayButton(true);
+				songSelect.value = track.type === 'builtin' ? track.name : '';
+				try { await updateDoc(doc(db, "users", myPin), { music: userMusic }); } catch (e) {}
+			} catch (err) {
+				console.log('Play error:', err);
+				// Kalau lagu gagal diputar (misal URL rusak), skip ke lagu berikutnya
+				if (currentPlaylist.length > 1) {
+					const nextIdx = (index + 1) % currentPlaylist.length;
+					setTimeout(() => playTrackByIndex(nextIdx), 800);
+				}
+			}
+		}
 
         prevBtn.addEventListener('click', () => {
             if (currentPlaylist.length === 0) return;
