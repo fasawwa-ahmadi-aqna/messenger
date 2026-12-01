@@ -2003,23 +2003,26 @@
 		
 		let typingTimeout = null;
 		let isCurrentlyTyping = false;
+		async function setTypingFalse() {
+			isCurrentlyTyping = false;
+			if (typingTimeout) { clearTimeout(typingTimeout); typingTimeout = null; }
+			try {
+				await updateDoc(doc(db, "users", myPin), { typingTo: null, typingAt: null });
+			} catch (e) {}
+		}
 		messageInput.addEventListener('input', async () => {
 			if (!activeChatId || activeChatType !== 'private') return;
 			if (!isCurrentlyTyping) {
 				isCurrentlyTyping = true;
-				await updateDoc(doc(db, "users", myPin), {
-					typingTo: activeChatId,
-					typingAt: serverTimestamp()
-				});
+				try {
+					await updateDoc(doc(db, "users", myPin), {
+						typingTo: activeChatId,
+						typingAt: serverTimestamp()
+					});
+				} catch (e) { console.warn('Gagal set typing:', e); }
 			}
-			clearTimeout(typingTimeout);
-			typingTimeout = setTimeout(async () => {
-				isCurrentlyTyping = false;
-				await updateDoc(doc(db, "users", myPin), {
-					typingTo: null,
-					typingAt: null
-				});
-			}, 2000); 
+			if (typingTimeout) clearTimeout(typingTimeout);
+			typingTimeout = setTimeout(setTypingFalse, 2000);
 		});
 
         chatForm.addEventListener('submit', async (e) => {
@@ -2076,26 +2079,50 @@
         });
 		
 		let typingUnsub = null;
+		let typingHideTimer = null;
+
 		function watchTypingStatus(targetPin) {
-			if (typingUnsub) typingUnsub();
+			if (typingUnsub) { typingUnsub(); typingUnsub = null; }
+			if (typingHideTimer) { clearTimeout(typingHideTimer); typingHideTimer = null; }
+
 			const typingEl = document.getElementById('typingIndicator');
-			
+			if (!typingEl) return;
+
+			typingEl.classList.add('hidden');
+			chatTargetPm.classList.remove('hidden');
+
 			typingUnsub = onSnapshot(doc(db, "users", targetPin), (snap) => {
 				if (!snap.exists()) return;
 				const data = snap.data();
-				
-				if (data.typingTo === myPin && data.typingAt) {
-					const typingTime = data.typingAt.toMillis ? data.typingAt.toMillis() : data.typingAt;
-					if ((Date.now() - typingTime) < 3000) {
-						typingEl.classList.remove('hidden');
-						chatTargetPm.classList.add('hidden'); 
-					} else {
+
+				const showTyping = () => {
+					typingEl.classList.remove('hidden');
+					chatTargetPm.classList.add('hidden');
+					if (typingHideTimer) clearTimeout(typingHideTimer);
+					typingHideTimer = setTimeout(() => {
 						typingEl.classList.add('hidden');
 						chatTargetPm.classList.remove('hidden');
-					}
-				} else {
+					}, 3200);
+				};
+
+				const hideTyping = () => {
 					typingEl.classList.add('hidden');
 					chatTargetPm.classList.remove('hidden');
+					if (typingHideTimer) { clearTimeout(typingHideTimer); typingHideTimer = null; }
+				};
+
+				if (data.typingTo === myPin && data.typingAt) {
+					const typingTime = data.typingAt.toMillis ? data.typingAt.toMillis() : Number(data.typingAt);
+					const elapsed = Date.now() - typingTime;
+					if (elapsed < 3000) {
+						showTyping();
+						if (typingHideTimer) clearTimeout(typingHideTimer);
+						typingHideTimer = setTimeout(hideTyping, Math.max(500, 3200 - elapsed));
+					} else {
+						hideTyping();
+					}
+				} else {
+					hideTyping();
 				}
 			});
 		}
@@ -2174,6 +2201,19 @@
                 messagesList.scrollTop = messagesList.scrollHeight;
             });
         }
+		
+		let onlineUnsub = null;
+		function watchChatTargetOnline(targetPin) {
+			if (onlineUnsub) onlineUnsub();
+			onlineUnsub = onSnapshot(doc(db, "users", targetPin), (snap) => {
+				if (!snap.exists()) return;
+				const data = snap.data();
+				const isOnline = isUserOnline(data);
+				// Update dot di header chat (kalau ada)
+				const pmText = data.pm || 'Available';
+				chatTargetPm.innerText = isOnline ? `${pmText} • 🟢 Online` : pmText;
+			});
+		}
 		
     </script>
 <script>
