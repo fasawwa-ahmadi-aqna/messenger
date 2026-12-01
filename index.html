@@ -724,7 +724,7 @@
 						userMusic = userData.music || "";
 						userAvatar = userData.avatar || `https://i.pravatar.cc/150?u=${myPin}`;
 						setupDashboard(userData);
-						return; 
+						return;
 					}
 				} catch (err) { 
 					console.error("Gagal auto-login:", err); 
@@ -738,13 +738,15 @@
 			currentAyatIndex = Math.floor(Math.random() * AYAT_LIST.length);
 			displayAyat(currentAyatIndex);
 			requestNotifPermission();
+
 			try {
 				await signInAnonymously(auth);
-				console.log("Firebase Auth sukses (Anonim)");				
-				cekAutoLoginPIN();
+				console.log("Firebase Auth sukses (Anonim)");
+				await cekAutoLoginPIN();  // tunggu sampai selesai
 			} catch (error) {
 				console.error("Gagal login ke Firebase Auth:", error);
 				Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Koneksi Gagal', text: 'Gagal terhubung ke server autentikasi.' });
+				loginView.classList.remove('hidden');
 			}
 		});
 		
@@ -1398,13 +1400,15 @@
         }
 
         function clearUnreadForChat(chatKey) {
-            if (unreadCounts[chatKey]) {
-                delete unreadCounts[chatKey];
-                updateGlobalBadge();
-            }
-            currentOpenChatKey = chatKey;
-            refreshContactBadges();
-        }
+			if (unreadCounts[chatKey]) {
+				delete unreadCounts[chatKey];
+				updateGlobalBadge();
+			}
+			currentOpenChatKey = chatKey;
+			if (typeof refreshContactBadges === 'function') {
+				refreshContactBadges();
+			}
+		}
 
         function refreshContactBadges() {
             document.querySelectorAll('.contact-badge').forEach(b => b.remove());
@@ -1502,32 +1506,6 @@
         });
 
         // ========== AUTO LOGIN & MAIN APP ==========
-        window.addEventListener('DOMContentLoaded', async () => {
-            currentAyatIndex = Math.floor(Math.random() * AYAT_LIST.length);
-            displayAyat(currentAyatIndex);
-            requestNotifPermission();
-
-            const savedPin = localStorage.getItem('bbm_user_pin');
-            if (savedPin) {
-                try {
-                    const userRef = doc(db, "users", savedPin);
-                    const userSnap = await getDoc(userRef);
-                    if (userSnap.exists()) {
-                        const userData = userSnap.data();
-                        myPin = userData.pin;
-                        displayName = userData.name;
-                        userPm = userData.pm || "Available";
-                        userMusic = userData.music || "";
-                        userAvatar = userData.avatar || `https://i.pravatar.cc/150?u=${myPin}`;
-                        setupDashboard(userData);
-                        return;
-                    }
-                } catch (err) { console.error("Gagal auto-login:", err); }
-                localStorage.removeItem('bbm_user_pin');
-            }
-            loginView.classList.remove('hidden');
-        });
-
         toLoginBtn.addEventListener('click', () => { registerView.classList.add('hidden'); loginView.classList.remove('hidden'); });
         toRegisterViewBtn.addEventListener('click', () => { loginView.classList.add('hidden'); registerView.classList.remove('hidden'); });
 
@@ -1936,18 +1914,6 @@
 									}
 								}
 							});
-                            item.querySelector('.delete-btn').addEventListener('click', async (e) => {
-                                e.stopPropagation();
-                                const ok = await confirmDialog('Hapus Kontak?', `Hapus ${userData.name} (${userData.pin}) dari daftar kontak kamu?`, 'Ya, Hapus', 'warning');
-                                if (ok) {
-                                    try {
-                                        await updateDoc(userRef, { contacts: arrayRemove(userData.pin) });
-                                        toastSuccess(`Kontak ${userData.name} dihapus dari daftar kamu.`);
-                                    } catch (err) {
-                                        Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Gagal Menghapus', text: err.message });
-                                    }
-                                }
-                            });
                             contactList.appendChild(item);
                         }
                     });
@@ -2058,6 +2024,10 @@
 
         chatForm.addEventListener('submit', async (e) => {
             e.preventDefault();
+			if (!activeChatId || !activeChatType) {
+				toastError("Pilih kontak atau grup dulu!");
+				return;
+			}
             const text = messageInput.value.trim();
             const file = imageInput.files[0];
             if (!text && !file) return;
@@ -2080,15 +2050,26 @@
         });
 
         async function sendDataToFirestore(payload) {
-            try {
-                await addDoc(collection(db, "chats"), {
-                    senderPin: myPin, senderName: displayName,
-                    senderAvatar: userAvatar,
-                    chatType: activeChatType, targetId: activeChatId,
-                    ...payload, createdAt: serverTimestamp()
-                });
-            } catch (err) { console.error(err); }
-        }
+			if (!myPin) {
+				toastError("Sesi login tidak valid. Silakan login ulang.");
+				return;
+			}
+			if (!activeChatId || !activeChatType) {
+				toastError("Pilih kontak atau grup terlebih dahulu.");
+				return;
+			}
+			try {
+				await addDoc(collection(db, "chats"), {
+					senderPin: myPin, senderName: displayName,
+					senderAvatar: userAvatar,
+					chatType: activeChatType, targetId: activeChatId,
+					...payload, createdAt: serverTimestamp()
+				});
+			} catch (err) { 
+				console.error(err);
+				toastError("Gagal mengirim pesan: " + err.message);
+			}
+		}
 
         pingBtn.addEventListener('click', async () => {
             await sendDataToFirestore({ type: "ping", text: "🔔 PING!!! 🔔", status: "S" });
