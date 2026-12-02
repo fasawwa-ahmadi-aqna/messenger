@@ -720,6 +720,129 @@
             font-variant-numeric: tabular-nums;
         }
     </style>
+<style>
+.vc-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(2, 6, 23, 0.86);
+    backdrop-filter: blur(16px);
+}
+.vc-overlay.hidden {
+    display: none;
+}
+.vc-card {
+    width: 100%;
+    max-width: 320px;
+    border-radius: 24px;
+    padding: 24px 20px;
+    background: linear-gradient(160deg, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.82));
+    border: 1px solid rgba(34, 197, 94, 0.25);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+}
+.vc-top-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #a7f3d0;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.25);
+}
+.vc-live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #fbbf24;
+}
+.vc-live-dot.connected {
+    background: #22c55e;
+    box-shadow: 0 0 10px rgba(34, 197, 94, 0.8);
+}
+.vc-avatar-wrap {
+    position: relative;
+    padding: 4px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #22c55e, #14b8a6);
+    margin-top: 4px;
+}
+.vc-avatar-wrap.speaking {
+    animation: vcPulse 1.3s ease-in-out infinite;
+}
+@keyframes vcPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55); }
+    50% { box-shadow: 0 0 0 14px rgba(34, 197, 94, 0); }
+}
+.vc-avatar {
+    width: 84px;
+    height: 84px;
+    border-radius: 999px;
+    object-fit: cover;
+    background: #1e293b;
+}
+.vc-name {
+    font-size: 16px;
+    font-weight: 800;
+    color: #f8fafc;
+}
+.vc-timer {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px;
+    color: #94a3b8;
+    margin-bottom: 6px;
+}
+.vc-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 4px;
+}
+.vc-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: rgba(30, 41, 59, 0.9);
+    color: #f8fafc;
+    font-size: 18px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+.vc-btn:hover {
+    background: rgba(51, 65, 85, 0.95);
+    transform: translateY(-1px);
+}
+.vc-btn.active {
+    background: rgba(245, 158, 11, 0.2);
+    border-color: rgba(245, 158, 11, 0.55);
+    color: #fcd34d;
+}
+.vc-btn-hangup {
+    width: 54px;
+    height: 54px;
+    background: linear-gradient(135deg, #ef4444, #e11d48);
+    border-color: rgba(254, 205, 211, 0.25);
+    box-shadow: 0 10px 24px rgba(225, 29, 72, 0.45);
+}
+.vc-btn-hangup:hover {
+    background: linear-gradient(135deg, #f87171, #f43f5e);
+}
+</style>	
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex items-center justify-center p-0 sm:p-4 md:p-6 antialiased selection:bg-emerald-500 selection:text-white">
 
@@ -1023,6 +1146,10 @@
                     <div class="pm text-[11px] text-slate-400 truncate" id="chatTargetPm">Status...</div>
                     <div id="typingIndicator" class="text-[10px] text-emerald-400 font-medium hidden animate-pulse">Sedang mengetik...</div>
                 </div>
+				<button type="button" id="voiceCallBtn" title="Panggilan Suara" aria-label="Panggilan Suara"
+						class="bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 w-8 h-8 rounded-lg text-sm flex items-center justify-center transition-all active:scale-95">
+					📞
+				</button>
                 <button id="inviteMemberBtn" class="hidden bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-md text-xs font-semibold transition-all">+ Invite</button>
             </div>
 
@@ -1049,6 +1176,36 @@
         <button id="closePhotoViewer" class="absolute top-4 right-4 text-white hover:text-rose-500 bg-slate-800/50 p-2 rounded-full w-10 h-10 flex items-center justify-center text-xl transition-all">✕</button>
         <img id="photoViewerImg" src="" alt="Profile Photo" class="max-w-full max-h-[85vh] rounded-2xl object-contain shadow-2xl scale-95 transition-transform duration-300">
     </div>
+
+	<!-- Panel Overlay Voice Call -->
+	<div id="voiceCallModal" class="vc-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="vcTargetName">
+		<div class="vc-card">
+			<div class="vc-top-badge">
+				<span class="vc-live-dot" id="vcStatusDot"></span>
+				<span id="vcStatusText">Menghubungkan...</span>
+			</div>
+
+			<div class="vc-avatar-wrap" id="vcAvatarWrap">
+				<img id="vcTargetAvatar" src="" alt="Avatar Panggilan" class="vc-avatar">
+			</div>
+
+			<div class="vc-name" id="vcTargetName">Nama Kontak</div>
+			<div class="vc-timer" id="vcTimer">00:00</div>
+
+			<div class="vc-controls">
+				<button type="button" id="vcMuteBtn" class="vc-btn" title="Bisukan Mikrofon" aria-label="Bisukan Mikrofon">
+					🎤
+				</button>
+				<button type="button" id="vcSpeakerBtn" class="vc-btn" title="Mode Audio" aria-label="Mode Audio">
+					🔊
+				</button>
+				<button type="button" id="vcHangupBtn" class="vc-btn vc-btn-hangup" title="Akhiri Panggilan" aria-label="Akhiri Panggilan">
+					📵
+				</button>
+			</div>
+		</div>
+		<audio id="vcRemoteAudio" autoplay playsinline></audio>
+	</div>
 
     <!-- App Logic Script -->
     <script type="module">
@@ -2778,6 +2935,174 @@ document.addEventListener('keydown', (e) => {if (e.key === 'Escape' && !photoVie
 myAvatar.style.cursor = 'pointer';
 myAvatar.addEventListener('click', (e) => {e.stopPropagation(); openPhoto(myAvatar.src);});
 
+(function initVoiceCallModule() {
+    const callBtn = document.getElementById("voiceCallBtn");
+    const modal = document.getElementById("voiceCallModal");
+    const targetAvatar = document.getElementById("vcTargetAvatar");
+    const targetName = document.getElementById("vcTargetName");
+    const statusDot = document.getElementById("vcStatusDot");
+    const statusText = document.getElementById("vcStatusText");
+    const timerEl = document.getElementById("vcTimer");
+    const muteBtn = document.getElementById("vcMuteBtn");
+    const speakerBtn = document.getElementById("vcSpeakerBtn");
+    const hangupBtn = document.getElementById("vcHangupBtn");
+    const avatarWrap = document.getElementById("vcAvatarWrap");
+    const remoteAudio = document.getElementById("vcRemoteAudio");
+
+    if (!callBtn || !modal) return;
+
+    let localStream = null;
+    let peerConnection = null;
+    let timerInterval = null;
+    let secondsElapsed = 0;
+    let isMuted = false;
+    let isSpeakerMuted = false;
+
+    const rtcConfig = {
+        iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
+    };
+
+    function formatDuration(totalSec) {
+        const mins = Math.floor(totalSec / 60);
+        const secs = totalSec % 60;
+        return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function startTimer() {
+        stopTimer();
+        secondsElapsed = 0;
+        timerEl.textContent = "00:00";
+        timerInterval = setInterval(() => {
+            secondsElapsed += 1;
+            timerEl.textContent = formatDuration(secondsElapsed);
+        }, 1000);
+    }
+
+    function stopTimer() {
+        if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+    }
+
+    function setCallState(stateLabel, connected) {
+        statusText.textContent = stateLabel;
+        statusDot.classList.toggle("connected", Boolean(connected));
+        avatarWrap.classList.toggle("speaking", Boolean(connected && !isMuted));
+    }
+
+    async function startCall() {
+        const headerName = document.getElementById("chatTargetName")?.textContent?.trim() || "Kontak";
+        const headerAvatar = document.getElementById("chatTargetAvatar")?.src || "fazz.png";
+
+        targetName.textContent = headerName;
+        targetAvatar.src = headerAvatar;
+        isMuted = false;
+        isSpeakerMuted = false;
+        muteBtn.classList.remove("active");
+        speakerBtn.classList.remove("active");
+        muteBtn.textContent = "🎤";
+        speakerBtn.textContent = "🔊";
+
+        modal.classList.remove("hidden");
+        setCallState("Meminta akses mikrofon...", false);
+
+        try {
+            localStream = await navigator.mediaDevices.getUserMedia({
+                audio: {
+                    echoCancellation: true,
+                    noiseSuppression: true,
+                    autoGainControl: true
+                },
+                video: false
+            });
+
+            peerConnection = new RTCPeerConnection(rtcConfig);
+            localStream.getTracks().forEach((track) => {
+                peerConnection.addTrack(track, localStream);
+            });
+
+            peerConnection.ontrack = (event) => {
+                if (event.streams && event.streams[0]) {
+                    remoteAudio.srcObject = event.streams[0];
+                }
+            };
+
+            peerConnection.onconnectionstatechange = () => {
+                const state = peerConnection?.connectionState;
+                if (state === "connected") {
+                    setCallState("Terhubung", true);
+                    startTimer();
+                } else if (state === "failed" || state === "disconnected") {
+                    setCallState("Koneksi terputus", false);
+                }
+            };
+
+            const offer = await peerConnection.createOffer();
+            await peerConnection.setLocalDescription(offer);
+
+            // Hubungkan event ini ke kanal signaling Anda (WebSocket / Firestore / backend)
+            window.dispatchEvent(new CustomEvent("fazz:voice-offer", {
+                detail: { targetName: headerName, offer }
+            }));
+
+            setCallState("Menunggu jawaban...", false);
+            startTimer();
+        } catch (err) {
+            endCall();
+            if (window.Swal) {
+                Swal.fire({
+                    customClass: { popup: "pmd-swal" },
+                    icon: "error",
+                    title: "Gagal Memulai Panggilan",
+                    text: "Pastikan izin mikrofon diberikan dan situs dibuka lewat HTTPS atau localhost."
+                });
+            }
+        }
+    }
+
+    function endCall() {
+        stopTimer();
+        setCallState("Panggilan berakhir", false);
+
+        if (peerConnection) {
+            peerConnection.ontrack = null;
+            peerConnection.onconnectionstatechange = null;
+            peerConnection.close();
+            peerConnection = null;
+        }
+
+        if (localStream) {
+            localStream.getTracks().forEach((track) => track.stop());
+            localStream = null;
+        }
+
+        remoteAudio.srcObject = null;
+        modal.classList.add("hidden");
+    }
+
+    muteBtn.addEventListener("click", () => {
+        if (!localStream) return;
+        isMuted = !isMuted;
+        localStream.getAudioTracks().forEach((track) => {
+            track.enabled = !isMuted;
+        });
+        muteBtn.classList.toggle("active", isMuted);
+        muteBtn.textContent = isMuted ? "🔇" : "🎤";
+        avatarWrap.classList.toggle("speaking", !isMuted);
+    });
+
+    speakerBtn.addEventListener("click", () => {
+        isSpeakerMuted = !isSpeakerMuted;
+        remoteAudio.muted = isSpeakerMuted;
+        speakerBtn.classList.toggle("active", isSpeakerMuted);
+        speakerBtn.textContent = isSpeakerMuted ? "🔈" : "🔊";
+    });
+
+    callBtn.addEventListener("click", startCall);
+    hangupBtn.addEventListener("click", endCall);
+})();
+	
 document.addEventListener('keydown', function(e) {
   if (e.ctrlKey && (e.key === 'u' || e.key === 'U')) {e.preventDefault();return false;}
   if (e.ctrlKey && e.shiftKey && (e.key === 'i' || e.key === 'I')) {e.preventDefault();return false;}
