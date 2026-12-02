@@ -2563,7 +2563,9 @@
             const data = snap.data();
             const isOnline = isUserOnline(data);
             const pmText = data.pm || 'Available';
-            chatTargetPm.innerText = isOnline ? `${pmText} • 🟢 Online` : pmText;
+			const musicText = data.music ? `🎵 ${data.music}` : '';
+			const onlineText = isOnline ? '  • 🟢 Online' : '';
+            chatTargetPm.innerText = `${pmText}${onlineText}\n${musicText}`;
         });
     }
 
