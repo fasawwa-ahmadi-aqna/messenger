@@ -1208,118 +1208,93 @@
 	</div>
 
     <!-- App Logic Script -->
-    <script type="module">
-		import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, serverTimestamp, doc, setDoc, getDoc, updateDoc, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+<script type="module">
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import {
+        getFirestore,
+        collection,
+        addDoc,
+        query,
+        orderBy,
+        onSnapshot,
+        serverTimestamp,
+        doc,
+        setDoc,
+        getDoc,
+        updateDoc,
+        deleteDoc,
+        arrayUnion,
+        arrayRemove
+    } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-        const firebaseConfig = {
-          apiKey: "AIzaSyA_UH7bc9yjNULvG2vnXqdv7i9b8l_vd8E",
-          authDomain: "chat-pmd.firebaseapp.com",
-          projectId: "chat-pmd",
-          storageBucket: "chat-pmd.firebasestorage.app",
-          messagingSenderId: "655673422167",
-          appId: "1:655673422167:web:005ff445d4fb2db1bd0e12"
-        };
+    const firebaseConfig = {
+        apiKey: "AIzaSyA_UH7bc9yjNULvG2vnXqdv7i9b8l_vd8E",
+        authDomain: "chat-pmd.firebaseapp.com",
+        projectId: "chat-pmd",
+        storageBucket: "chat-pmd.firebasestorage.app",
+        messagingSenderId: "655673422167",
+        appId: "1:655673422167:web:005ff445d4fb2db1bd0e12"
+    };
 
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
-		const auth = getAuth(app);
-		
-		async function cekAutoLoginPIN() {
-			const savedPin = localStorage.getItem('bbm_user_pin');
-			if (savedPin) {
-				try {
-					const userRef = doc(db, "users", savedPin);
-					const userSnap = await getDoc(userRef); 
-					if (userSnap.exists()) {
-						const userData = userSnap.data();
-						myPin = userData.pin;
-						displayName = userData.name;
-						userPm = userData.pm || "Available";
-						userMusic = userData.music || "";
-						userAvatar = userData.avatar || `https://i.pravatar.cc/150?u=${myPin}`;
-						setupDashboard(userData);
-						return;
-					}
-				} catch (err) { 
-					console.error("Gagal auto-login:", err); 
-				}
-				localStorage.removeItem('bbm_user_pin');
-			}
-			loginView.classList.remove('hidden');
-		}
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
 
-		window.addEventListener('DOMContentLoaded', async () => {
-			currentAyatIndex = Math.floor(Math.random() * AYAT_LIST.length);
-			displayAyat(currentAyatIndex);
-			requestNotifPermission();
+    // ========== SWEETALERT2 HELPER ==========
+    const SWAL_THEME = {
+        customClass: { popup: 'pmd-swal' },
+        buttonsStyling: false,
+        reverseButtons: true
+    };
+    const Swal = window.Swal;
 
-			try {
-				await signInAnonymously(auth);
-				console.log("Firebase Auth sukses (Anonim)");
-				await cekAutoLoginPIN();  // tunggu sampai selesai
-			} catch (error) {
-				console.error("Gagal login ke Firebase Auth:", error);
-				Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Koneksi Gagal', text: 'Gagal terhubung ke server autentikasi.' });
-				loginView.classList.remove('hidden');
-			}
-		});
-		
-        // ========== SWEETALERT2 HELPER ==========
-        const SWAL_THEME = {
-            customClass: { popup: 'pmd-swal' },
-            buttonsStyling: false,
-            reverseButtons: true
-        };
-        const Swal = window.Swal;
+    const Toast = Swal.mixin({
+        toast: true, position: 'top-end', showConfirmButton: false,
+        timer: 2500, timerProgressBar: true,
+        customClass: { popup: 'pmd-swal' },
+        didOpen: (toast) => {
+            toast.addEventListener('mouseenter', Swal.stopTimer);
+            toast.addEventListener('mouseleave', Swal.resumeTimer);
+        }
+    });
 
-        const Toast = Swal.mixin({
-            toast: true, position: 'top-end', showConfirmButton: false,
-            timer: 2500, timerProgressBar: true,
-            customClass: { popup: 'pmd-swal' },
-            didOpen: (toast) => {
-                toast.addEventListener('mouseenter', Swal.stopTimer);
-                toast.addEventListener('mouseleave', Swal.resumeTimer);
+    function toastSuccess(msg) { Toast.fire({ icon: 'success', title: msg }); }
+    function toastError(msg) { Toast.fire({ icon: 'error', title: msg }); }
+    function toastInfo(msg) { Toast.fire({ icon: 'info', title: msg }); }
+
+    async function confirmDialog(title, text, confirmText = 'Ya, Lanjutkan', icon = 'warning') {
+        const result = await Swal.fire({
+            ...SWAL_THEME, title, text, icon,
+            showCancelButton: true,
+            confirmButtonText: confirmText,
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#22c55e',
+        });
+        return result.isConfirmed;
+    }
+
+    async function inputDialog(title, placeholder, value = '') {
+        const result = await Swal.fire({
+            ...SWAL_THEME, title,
+            input: 'text', inputValue: value,
+            inputPlaceholder: placeholder,
+            showCancelButton: true,
+            confirmButtonText: 'Simpan', cancelButtonText: 'Batal',
+            width: '400px',
+            inputAttributes: {
+                style: 'width: 90%; min-width: 350px;'
+            },
+            inputValidator: (val) => {
+                if (!val || !val.trim()) return 'Kolom ini tidak boleh kosong!';
             }
         });
+        return result.isConfirmed ? result.value.trim() : null;
+    }
 
-        function toastSuccess(msg) { Toast.fire({ icon: 'success', title: msg }); }
-        function toastError(msg) { Toast.fire({ icon: 'error', title: msg }); }
-        function toastInfo(msg) { Toast.fire({ icon: 'info', title: msg }); }
-
-        async function confirmDialog(title, text, confirmText = 'Ya, Lanjutkan', icon = 'warning') {
-            const result = await Swal.fire({
-                ...SWAL_THEME, title, text, icon,
-                showCancelButton: true,
-                confirmButtonText: confirmText,
-                cancelButtonText: 'Batal',
-                confirmButtonColor: '#22c55e',
-            });
-            return result.isConfirmed;
-        }
-
-        async function inputDialog(title, placeholder, value = '') {
-            const result = await Swal.fire({
-                ...SWAL_THEME, title,
-                input: 'text', inputValue: value,
-                inputPlaceholder: placeholder,
-                showCancelButton: true,
-                confirmButtonText: 'Simpan', cancelButtonText: 'Batal',
-				width: '400px',                          
-				inputAttributes: {
-					style: 'width: 90%; min-width: 350px;'  
-				},
-                inputValidator: (val) => {
-                    if (!val || !val.trim()) return 'Kolom ini tidak boleh kosong!';
-                }
-            });
-            return result.isConfirmed ? result.value.trim() : null;
-        }
-
-        // ========== AYAT AL-QURAN DATA ==========
-        const AYAT_LIST = [
-			{ arabic: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", translation: "Dengan menyebut nama Allah Yang Maha Pengasih, Maha Penyayang.", source: "QS. Al-Fatihah: 1" },
+    // ========== AYAT AL-QURAN DATA ==========
+    const AYAT_LIST = [
+        { arabic: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", translation: "Dengan menyebut nama Allah Yang Maha Pengasih, Maha Penyayang.", source: "QS. Al-Fatihah: 1" },
 			{ arabic: "وَمَنْ يَتَّقِ اللَّهَ يَجْعَلْ لَهُ مَخْرَجًا", translation: "Dan barangsiapa bertakwa kepada Allah, niscaya Dia akan membukakan jalan keluar baginya.", source: "QS. At-Talaq: 2" },
 			{ arabic: "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا", translation: "Maka sesungguhnya bersama kesulitan ada kemudahan.", source: "QS. Al-Insyirah: 5" },
 			{ arabic: "إِنَّ مَعَ الْعُسْرِ يُسْرًا", translation: "Sesungguhnya bersama kesulitan ada kemudahan.", source: "QS. Al-Insyirah: 6" },
@@ -1529,1354 +1504,1728 @@
 			{ arabic: "إِن تُبْدُوا الصَّدَقَاتِ فَنِعِمَّا هِيَ ۖ وَإِن تُخْفُوهَا وَتُؤْتُوهَا الْفُقَرَاءَ فَهُوَ خَيْرٌ لَّكُمْ", translation: "Jika kamu menampakkan sedekah-sedekahmu, maka itu baik. Dan jika kamu menyembunyikannya dan memberikannya kepada orang-orang fakir, maka itu lebih baik bagimu.", source: "QS. Al-Baqarah: 271" },
 			{ arabic: "مَن ذَا الَّذِي يُقْرِضُ اللَّهَ قَرْضًا حَسَنًا فَيُضَاعِفَهُ لَهُ أَضْعَافًا كَثِيرَةً", translation: "Barangsiapa meminjami Allah dengan pinjaman yang baik, maka Allah akan melipatgandakan balasan untuknya dengan berlipat ganda.", source: "QS. Al-Baqarah: 245" },
 			{ arabic: "وَأَنفِقُوا مِن مَّا رَزَقْنَاكُم مِّن قَبْلِ أَن يَأْتِيَ أَحَدَكُمُ الْمَوْتُ", translation: "Dan infakkanlah sebagian dari apa yang telah Kami berikan kepadamu sebelum kematian datang kepada salah seorang di antara kamu.", source: "QS. Al-Munafiqun: 10" }
-		];
+    ];
 
-        let currentAyatIndex = 0;
+    let currentAyatIndex = 0;
 
-        function displayAyat(index) {
-            const ayat = AYAT_LIST[index];
-            const ayatArabic = document.getElementById('ayatArabic');
-            const ayatTranslation = document.getElementById('ayatTranslation');
-            const ayatSource = document.getElementById('ayatSource');
-            const ayatCounter = document.getElementById('ayatCounter');
-            const ayatCard = document.getElementById('ayatCard');
-            ayatCard.style.opacity = '0';
-            ayatCard.style.transform = 'translateY(6px)';
-            setTimeout(() => {
-                ayatArabic.textContent = ayat.arabic;
-                ayatTranslation.textContent = `"${ayat.translation}"`;
-                ayatSource.textContent = `— ${ayat.source}`;
-                ayatCounter.textContent = `${index + 1}/${AYAT_LIST.length}`;
-                ayatCard.style.opacity = '1';
-                ayatCard.style.transform = 'translateY(0)';
-            }, 150);
+    function displayAyat(index) {
+        const ayat = AYAT_LIST[index];
+        const ayatArabic = document.getElementById('ayatArabic');
+        const ayatTranslation = document.getElementById('ayatTranslation');
+        const ayatSource = document.getElementById('ayatSource');
+        const ayatCounter = document.getElementById('ayatCounter');
+        const ayatCard = document.getElementById('ayatCard');
+        if (!ayat || !ayatCard) return;
+        ayatCard.style.opacity = '0';
+        ayatCard.style.transform = 'translateY(6px)';
+        setTimeout(() => {
+            if (ayatArabic) ayatArabic.textContent = ayat.arabic;
+            if (ayatTranslation) ayatTranslation.textContent = `"${ayat.translation}"`;
+            if (ayatSource) ayatSource.textContent = `— ${ayat.source}`;
+            if (ayatCounter) ayatCounter.textContent = `${index + 1}/${AYAT_LIST.length}`;
+            ayatCard.style.opacity = '1';
+            ayatCard.style.transform = 'translateY(0)';
+        }, 150);
+    }
+
+    function randomAyat() {
+        let newIndex;
+        do { newIndex = Math.floor(Math.random() * AYAT_LIST.length); }
+        while (newIndex === currentAyatIndex && AYAT_LIST.length > 1);
+        currentAyatIndex = newIndex;
+        displayAyat(currentAyatIndex);
+    }
+
+    document.getElementById('refreshAyatBtn')?.addEventListener('click', () => { randomAyat(); });
+    setInterval(() => {
+        if (document.getElementById('homeView')?.classList.contains('hidden')) return;
+        randomAyat();
+    }, 4360000);
+
+    const registerView = document.getElementById('registerView');
+    const loginView = document.getElementById('loginView');
+    const registerForm = document.getElementById('registerForm');
+    const loginForm = document.getElementById('loginForm');
+    const toLoginBtn = document.getElementById('toLoginBtn');
+    const toRegisterViewBtn = document.getElementById('toRegisterViewBtn');
+
+    const regDisplayName = document.getElementById('regDisplayName');
+    const regFullName = document.getElementById('regFullName');
+    const regEmail = document.getElementById('regEmail');
+    const loginPin = document.getElementById('loginPin');
+
+    const homeView = document.getElementById('homeView');
+    const chatView = document.getElementById('chatView');
+    const contactList = document.getElementById('contactList');
+    const groupList = document.getElementById('groupList');
+    const createGroupBtn = document.getElementById('createGroupBtn');
+    const addContactBtn = document.getElementById('addContactBtn');
+    const inviteMemberBtn = document.getElementById('inviteMemberBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    const myName = document.getElementById('myName');
+    const myNameText = document.getElementById('myNameText');
+    const editPmBtn = document.getElementById('editPmBtn');
+    const myAvatar = document.getElementById('myAvatar');
+    const changeAvatarBtn = document.getElementById('changeAvatarBtn');
+    const avatarFileInput = document.getElementById('avatarFileInput');
+    const myPinDisplay = document.getElementById('myPinDisplay');
+
+    const bellIcon = document.getElementById('bellIcon');
+    const globalBadge = document.getElementById('globalBadge');
+    const notifContainer = document.getElementById('notifContainer');
+    const notifAudio = document.getElementById('notifAudio');
+
+    const backBtn = document.getElementById('backBtn');
+    const chatTargetName = document.getElementById('chatTargetName');
+    const chatTargetPm = document.getElementById('chatTargetPm');
+    const chatTargetAvatar = document.getElementById('chatTargetAvatar');
+    const messagesList = document.getElementById('messagesList');
+    const chatForm = document.getElementById('chatForm');
+    const messageInput = document.getElementById('messageInput');
+    const imageInput = document.getElementById('imageInput');
+    const pingBtn = document.getElementById('pingBtn');
+    const pingAudio = document.getElementById('pingAudio');
+    const appContainer = document.getElementById('appContainer');
+
+    let myPin = null;
+    let userFullName = "";
+    let userEmail = "";
+    let displayName = "";
+    let userPm = "Available";
+    let userMusic = "";
+    let userAvatar = "";
+
+    let activeChatId = null;
+    let activeChatType = null;
+    let currentTargetPin = null;
+    let unreadCounts = {};
+    let isInitialChatLoad = true;
+    let currentOpenChatKey = null;
+    let notifSoundEnabled = true;
+    let notifBannerTimeout = null;
+
+    // ========== NOTIFICATION FUNCTIONS ==========
+    function requestNotifPermission() {
+        if (!('Notification' in window)) return;
+        if (Notification.permission === 'default') {
+            Notification.requestPermission().catch(() => {});
         }
+    }
 
-        function randomAyat() {
-            let newIndex;
-            do { newIndex = Math.floor(Math.random() * AYAT_LIST.length); }
-            while (newIndex === currentAyatIndex && AYAT_LIST.length > 1);
-            currentAyatIndex = newIndex;
-            displayAyat(currentAyatIndex);
+    function playNotifSound() {
+        if (!notifSoundEnabled || !notifAudio) return;
+        try {
+            notifAudio.currentTime = 0;
+            notifAudio.play().catch(() => {});
+        } catch (e) {}
+    }
+
+    function ringBell() {
+        if (!bellIcon) return;
+        bellIcon.classList.add('ringing');
+        setTimeout(() => bellIcon.classList.remove('ringing'), 800);
+    }
+
+    function updateGlobalBadge() {
+        if (!globalBadge) return;
+        let total = 0;
+        Object.values(unreadCounts).forEach(c => total += c);
+        if (total > 0) {
+            globalBadge.textContent = total > 99 ? '99+' : total;
+            globalBadge.classList.remove('hidden');
+        } else {
+            globalBadge.classList.add('hidden');
         }
+    }
 
-        document.getElementById('refreshAyatBtn').addEventListener('click', () => { randomAyat(); });
-        setInterval(() => {
-            if (document.getElementById('homeView').classList.contains('hidden')) return;
-            randomAyat();
-        }, 4360000);
-
-        const registerView = document.getElementById('registerView');
-        const loginView = document.getElementById('loginView');
-        const registerForm = document.getElementById('registerForm');
-        const loginForm = document.getElementById('loginForm');
-        const toLoginBtn = document.getElementById('toLoginBtn');
-        const toRegisterViewBtn = document.getElementById('toRegisterViewBtn');
-
-        const regDisplayName = document.getElementById('regDisplayName');
-        const regFullName = document.getElementById('regFullName');
-        const regEmail = document.getElementById('regEmail');
-        const loginPin = document.getElementById('loginPin');
-
-        const homeView = document.getElementById('homeView');
-        const chatView = document.getElementById('chatView');
-        const contactList = document.getElementById('contactList');
-        const groupList = document.getElementById('groupList');
-        const createGroupBtn = document.getElementById('createGroupBtn');
-        const addContactBtn = document.getElementById('addContactBtn');
-        const inviteMemberBtn = document.getElementById('inviteMemberBtn');
-        const logoutBtn = document.getElementById('logoutBtn');
-        
-        const myName = document.getElementById('myName');
-        const editPmBtn = document.getElementById('editPmBtn');
-        const myAvatar = document.getElementById('myAvatar');
-        const changeAvatarBtn = document.getElementById('changeAvatarBtn');
-        const avatarFileInput = document.getElementById('avatarFileInput');
-        const myPinDisplay = document.getElementById('myPinDisplay');
-
-        const bellIcon = document.getElementById('bellIcon');
-        const globalBadge = document.getElementById('globalBadge');
-        const notifContainer = document.getElementById('notifContainer');
-        const notifAudio = document.getElementById('notifAudio');
-		
-        const backBtn = document.getElementById('backBtn');
-        const chatTargetName = document.getElementById('chatTargetName');
-        const chatTargetPm = document.getElementById('chatTargetPm');
-        const chatTargetAvatar = document.getElementById('chatTargetAvatar');
-        const messagesList = document.getElementById('messagesList');
-        const chatForm = document.getElementById('chatForm');
-        const messageInput = document.getElementById('messageInput');
-        const imageInput = document.getElementById('imageInput');
-        const pingBtn = document.getElementById('pingBtn');
-        const pingAudio = document.getElementById('pingAudio');
-        const appContainer = document.getElementById('appContainer');
-
-        let myPin = null;
-		let userFullName = "";
-		let userEmail = "";
-        let displayName = "";
-        let userPm = "Available";
-        let userMusic = "";
-        let userAvatar = "";
-        
-        let activeChatId = null;   
-        let activeChatType = null; 
-        let unreadCounts = {};        
-        let knownChatKeys = new Set(); 
-        let isInitialChatLoad = true;  
-        let currentOpenChatKey = null; 
-        let notifSoundEnabled = true;
-        let notifBannerTimeout = null;
-       
-        // ========== NOTIFICATION FUNCTIONS ==========
-        function requestNotifPermission() {
-            if (!('Notification' in window)) return;
-            if (Notification.permission === 'default') {
-                Notification.requestPermission().catch(() => {});
-            }
-        }
-
-        function playNotifSound() {
-            if (!notifSoundEnabled) return;
-            try {
-                notifAudio.currentTime = 0;
-                notifAudio.play().catch(() => {});
-            } catch (e) {}
-        }
-
-        function ringBell() {
-            bellIcon.classList.add('ringing');
-            setTimeout(() => bellIcon.classList.remove('ringing'), 800);
-        }
-
-        function updateGlobalBadge() {
-            let total = 0;
-            Object.values(unreadCounts).forEach(c => total += c);
-            if (total > 0) {
-                globalBadge.textContent = total > 99 ? '99+' : total;
-                globalBadge.classList.remove('hidden');
-            } else {
-                globalBadge.classList.add('hidden');
-            }
-        }
-
-        function showNotifBanner({ senderName, message, avatar, chatKey, chatType, targetId }) {
-            const existing = document.getElementById('activeNotifBanner');
-            if (existing) existing.remove();
-            const isGroup = chatType === 'group';
-            const banner = document.createElement('div');
-            banner.id = 'activeNotifBanner';
-            banner.className = 'notif-banner slide-in p-3 flex items-center gap-3';
-            const previewText = message.length > 50 ? message.substring(0, 50) + '...' : message;
-            banner.innerHTML = `
-                <img src="${avatar}" class="w-10 h-10 rounded-full object-cover ring-2 ring-emerald-500/40 flex-shrink-0" alt="DP">
-                <div class="flex-1 overflow-hidden min-w-0">
-                    <div class="flex items-center gap-1.5 mb-0.5">
-                        ${isGroup ? '<span class="text-[10px]">👥</span>' : ''}
-                        <span class="text-[11px] font-bold text-emerald-400 truncate">${senderName}</span>
-                        <span class="text-[9px] text-slate-500 ml-auto flex-shrink-0">baru</span>
-                    </div>
-                    <div class="text-[11px] text-slate-200 truncate">${previewText}</div>
+    function showNotifBanner({ senderName, message, avatar, chatKey, chatType, targetId }) {
+        if (!notifContainer) return;
+        const existing = document.getElementById('activeNotifBanner');
+        if (existing) existing.remove();
+        const isGroup = chatType === 'group';
+        const banner = document.createElement('div');
+        banner.id = 'activeNotifBanner';
+        banner.className = 'notif-banner slide-in p-3 flex items-center gap-3';
+        const previewText = message.length > 50 ? message.substring(0, 50) + '...' : message;
+        banner.innerHTML = `
+            <img src="${avatar}" class="w-10 h-10 rounded-full object-cover ring-2 ring-emerald-500/40 flex-shrink-0" alt="DP">
+            <div class="flex-1 overflow-hidden min-w-0">
+                <div class="flex items-center gap-1.5 mb-0.5">
+                    ${isGroup ? '<span class="text-[10px]">👥</span>' : ''}
+                    <span class="text-[11px] font-bold text-emerald-400 truncate">${senderName}</span>
+                    <span class="text-[9px] text-slate-500 ml-auto flex-shrink-0">baru</span>
                 </div>
-                <span class="text-emerald-400 text-xs flex-shrink-0">➤</span>
-            `;
+                <div class="text-[11px] text-slate-200 truncate">${previewText}</div>
+            </div>
+            <span class="text-emerald-400 text-xs flex-shrink-0">➤</span>
+        `;
 
-            banner.addEventListener('click', () => {
-                openChatFromNotif({ chatKey, chatType, targetId });
-                dismissNotifBanner(banner);
+        banner.addEventListener('click', () => {
+            openChatFromNotif({ chatKey, chatType, targetId });
+            dismissNotifBanner(banner);
+        });
+        notifContainer.appendChild(banner);
+        if (notifBannerTimeout) clearTimeout(notifBannerTimeout);
+        notifBannerTimeout = setTimeout(() => {
+            dismissNotifBanner(banner);
+        }, 5000);
+    }
+
+    function dismissNotifBanner(banner) {
+        if (!banner || !banner.parentNode) return;
+        banner.classList.add('slide-out');
+        setTimeout(() => {
+            if (banner.parentNode) banner.remove();
+        }, 350);
+    }
+
+    function openChatFromNotif({ chatType, targetId }) {
+        if (chatType === 'private') {
+            getDoc(doc(db, "users", targetId)).then(snap => {
+                if (!snap.exists()) return;
+                const u = snap.data();
+                activeChatId = u.pin;
+                activeChatType = "private";
+                currentTargetPin = u.pin;
+                chatTargetName.dataset.pin = u.pin;
+                inviteMemberBtn?.classList.add('hidden');
+                chatTargetName.innerText = u.name;
+                chatTargetPm.innerText = u.pm || 'Available';
+                chatTargetAvatar.src = u.avatar || 'https://i.pravatar.cc/150?u=' + u.pin;
+                homeView.classList.add('hidden');
+                chatView.classList.remove('hidden');
+                loadChatMessages();
+                watchChatTargetOnline(u.pin);
+                watchTypingStatus(u.pin);
+                clearUnreadForChat(`private_${u.pin}`);
             });
-            notifContainer.appendChild(banner);
-            if (notifBannerTimeout) clearTimeout(notifBannerTimeout);
-            notifBannerTimeout = setTimeout(() => {
-                dismissNotifBanner(banner);
-            }, 5000);
-        }
-
-        function dismissNotifBanner(banner) {
-            if (!banner || !banner.parentNode) return;
-            banner.classList.add('slide-out');
-            setTimeout(() => {
-                if (banner.parentNode) banner.remove();
-            }, 350);
-        }
-
-        function openChatFromNotif({ chatType, targetId }) {
-            if (chatType === 'private') {
-                getDoc(doc(db, "users", targetId)).then(snap => {
-                    if (!snap.exists()) return;
-                    const u = snap.data();
-                    activeChatId = u.pin;
-                    activeChatType = "private";
-                    inviteMemberBtn.classList.add('hidden');
-                    chatTargetName.innerText = u.name;
-                    chatTargetPm.innerText = u.pm || 'Available';
-                    chatTargetAvatar.src = u.avatar || 'https://i.pravatar.cc/150?u=' + u.pin;
-                    homeView.classList.add('hidden');
-                    chatView.classList.remove('hidden');
-                    loadChatMessages();
-                    clearUnreadForChat(`private_${u.pin}`);
-                });
-            } else if (chatType === 'group') {
-                getDoc(doc(db, "groups", targetId)).then(snap => {
-                    if (!snap.exists()) return;
-                    const g = snap.data();
-                    activeChatId = targetId;
-                    activeChatType = "group";
-                    inviteMemberBtn.classList.remove('hidden');
-                    chatTargetName.innerText = g.groupName;
-                    chatTargetPm.innerText = `Grup Chat (${(g.members||[]).length} Anggota)`;
-                    chatTargetAvatar.src = `https://api.dicebear.com/7.x/identicon/svg?seed=${g.groupName}`;
-                    homeView.classList.add('hidden');
-                    chatView.classList.remove('hidden');
-                    loadChatMessages();
-                    clearUnreadForChat(`group_${targetId}`);
-                });
-            }
-        }
-
-        function clearUnreadForChat(chatKey) {
-			if (unreadCounts[chatKey]) {
-				delete unreadCounts[chatKey];
-				updateGlobalBadge();
-			}
-			currentOpenChatKey = chatKey;
-			if (typeof refreshContactBadges === 'function') {
-				refreshContactBadges();
-			}
-		}
-
-        function refreshContactBadges() {
-            document.querySelectorAll('.contact-badge').forEach(b => b.remove());
-            document.querySelectorAll('.list-item[data-chat-key]').forEach(item => {
-                const key = item.getAttribute('data-chat-key');
-                const count = unreadCounts[key] || 0;
-                if (count > 0) {
-                    const badge = document.createElement('span');
-                    badge.className = 'contact-badge';
-                    badge.textContent = count > 99 ? '99+' : count;
-                    const delBtn = item.querySelector('.delete-btn');
-                    if (delBtn) item.insertBefore(badge, delBtn);
-                    else item.appendChild(badge);
-                }
+        } else if (chatType === 'group') {
+            getDoc(doc(db, "groups", targetId)).then(snap => {
+                if (!snap.exists()) return;
+                const g = snap.data();
+                activeChatId = targetId;
+                activeChatType = "group";
+                currentTargetPin = null;
+                delete chatTargetName.dataset.pin;
+                inviteMemberBtn?.classList.remove('hidden');
+                chatTargetName.innerText = g.groupName;
+                chatTargetPm.innerText = `Grup Chat (${(g.members || []).length} Anggota)`;
+                chatTargetAvatar.src = `https://api.dicebear.com/7.x/identicon/svg?seed=${g.groupName}`;
+                homeView.classList.add('hidden');
+                chatView.classList.remove('hidden');
+                loadChatMessages();
+                clearUnreadForChat(`group_${targetId}`);
             });
         }
+    }
 
-        function isChatOpen(chatKey) {
-            if (chatView.classList.contains('hidden')) return false;
-            return currentOpenChatKey === chatKey;
-        }
-
-        function handleNewMessage(data, docId) {
-            const isMe = data.senderPin === myPin;
-            if (isMe) return; 
-
-            let chatKey, chatType, targetId;
-            if (data.chatType === 'private') {
-                const otherPin = data.senderPin === myPin ? data.targetId : data.senderPin;
-                if (data.senderPin !== myPin && data.targetId !== myPin) return; 
-                chatKey = `private_${otherPin}`;
-                chatType = 'private';
-                targetId = data.senderPin; 
-            } else {
-                chatKey = `group_${data.targetId}`;
-                chatType = 'group';
-                targetId = data.targetId;
-            }
-
-            if (isChatOpen(chatKey)) {
-                currentOpenChatKey = chatKey;
-                return;
-            }
-
-            unreadCounts[chatKey] = (unreadCounts[chatKey] || 0) + 1;
+    function clearUnreadForChat(chatKey) {
+        if (unreadCounts[chatKey]) {
+            delete unreadCounts[chatKey];
             updateGlobalBadge();
+        }
+        currentOpenChatKey = chatKey;
+        if (typeof refreshContactBadges === 'function') {
             refreshContactBadges();
+        }
+    }
 
-            playNotifSound();
-            ringBell();
-
-            const previewText = data.type === 'image' ? '📷 Mengirim gambar' : (data.type === 'ping' ? '🔔 PING!' : (data.text || ''));
-
-            let senderDisplay = data.senderName;
-            if (chatType === 'group') {
-                senderDisplay = `${data.senderName} • 👥 Grup`;
+    function refreshContactBadges() {
+        document.querySelectorAll('.contact-badge').forEach(b => b.remove());
+        document.querySelectorAll('.list-item[data-chat-key]').forEach(item => {
+            const key = item.getAttribute('data-chat-key');
+            const count = unreadCounts[key] || 0;
+            if (count > 0) {
+                const badge = document.createElement('span');
+                badge.className = 'contact-badge';
+                badge.textContent = count > 99 ? '99+' : count;
+                const delBtn = item.querySelector('.delete-btn');
+                if (delBtn) item.insertBefore(badge, delBtn);
+                else item.appendChild(badge);
             }
-            showNotifBanner({
-                senderName: senderDisplay,
-                message: previewText,
-                avatar: data.chatType === 'group' ? `https://api.dicebear.com/7.x/identicon/svg?seed=${targetId}` : (data.senderAvatar || `https://i.pravatar.cc/150?u=${data.senderPin}`),
-                chatKey, chatType, targetId
-            });
+        });
+    }
 
-            if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
-                const notif = new Notification(`💬 ${data.senderName}`, {
-                    body: previewText,
-                    icon: data.senderAvatar || `https://i.pravatar.cc/150?u=${data.senderPin}`,
-                    tag: chatKey
-                });
-                notif.onclick = () => {
-                    window.focus();
-                    openChatFromNotif({ chatType, targetId });
-                    notif.close();
-                };
-            }
+    function isChatOpen(chatKey) {
+        if (!chatView || chatView.classList.contains('hidden')) return false;
+        return currentOpenChatKey === chatKey;
+    }
+
+    function handleNewMessage(data, docId) {
+        const isMe = data.senderPin === myPin;
+        if (isMe) return;
+
+        let chatKey, chatType, targetId;
+        if (data.chatType === 'private') {
+            const otherPin = data.senderPin === myPin ? data.targetId : data.senderPin;
+            if (data.senderPin !== myPin && data.targetId !== myPin) return;
+            chatKey = `private_${otherPin}`;
+            chatType = 'private';
+            targetId = data.senderPin;
+        } else {
+            chatKey = `group_${data.targetId}`;
+            chatType = 'group';
+            targetId = data.targetId;
         }
 
-        bellIcon.addEventListener('click', () => {
-            const total = Object.values(unreadCounts).reduce((a,b) => a+b, 0);
-            if (total === 0) {
-                toastInfo("Tidak ada pesan baru");
-                return;
-            }
-            toastInfo(`Kamu punya ${total} pesan baru`);
-            const cl = document.getElementById('contactList');
-            if (cl) cl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (isChatOpen(chatKey)) {
+            currentOpenChatKey = chatKey;
+            return;
+        }
+
+        unreadCounts[chatKey] = (unreadCounts[chatKey] || 0) + 1;
+        updateGlobalBadge();
+        refreshContactBadges();
+
+        playNotifSound();
+        ringBell();
+
+        const previewText = data.type === 'image' ? '📷 Mengirim gambar' : (data.type === 'ping' ? '🔔 PING!' : (data.text || ''));
+
+        let senderDisplay = data.senderName;
+        if (chatType === 'group') {
+            senderDisplay = `${data.senderName} • 👥 Grup`;
+        }
+        showNotifBanner({
+            senderName: senderDisplay,
+            message: previewText,
+            avatar: data.chatType === 'group' ? `https://api.dicebear.com/7.x/identicon/svg?seed=${targetId}` : (data.senderAvatar || `https://i.pravatar.cc/150?u=${data.senderPin}`),
+            chatKey, chatType, targetId
         });
 
-        document.addEventListener('visibilitychange', () => {
-            if (!document.hidden) {
-                const b = document.getElementById('activeNotifBanner');
-                if (b) dismissNotifBanner(b);
-            }
-        });
+        if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+            const notif = new Notification(`💬 ${data.senderName}`, {
+                body: previewText,
+                icon: data.senderAvatar || `https://i.pravatar.cc/150?u=${data.senderPin}`,
+                tag: chatKey
+            });
+            notif.onclick = () => {
+                window.focus();
+                openChatFromNotif({ chatType, targetId });
+                notif.close();
+            };
+        }
+    }
 
-        // ========== AUTO LOGIN & MAIN APP ==========
-        toLoginBtn.addEventListener('click', () => { registerView.classList.add('hidden'); loginView.classList.remove('hidden'); });
-        toRegisterViewBtn.addEventListener('click', () => { loginView.classList.add('hidden'); registerView.classList.remove('hidden'); });
+    bellIcon?.addEventListener('click', () => {
+        const total = Object.values(unreadCounts).reduce((a, b) => a + b, 0);
+        if (total === 0) {
+            toastInfo("Tidak ada pesan baru");
+            return;
+        }
+        toastInfo(`Kamu punya ${total} pesan baru`);
+        const cl = document.getElementById('contactList');
+        if (cl) cl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
 
-        registerForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            displayName = regDisplayName.value.trim();
-            const fullName = regFullName.value.trim();
-            const email = regEmail.value.trim();
-            myPin = Math.random().toString(16).substring(2, 10).toUpperCase();
-            userAvatar = `https://i.pravatar.cc/150?u=${myPin}`;
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+            const b = document.getElementById('activeNotifBanner');
+            if (b) dismissNotifBanner(b);
+        }
+    });
 
+    // ========== AUTO LOGIN & MAIN APP ==========
+    async function cekAutoLoginPIN() {
+        const savedPin = localStorage.getItem('bbm_user_pin');
+        if (savedPin) {
             try {
-                const userRef = doc(db, "users", myPin);
-                await setDoc(userRef, {
-                    pin: myPin, name: displayName, fullName, email,
-                    pm: "Available", music: "", avatar: userAvatar,
-                    contacts: [], lastActive: serverTimestamp()
-                });
-                localStorage.setItem('bbm_user_pin', myPin);
+                const userRef = doc(db, "users", savedPin);
                 const userSnap = await getDoc(userRef);
-                setupDashboard(userSnap.data());
-                toastSuccess("Akun berhasil dibuat! Selamat datang 🎉");
-                requestNotifPermission();
-            } catch (err) {
-                Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Pendaftaran Gagal', text: err.message });
-            }
-        });
-
-        loginForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const enteredPin = loginPin.value.trim().toUpperCase();
-            if (!enteredPin) { toastInfo("Masukkan PIN terlebih dahulu!"); return; }
-            try {
-                const userRef = doc(db, "users", enteredPin);
-                const userSnap = await getDoc(userRef);
-                if (!userSnap.exists()) {
-                    Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'PIN Tidak Ditemukan', text: 'PIN Messenger tidak ditemukan! Periksa kembali PIN kamu.' });
+                if (userSnap.exists()) {
+                    const userData = userSnap.data();
+                    myPin = userData.pin;
+                    displayName = userData.name;
+                    userPm = userData.pm || "Available";
+                    userMusic = userData.music || "";
+                    userAvatar = userData.avatar || `https://i.pravatar.cc/150?u=${myPin}`;
+                    setupDashboard(userData);
                     return;
                 }
-                const userData = userSnap.data();
-                myPin = userData.pin; displayName = userData.name;
-                userPm = userData.pm || "Available"; userMusic = userData.music || "";
-                userAvatar = userData.avatar || `https://i.pravatar.cc/150?u=${myPin}`;
-                localStorage.setItem('bbm_user_pin', myPin);
-                setupDashboard(userData);
-                toastSuccess(`Selamat datang kembali, ${userData.name}!`);
-                requestNotifPermission();
             } catch (err) {
-                Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Gagal Masuk', text: err.message });
+                console.error("Gagal auto-login:", err);
             }
-        });
-
-        function setupDashboard(userData) {
-			displayName = userData.name || "User";
-			userFullName = userData.fullName || "";
-			userEmail = userData.email || "";
-
-			if (myNameText) {
-				myNameText.innerText = displayName;
-			} else {
-				myName.innerText = displayName;
-			}
-			editPmBtn.innerText = userData.pm || "Available";
-			myAvatar.src = userData.avatar || `https://i.pravatar.cc/150?u=${userData.pin}`;
-			myPinDisplay.innerText = "PIN: " + userData.pin;
-			registerView.classList.add('hidden');
-			loginView.classList.add('hidden');
-			homeView.classList.remove('hidden');
-			const userRef = doc(db, "users", userData.pin);
-			startHeartbeat();
-			initBbmApp(userRef);
-			startGlobalMessageListener();
-		}
-		
-		// ========== ONLINE STATUS HEARTBEAT ==========
-		let heartbeatInterval = null;
-		function startHeartbeat() {
-		  if (heartbeatInterval) clearInterval(heartbeatInterval);
-
-		  const updateLastActive = async () => {
-			if (!myPin || document.hidden) return;
-			try {
-			  await updateDoc(doc(db, "users", myPin), { lastActive: serverTimestamp() });
-			} catch (e) { /* silent */ }
-		  };
-
-		  updateLastActive();
-		  heartbeatInterval = setInterval(updateLastActive, 30000);
-
-		  document.addEventListener('visibilitychange', () => {
-			if (!document.hidden) updateLastActive();
-		  });
-		}
-
-		function stopHeartbeat() {
-		  if (heartbeatInterval) {
-			clearInterval(heartbeatInterval);
-			heartbeatInterval = null;
-		  }
-		}
-
-		function isUserOnline(userData) {
-		  if (!userData || !userData.lastActive) return false;
-		  const last = userData.lastActive.toMillis ? userData.lastActive.toMillis() : userData.lastActive;
-		  return (Date.now() - last) < 60000; 
-		}
-
-		function onlineDotHtml(userData, size = 'w-2.5 h-2.5') {
-		  const online = isUserOnline(userData);
-		  return `<span class="online-dot ${size} ${online ? 'online' : 'offline'}" title="${online ? 'Online' : 'Offline'}"></span>`;
-		}
-
-        logoutBtn.addEventListener('click', async () => {
-            const ok = await confirmDialog('Keluar Akun?', 'Kamu akan keluar dari akun ini dan perlu memasukkan PIN lagi untuk masuk.', 'Ya, Keluar', 'question');
-            if (ok) { stopHeartbeat();localStorage.removeItem('bbm_user_pin'); location.reload(); }
-        });
-
-        myPinDisplay.addEventListener('click', () => {
-            navigator.clipboard.writeText(myPin);
-            toastSuccess(`PIN kamu (${myPin}) berhasil disalin!`);
-        });
-
-        changeAvatarBtn.addEventListener('click', () => avatarFileInput.click());
-        avatarFileInput.addEventListener('change', async (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = async function(event) {
-                userAvatar = event.target.result;
-                myAvatar.src = userAvatar;
-                await updateDoc(doc(db, "users", myPin), { avatar: userAvatar });
-                toastSuccess("Foto profil (DP) berhasil diperbarui!");
-            };
-            reader.readAsDataURL(file);
-        });
-
-        editPmBtn.addEventListener('click', async () => {
-            const newPm = await inputDialog('Ubah Personal Message', 'Tulis PM baru kamu...', userPm);
-            if (newPm !== null) {
-                userPm = newPm;
-                editPmBtn.innerText = userPm;
-                await updateDoc(doc(db, "users", myPin), { pm: userPm });
-                toastSuccess("PM berhasil diperbarui!");
-            }
-        });
-		
-		const myNameText = document.getElementById('myNameText'); 
-		myName.addEventListener('click', async () => {
-			if (!myPin) return;
-
-			const { value: formValues, isConfirmed } = await Swal.fire({
-				...SWAL_THEME,
-				title: 'Edit Profil',
-				html: `
-					<div class="flex flex-col gap-2.5 text-left mt-2">
-						<div>
-							<label class="block text-[11px] text-slate-400 mb-1">Nama Tampilan (Username)</label>
-							<input id="swalInputDisplayName" class="swal2-input w-full m-0" placeholder="Nama Tampilan" value="${displayName.replace(/"/g, '&quot;')}">
-						</div>
-						<div>
-							<label class="block text-[11px] text-slate-400 mb-1">Nama Lengkap</label>
-							<input id="swalInputFullName" class="swal2-input w-full m-0" placeholder="Nama Lengkap" value="${userFullName.replace(/"/g, '&quot;')}">
-						</div>
-						<div>
-							<label class="block text-[11px] text-slate-400 mb-1">Alamat Email</label>
-							<input id="swalInputEmail" type="email" class="swal2-input w-full m-0" placeholder="email@contoh.com" value="${userEmail.replace(/"/g, '&quot;')}">
-						</div>
-					</div>
-				`,
-				showCancelButton: true,
-				confirmButtonText: 'Simpan',
-				cancelButtonText: 'Batal',
-				focusConfirm: false,
-				preConfirm: () => {
-					const nameVal = document.getElementById('swalInputDisplayName').value.trim();
-					const fullNameVal = document.getElementById('swalInputFullName').value.trim();
-					const emailVal = document.getElementById('swalInputEmail').value.trim();
-
-					if (!nameVal) {
-						Swal.showValidationMessage('Nama tampilan tidak boleh kosong!');
-						return false;
-					}
-					if (!fullNameVal) {
-						Swal.showValidationMessage('Nama lengkap tidak boleh kosong!');
-						return false;
-					}
-					if (!emailVal || !emailVal.includes('@')) {
-						Swal.showValidationMessage('Masukkan alamat email yang valid!');
-						return false;
-					}
-
-					return {
-						name: nameVal,
-						fullName: fullNameVal,
-						email: emailVal
-					};
-				}
-			});
-
-			if (isConfirmed && formValues) {
-				try {
-					displayName = formValues.name;
-					userFullName = formValues.fullName;
-					userEmail = formValues.email;
-
-					if (myNameText) {
-						myNameText.innerText = displayName;
-					} else {
-						myName.innerText = displayName;
-					}
-
-					await updateDoc(doc(db, "users", myPin), {
-						name: displayName,
-						fullName: userFullName,
-						email: userEmail
-					});
-
-					toastSuccess("Profil berhasil diperbarui!");
-				} catch (err) {
-					Swal.fire({
-						...SWAL_THEME,
-						icon: 'error',
-						title: 'Gagal Memperbarui Profil',
-						text: err.message
-					});
-				}
-			}
-		});
-
-        // ========== GLOBAL MESSAGE LISTENER (untuk notifikasi) ==========
-        let unsubscribeGlobal = null;
-        let globalListenerInitialized = false;
-        function startGlobalMessageListener() {
-            if (unsubscribeGlobal) return; 
-            const q = query(collection(db, "chats"), orderBy("createdAt", "asc"));
-            const userRef = doc(db, "users", myPin);
-            let myContacts = [];
-            let myGroups = new Set();
-            onSnapshot(userRef, (snap) => {
-                if (snap.exists()) myContacts = snap.data().contacts || [];
-            });
-
-            onSnapshot(collection(db, "groups"), (snap) => {
-                myGroups.clear();
-                snap.forEach(d => {
-                    const g = d.data();
-                    if ((g.members || []).includes(myPin)) myGroups.add(d.id);
-                });
-            });
-
-            unsubscribeGlobal = onSnapshot(q, (snapshot) => {
-                snapshot.docChanges().forEach(change => {
-                    if (change.type !== 'added') return;
-                    const data = change.doc.data();
-                    const docId = change.doc.id;
-
-                    if (!globalListenerInitialized) {
-                        return;
-                    }
-
-                    const isForMe = (data.chatType === 'private' && data.targetId === myPin) ||
-                                    (data.chatType === 'group' && myGroups.has(data.targetId));
-                    if (!isForMe) return;
-
-                    handleNewMessage(data, docId);
-                });
-                globalListenerInitialized = true;
-            });
+            localStorage.removeItem('bbm_user_pin');
         }
+        loginView?.classList.remove('hidden');
+    }
 
-        function initBbmApp(userRef) {
-            addContactBtn.onclick = async () => {
-                const targetPin = await inputDialog('Tambah Kontak', 'Masukkan PIN Messenger teman...');
-                if (!targetPin) return;
-                const cleanPin = targetPin.toUpperCase();
-                if (cleanPin === myPin) { toastError("Kamu tidak bisa memasukkan PIN kamu sendiri!"); return; }
-                try {
-                    const targetRef = doc(db, "users", cleanPin);
-                    const targetSnap = await getDoc(targetRef);
-                    if (!targetSnap.exists()) {
-                        Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'PIN Tidak Ditemukan', text: 'PIN Messenger tersebut tidak ditemukan!' });
-                        return;
-                    }
-                    const mySnap = await getDoc(userRef);
-                    const myCurrentContacts = (mySnap.exists() ? mySnap.data().contacts : []) || [];
-                    const targetData = targetSnap.data();
-                    const targetContacts = targetData.contacts || [];
-                    if (myCurrentContacts.includes(cleanPin)) {
-                        toastInfo(`${targetData.name} sudah ada di daftar kontak kamu.`);
-                        return;
-                    }
-                    await updateDoc(userRef, { contacts: arrayUnion(cleanPin) });
-                    if (!targetContacts.includes(myPin)) {
-                        await updateDoc(targetRef, { contacts: arrayUnion(myPin) });
-                        toastSuccess(`Berhasil! ${targetData.name} juga otomatis mendapat kontak kamu.`);
-                    } else {
-                        toastSuccess(`Berhasil meng-add ${targetData.name} ke daftar kontak!`);
-                    }
-                } catch (err) {
-                    Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Gagal Menambahkan Kontak', text: err.message });
-                }
-            };
+    window.addEventListener('DOMContentLoaded', async () => {
+        currentAyatIndex = Math.floor(Math.random() * AYAT_LIST.length);
+        displayAyat(currentAyatIndex);
+        requestNotifPermission();
 
-            createGroupBtn.onclick = async () => {
-                const groupName = await inputDialog('Buat Grup Baru', 'Masukkan nama grup...');
-                if (!groupName) return;
-                try {
-                    await addDoc(collection(db, "groups"), {
-                        groupName, createdBy: displayName, createdByPin: myPin,
-                        members: [myPin], createdAt: serverTimestamp()
-                    });
-                    toastSuccess(`Grup "${groupName}" berhasil dibuat!`);
-                } catch (err) {
-                    Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Gagal Membuat Grup', text: err.message });
-                }
-            };
+        try {
+            await signInAnonymously(auth);
+            console.log("Firebase Auth sukses (Anonim)");
+            await cekAutoLoginPIN();
+        } catch (error) {
+            console.error("Gagal login ke Firebase Auth:", error);
+            Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Koneksi Gagal', text: 'Gagal terhubung ke server autentikasi.' });
+            loginView?.classList.remove('hidden');
+        }
+    });
 
-            inviteMemberBtn.onclick = async () => {
-                if (!activeChatId || activeChatType !== "group") return;
-                const memberPin = await inputDialog('Invite ke Grup', 'Masukkan PIN kontak yang ingin di-invite...');
-                if (!memberPin) return;
-                try {
-                    const groupRef = doc(db, "groups", activeChatId);
-                    await updateDoc(groupRef, { members: arrayUnion(memberPin.toUpperCase()) });
-                    toastSuccess(`PIN ${memberPin.toUpperCase()} berhasil di-invite!`);
-                } catch (err) {
-                    Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Gagal Invite', text: err.message });
-                }
-            };
+    toLoginBtn?.addEventListener('click', () => { registerView?.classList.add('hidden'); loginView?.classList.remove('hidden'); });
+    toRegisterViewBtn?.addEventListener('click', () => { loginView?.classList.add('hidden'); registerView?.classList.remove('hidden'); });
 
-            onSnapshot(userRef, (docSnap) => {
-                if (!docSnap.exists()) return;
-                const myData = docSnap.data();
-                const myContactsPins = myData.contacts || [];
+    registerForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        displayName = regDisplayName.value.trim();
+        const fullName = regFullName.value.trim();
+        const email = regEmail.value.trim();
+        myPin = Math.random().toString(16).substring(2, 10).toUpperCase();
+        userAvatar = `https://i.pravatar.cc/150?u=${myPin}`;
 
-                onSnapshot(collection(db, "users"), (usersSnapshot) => {
-                    contactList.innerHTML = "";
-                    if (myContactsPins.length === 0) {
-                        contactList.innerHTML = `<div class="p-4 text-center text-slate-500 text-xs">Belum ada kontak. Klik "+ Add PIN" di atas!</div>`;
-                        return;
-                    }
-                    usersSnapshot.forEach((userDoc) => {
-                        const userData = userDoc.data();
-                        if (myContactsPins.includes(userData.pin)) {
-                            const chatKey = `private_${userData.pin}`;
-                            const item = document.createElement('div');
-                            item.className = 'list-item flex items-center gap-3 p-3 hover:bg-slate-800/60 transition-all cursor-pointer border-b border-slate-800/40 relative group';
-                            item.setAttribute('data-chat-key', chatKey);
-                            const musicHtml = userData.music ? `<div class="music-status text-[11px] text-emerald-400 font-medium truncate">🎵 ${userData.music}</div>` : "";
-							item.innerHTML = `
-								<div class="avatar-wrap">
-									<img class="avatar w-10 h-10 rounded-full object-cover bg-slate-800 ring-1 ring-slate-700" 
-										 src="${userData.avatar || 'https://i.pravatar.cc/150?u=' + userData.pin}" alt="DP">
-									${onlineDotHtml(userData, 'w-3 h-3')}
-								</div>
-								<div class="info flex-1 overflow-hidden">
-									<div class="name text-xs font-bold text-slate-200 flex items-center gap-1.5">
-										${userData.name} 
-										<span class="text-[10px] text-slate-500 font-normal">(${userData.pin})</span>
-										${isUserOnline(userData) ? '<span class="text-[9px] text-emerald-400 font-bold">● online</span>' : ''}
-									</div>
-									<div class="pm text-[11px] text-slate-400 truncate italic">${userData.pm || 'Available'}</div>
-									${musicHtml}
-								</div>
-								<button class="delete-btn bg-rose-600/20 hover:bg-rose-600/40 text-rose-400 border border-rose-500/30 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all" title="Hapus Kontak">🗑</button>
-							`;
-
-							item.addEventListener('click', (e) => {
-								if (e.target.closest('.delete-btn') || e.target.closest('.avatar-wrap')) return; // Abaikan jika yang diklik tombol hapus / avatar
-								activeChatId = userData.pin;
-								activeChatType = "private";
-								currentOpenChatKey = chatKey;
-								clearUnreadForChat(chatKey);
-								inviteMemberBtn.classList.add('hidden');
-								chatTargetName.innerText = userData.name;
-								chatTargetPm.innerText = userData.pm || 'Available';
-								chatTargetAvatar.src = userData.avatar || 'https://i.pravatar.cc/150?u=' + userData.pin;
-								homeView.classList.add('hidden');
-								chatView.classList.remove('hidden');
-															
-								loadChatMessages();
-								watchChatTargetOnline(userData.pin);
-								watchTypingStatus(userData.pin);
-								
-								chatTargetAvatar.style.cursor = 'pointer';
-								chatTargetAvatar.onclick = () => openPhoto(chatTargetAvatar.src);
-							});
-						
-							const avatarImg = item.querySelector('.avatar');
-							avatarImg.style.cursor = 'pointer';
-							avatarImg.addEventListener('click', (e) => {
-								e.stopPropagation(); 
-								openPhoto(avatarImg.src); 
-							});
-
-							item.querySelector('.delete-btn').addEventListener('click', async (e) => {
-								e.stopPropagation();
-								const ok = await confirmDialog('Hapus Kontak?', `Hapus ${userData.name} (${userData.pin}) dari daftar kontak kamu?`, 'Ya, Hapus', 'warning');
-								if (ok) {
-									try {
-										await updateDoc(userRef, { contacts: arrayRemove(userData.pin) });
-										toastSuccess(`Kontak ${userData.name} dihapus dari daftar kamu.`);
-									} catch (err) {
-										Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Gagal Menghapus', text: err.message });
-									}
-								}
-							});
-                            contactList.appendChild(item);
-                        }
-                    });
-                    refreshContactBadges();
-                });
+        try {
+            const userRef = doc(db, "users", myPin);
+            await setDoc(userRef, {
+                pin: myPin, name: displayName, fullName, email,
+                pm: "Available", music: "", avatar: userAvatar,
+                contacts: [], lastActive: serverTimestamp()
             });
+            localStorage.setItem('bbm_user_pin', myPin);
+            const userSnap = await getDoc(userRef);
+            setupDashboard(userSnap.data());
+            toastSuccess("Akun berhasil dibuat! Selamat datang 🎉");
+            requestNotifPermission();
+        } catch (err) {
+            Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Pendaftaran Gagal', text: err.message });
+        }
+    });
 
-            onSnapshot(collection(db, "groups"), (snapshot) => {
-                groupList.innerHTML = "";
-                let hasGroups = false;
-                snapshot.forEach((docSnap) => {
-                    const data = docSnap.data();
-                    const members = data.members || [];
-                    if (members.includes(myPin)) {
-                        hasGroups = true;
-                        const chatKey = `group_${docSnap.id}`;
-                        const isCreator = data.createdByPin === myPin || data.createdBy === displayName;
+    loginForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const enteredPin = loginPin.value.trim().toUpperCase();
+        if (!enteredPin) { toastInfo("Masukkan PIN terlebih dahulu!"); return; }
+        try {
+            const userRef = doc(db, "users", enteredPin);
+            const userSnap = await getDoc(userRef);
+            if (!userSnap.exists()) {
+                Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'PIN Tidak Ditemukan', text: 'PIN Messenger tidak ditemukan! Periksa kembali PIN kamu.' });
+                return;
+            }
+            const userData = userSnap.data();
+            myPin = userData.pin; displayName = userData.name;
+            userPm = userData.pm || "Available"; userMusic = userData.music || "";
+            userAvatar = userData.avatar || `https://i.pravatar.cc/150?u=${myPin}`;
+            localStorage.setItem('bbm_user_pin', myPin);
+            setupDashboard(userData);
+            toastSuccess(`Selamat datang kembali, ${userData.name}!`);
+            requestNotifPermission();
+        } catch (err) {
+            Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Gagal Masuk', text: err.message });
+        }
+    });
+
+    function setupDashboard(userData) {
+        displayName = userData.name || "User";
+        userFullName = userData.fullName || "";
+        userEmail = userData.email || "";
+
+        if (myNameText) {
+            myNameText.innerText = displayName;
+        } else if (myName) {
+            myName.innerText = displayName;
+        }
+        if (editPmBtn) editPmBtn.innerText = userData.pm || "Available";
+        if (myAvatar) myAvatar.src = userData.avatar || `https://i.pravatar.cc/150?u=${userData.pin}`;
+        if (myPinDisplay) myPinDisplay.innerText = "PIN: " + userData.pin;
+        registerView?.classList.add('hidden');
+        loginView?.classList.add('hidden');
+        homeView?.classList.remove('hidden');
+        const userRef = doc(db, "users", userData.pin);
+        startHeartbeat();
+        initBbmApp(userRef);
+        startGlobalMessageListener();
+        watchIncomingCalls();
+    }
+
+    // ========== ONLINE STATUS HEARTBEAT ==========
+    let heartbeatInterval = null;
+    function startHeartbeat() {
+        if (heartbeatInterval) clearInterval(heartbeatInterval);
+
+        const updateLastActive = async () => {
+            if (!myPin || document.hidden) return;
+            try {
+                await updateDoc(doc(db, "users", myPin), { lastActive: serverTimestamp() });
+            } catch (e) { /* silent */ }
+        };
+
+        updateLastActive();
+        heartbeatInterval = setInterval(updateLastActive, 30000);
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) updateLastActive();
+        });
+    }
+
+    function stopHeartbeat() {
+        if (heartbeatInterval) {
+            clearInterval(heartbeatInterval);
+            heartbeatInterval = null;
+        }
+    }
+
+    function isUserOnline(userData) {
+        if (!userData || !userData.lastActive) return false;
+        const last = userData.lastActive.toMillis ? userData.lastActive.toMillis() : userData.lastActive;
+        return (Date.now() - last) < 60000;
+    }
+
+    function onlineDotHtml(userData, size = 'w-2.5 h-2.5') {
+        const online = isUserOnline(userData);
+        return `<span class="online-dot ${size} ${online ? 'online' : 'offline'}" title="${online ? 'Online' : 'Offline'}"></span>`;
+    }
+
+    logoutBtn?.addEventListener('click', async () => {
+        const ok = await confirmDialog('Keluar Akun?', 'Kamu akan keluar dari akun ini dan perlu memasukkan PIN lagi untuk masuk.', 'Ya, Keluar', 'question');
+        if (ok) { stopHeartbeat(); localStorage.removeItem('bbm_user_pin'); location.reload(); }
+    });
+
+    myPinDisplay?.addEventListener('click', () => {
+        navigator.clipboard.writeText(myPin);
+        toastSuccess(`PIN kamu (${myPin}) berhasil disalin!`);
+    });
+
+    changeAvatarBtn?.addEventListener('click', () => avatarFileInput?.click());
+    avatarFileInput?.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async function (event) {
+            userAvatar = event.target.result;
+            myAvatar.src = userAvatar;
+            await updateDoc(doc(db, "users", myPin), { avatar: userAvatar });
+            toastSuccess("Foto profil (DP) berhasil diperbarui!");
+        };
+        reader.readAsDataURL(file);
+    });
+
+    editPmBtn?.addEventListener('click', async () => {
+        const newPm = await inputDialog('Ubah Personal Message', 'Tulis PM baru kamu...', userPm);
+        if (newPm !== null) {
+            userPm = newPm;
+            editPmBtn.innerText = userPm;
+            await updateDoc(doc(db, "users", myPin), { pm: userPm });
+            toastSuccess("PM berhasil diperbarui!");
+        }
+    });
+
+    myName?.addEventListener('click', async () => {
+        if (!myPin) return;
+
+        const { value: formValues, isConfirmed } = await Swal.fire({
+            ...SWAL_THEME,
+            title: 'Edit Profil',
+            html: `
+                <div class="flex flex-col gap-2.5 text-left mt-2">
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Nama Tampilan (Username)</label>
+                        <input id="swalInputDisplayName" class="swal2-input w-full m-0" placeholder="Nama Tampilan" value="${displayName.replace(/"/g, '&quot;')}">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Nama Lengkap</label>
+                        <input id="swalInputFullName" class="swal2-input w-full m-0" placeholder="Nama Lengkap" value="${userFullName.replace(/"/g, '&quot;')}">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Alamat Email</label>
+                        <input id="swalInputEmail" type="email" class="swal2-input w-full m-0" placeholder="email@contoh.com" value="${userEmail.replace(/"/g, '&quot;')}">
+                    </div>
+                </div>
+            `,
+            showCancelButton: true,
+            confirmButtonText: 'Simpan',
+            cancelButtonText: 'Batal',
+            focusConfirm: false,
+            preConfirm: () => {
+                const nameVal = document.getElementById('swalInputDisplayName').value.trim();
+                const fullNameVal = document.getElementById('swalInputFullName').value.trim();
+                const emailVal = document.getElementById('swalInputEmail').value.trim();
+
+                if (!nameVal) {
+                    Swal.showValidationMessage('Nama tampilan tidak boleh kosong!');
+                    return false;
+                }
+                if (!fullNameVal) {
+                    Swal.showValidationMessage('Nama lengkap tidak boleh kosong!');
+                    return false;
+                }
+                if (!emailVal || !emailVal.includes('@')) {
+                    Swal.showValidationMessage('Masukkan alamat email yang valid!');
+                    return false;
+                }
+
+                return { name: nameVal, fullName: fullNameVal, email: emailVal };
+            }
+        });
+
+        if (isConfirmed && formValues) {
+            try {
+                displayName = formValues.name;
+                userFullName = formValues.fullName;
+                userEmail = formValues.email;
+
+                if (myNameText) {
+                    myNameText.innerText = displayName;
+                } else if (myName) {
+                    myName.innerText = displayName;
+                }
+
+                await updateDoc(doc(db, "users", myPin), {
+                    name: displayName,
+                    fullName: userFullName,
+                    email: userEmail
+                });
+
+                toastSuccess("Profil berhasil diperbarui!");
+            } catch (err) {
+                Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Gagal Memperbarui Profil', text: err.message });
+            }
+        }
+    });
+
+    // ========== GLOBAL MESSAGE LISTENER ==========
+    let unsubscribeGlobal = null;
+    let globalListenerInitialized = false;
+    function startGlobalMessageListener() {
+        if (unsubscribeGlobal) return;
+        const q = query(collection(db, "chats"), orderBy("createdAt", "asc"));
+        const userRef = doc(db, "users", myPin);
+        let myGroups = new Set();
+
+        onSnapshot(userRef, () => { /* keep user active */ });
+
+        onSnapshot(collection(db, "groups"), (snap) => {
+            myGroups.clear();
+            snap.forEach(d => {
+                const g = d.data();
+                if ((g.members || []).includes(myPin)) myGroups.add(d.id);
+            });
+        });
+
+        unsubscribeGlobal = onSnapshot(q, (snapshot) => {
+            snapshot.docChanges().forEach(change => {
+                if (change.type !== 'added') return;
+                const data = change.doc.data();
+                const docId = change.doc.id;
+
+                if (!globalListenerInitialized) {
+                    return;
+                }
+
+                const isForMe = (data.chatType === 'private' && data.targetId === myPin) ||
+                                (data.chatType === 'group' && myGroups.has(data.targetId));
+                if (!isForMe) return;
+
+                handleNewMessage(data, docId);
+            });
+            globalListenerInitialized = true;
+        });
+    }
+
+    function initBbmApp(userRef) {
+        addContactBtn.onclick = async () => {
+            const targetPin = await inputDialog('Tambah Kontak', 'Masukkan PIN Messenger teman...');
+            if (!targetPin) return;
+            const cleanPin = targetPin.toUpperCase();
+            if (cleanPin === myPin) { toastError("Kamu tidak bisa memasukkan PIN kamu sendiri!"); return; }
+            try {
+                const targetRef = doc(db, "users", cleanPin);
+                const targetSnap = await getDoc(targetRef);
+                if (!targetSnap.exists()) {
+                    Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'PIN Tidak Ditemukan', text: 'PIN Messenger tersebut tidak ditemukan!' });
+                    return;
+                }
+                const mySnap = await getDoc(userRef);
+                const myCurrentContacts = (mySnap.exists() ? mySnap.data().contacts : []) || [];
+                const targetData = targetSnap.data();
+                const targetContacts = targetData.contacts || [];
+                if (myCurrentContacts.includes(cleanPin)) {
+                    toastInfo(`${targetData.name} sudah ada di daftar kontak kamu.`);
+                    return;
+                }
+                await updateDoc(userRef, { contacts: arrayUnion(cleanPin) });
+                if (!targetContacts.includes(myPin)) {
+                    await updateDoc(targetRef, { contacts: arrayUnion(myPin) });
+                    toastSuccess(`Berhasil! ${targetData.name} juga otomatis mendapat kontak kamu.`);
+                } else {
+                    toastSuccess(`Berhasil meng-add ${targetData.name} ke daftar kontak!`);
+                }
+            } catch (err) {
+                Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Gagal Menambahkan Kontak', text: err.message });
+            }
+        };
+
+        createGroupBtn.onclick = async () => {
+            const groupName = await inputDialog('Buat Grup Baru', 'Masukkan nama grup...');
+            if (!groupName) return;
+            try {
+                await addDoc(collection(db, "groups"), {
+                    groupName, createdBy: displayName, createdByPin: myPin,
+                    members: [myPin], createdAt: serverTimestamp()
+                });
+                toastSuccess(`Grup "${groupName}" berhasil dibuat!`);
+            } catch (err) {
+                Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Gagal Membuat Grup', text: err.message });
+            }
+        };
+
+        inviteMemberBtn.onclick = async () => {
+            if (!activeChatId || activeChatType !== "group") return;
+            const memberPin = await inputDialog('Invite ke Grup', 'Masukkan PIN kontak yang ingin di-invite...');
+            if (!memberPin) return;
+            try {
+                const groupRef = doc(db, "groups", activeChatId);
+                await updateDoc(groupRef, { members: arrayUnion(memberPin.toUpperCase()) });
+                toastSuccess(`PIN ${memberPin.toUpperCase()} berhasil di-invite!`);
+            } catch (err) {
+                Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Gagal Invite', text: err.message });
+            }
+        };
+
+        onSnapshot(userRef, (docSnap) => {
+            if (!docSnap.exists()) return;
+            const myData = docSnap.data();
+            const myContactsPins = myData.contacts || [];
+
+            onSnapshot(collection(db, "users"), (usersSnapshot) => {
+                contactList.innerHTML = "";
+                if (myContactsPins.length === 0) {
+                    contactList.innerHTML = `<div class="p-4 text-center text-slate-500 text-xs">Belum ada kontak. Klik "+ Add PIN" di atas!</div>`;
+                    return;
+                }
+                usersSnapshot.forEach((userDoc) => {
+                    const userData = userDoc.data();
+                    if (myContactsPins.includes(userData.pin)) {
+                        const chatKey = `private_${userData.pin}`;
                         const item = document.createElement('div');
                         item.className = 'list-item flex items-center gap-3 p-3 hover:bg-slate-800/60 transition-all cursor-pointer border-b border-slate-800/40 relative group';
                         item.setAttribute('data-chat-key', chatKey);
+                        const musicHtml = userData.music ? `<div class="music-status text-[11px] text-emerald-400 font-medium truncate">🎵 ${userData.music}</div>` : "";
                         item.innerHTML = `
-                            <img class="avatar w-10 h-10 rounded-full object-cover bg-slate-800 ring-1 ring-slate-700" src="https://api.dicebear.com/7.x/identicon/svg?seed=${data.groupName}" alt="Group">
-                            <div class="info flex-1 overflow-hidden">
-                                <div class="name text-xs font-bold text-slate-200">👥 ${data.groupName}</div>
-                                <div class="pm text-[11px] text-slate-400">Anggota: ${members.length} orang ${isCreator ? '• Admin' : ''}</div>
+                            <div class="avatar-wrap">
+                                <img class="avatar w-10 h-10 rounded-full object-cover bg-slate-800 ring-1 ring-slate-700" 
+                                     src="${userData.avatar || 'https://i.pravatar.cc/150?u=' + userData.pin}" alt="DP">
+                                ${onlineDotHtml(userData, 'w-3 h-3')}
                             </div>
-                            <button class="delete-btn bg-rose-600/20 hover:bg-rose-600/40 text-rose-400 border border-rose-500/30 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all" title="${isCreator ? 'Hapus Grup' : 'Keluar Grup'}">${isCreator ? '🗑' : '🚪'}</button>
+                            <div class="info flex-1 overflow-hidden">
+                                <div class="name text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                                    ${userData.name} 
+                                    <span class="text-[10px] text-slate-500 font-normal">(${userData.pin})</span>
+                                    ${isUserOnline(userData) ? '<span class="text-[9px] text-emerald-400 font-bold">● online</span>' : ''}
+                                </div>
+                                <div class="pm text-[11px] text-slate-400 truncate italic">${userData.pm || 'Available'}</div>
+                                ${musicHtml}
+                            </div>
+                            <button class="delete-btn bg-rose-600/20 hover:bg-rose-600/40 text-rose-400 border border-rose-500/30 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all" title="Hapus Kontak">🗑</button>
                         `;
+
                         item.addEventListener('click', (e) => {
-                            if (e.target.closest('.delete-btn')) return;
-                            activeChatId = docSnap.id;
-                            activeChatType = "group";
+                            if (e.target.closest('.delete-btn') || e.target.closest('.avatar-wrap')) return;
+                            activeChatId = userData.pin;
+                            activeChatType = "private";
+                            currentTargetPin = userData.pin;
+                            chatTargetName.dataset.pin = userData.pin;
                             currentOpenChatKey = chatKey;
                             clearUnreadForChat(chatKey);
-                            inviteMemberBtn.classList.remove('hidden');
-                            chatTargetName.innerText = data.groupName;
-                            chatTargetPm.innerText = `Grup Chat (${members.length} Anggota)`;
-                            chatTargetAvatar.src = `https://api.dicebear.com/7.x/identicon/svg?seed=${data.groupName}`;
+                            inviteMemberBtn.classList.add('hidden');
+                            chatTargetName.innerText = userData.name;
+                            chatTargetPm.innerText = userData.pm || 'Available';
+                            chatTargetAvatar.src = userData.avatar || 'https://i.pravatar.cc/150?u=' + userData.pin;
                             homeView.classList.add('hidden');
                             chatView.classList.remove('hidden');
+
                             loadChatMessages();
+                            watchChatTargetOnline(userData.pin);
+                            watchTypingStatus(userData.pin);
+
+                            chatTargetAvatar.style.cursor = 'pointer';
+                            chatTargetAvatar.onclick = () => openPhoto(chatTargetAvatar.src);
                         });
+
+                        const avatarImg = item.querySelector('.avatar');
+                        avatarImg.style.cursor = 'pointer';
+                        avatarImg.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            openPhoto(avatarImg.src);
+                        });
+
                         item.querySelector('.delete-btn').addEventListener('click', async (e) => {
                             e.stopPropagation();
-                            if (isCreator) {
-                                const ok = await confirmDialog('Hapus Grup?', `Hapus grup "${data.groupName}" secara permanen? Semua anggota akan dikeluarkan.`, 'Ya, Hapus', 'warning');
-                                if (ok) {
-                                    try {
-                                        const { deleteDoc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
-                                        await deleteDoc(doc(db, "groups", docSnap.id));
-                                        toastSuccess(`Grup "${data.groupName}" berhasil dihapus.`);
-                                    } catch (err) {
-                                        Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Gagal Menghapus Grup', text: err.message });
-                                    }
-                                }
-                            } else {
-                                const ok = await confirmDialog('Keluar dari Grup?', `Kamu akan keluar dari grup "${data.groupName}".`, 'Ya, Keluar', 'question');
-                                if (ok) {
-                                    try {
-                                        await updateDoc(doc(db, "groups", docSnap.id), { members: arrayRemove(myPin) });
-                                        toastSuccess(`Kamu telah keluar dari grup "${data.groupName}".`);
-                                    } catch (err) {
-                                        Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Gagal Keluar Grup', text: err.message });
-                                    }
+                            const ok = await confirmDialog('Hapus Kontak?', `Hapus ${userData.name} (${userData.pin}) dari daftar kontak kamu?`, 'Ya, Hapus', 'warning');
+                            if (ok) {
+                                try {
+                                    await updateDoc(userRef, { contacts: arrayRemove(userData.pin) });
+                                    toastSuccess(`Kontak ${userData.name} dihapus dari daftar kamu.`);
+                                } catch (err) {
+                                    Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Gagal Menghapus', text: err.message });
                                 }
                             }
                         });
-                        groupList.appendChild(item);
+                        contactList.appendChild(item);
                     }
                 });
-                if (!hasGroups) {
-                    groupList.innerHTML = `<div class="p-4 text-center text-slate-500 text-xs">Belum ada grup. Klik "+ Buat Grup" di atas!</div>`;
-                }
                 refreshContactBadges();
             });
-        }
-
-        backBtn.addEventListener('click', () => {
-            chatView.classList.add('hidden');
-            homeView.classList.remove('hidden');
-            activeChatId = null;
-            currentOpenChatKey = null;
-            inviteMemberBtn.classList.add('hidden');
-            const b = document.getElementById('activeNotifBanner');
-            if (b) dismissNotifBanner(b);
         });
-		
-		let typingTimeout = null;
-		let isCurrentlyTyping = false;
-		async function setTypingFalse() {
-			isCurrentlyTyping = false;
-			if (typingTimeout) { clearTimeout(typingTimeout); typingTimeout = null; }
-			try {
-				await updateDoc(doc(db, "users", myPin), { typingTo: null, typingAt: null });
-			} catch (e) {}
-		}
-		messageInput.addEventListener('input', async () => {
-			if (!activeChatId || activeChatType !== 'private') return;
-			if (!isCurrentlyTyping) {
-				isCurrentlyTyping = true;
-				try {
-					await updateDoc(doc(db, "users", myPin), {
-						typingTo: activeChatId,
-						typingAt: serverTimestamp()
-					});
-				} catch (e) { console.warn('Gagal set typing:', e); }
-			}
-			if (typingTimeout) clearTimeout(typingTimeout);
-			typingTimeout = setTimeout(setTypingFalse, 2000);
-		});
 
-        chatForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-			if (!activeChatId || !activeChatType) {
-				toastError("Pilih kontak atau grup dulu!");
-				return;
-			}
-            const text = messageInput.value.trim();
-            const file = imageInput.files[0];
-            if (!text && !file) return;
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = async function(event) {
-                    await sendDataToFirestore({ type: "image", imageBase64: event.target.result, text: text });
-                };
-                reader.readAsDataURL(file);
-            } else {
-                await sendDataToFirestore({ type: "text", text: text, status: "S" });
+        onSnapshot(collection(db, "groups"), (snapshot) => {
+            groupList.innerHTML = "";
+            let hasGroups = false;
+            snapshot.forEach((docSnap) => {
+                const data = docSnap.data();
+                const members = data.members || [];
+                if (members.includes(myPin)) {
+                    hasGroups = true;
+                    const chatKey = `group_${docSnap.id}`;
+                    const isCreator = data.createdByPin === myPin || data.createdBy === displayName;
+                    const item = document.createElement('div');
+                    item.className = 'list-item flex items-center gap-3 p-3 hover:bg-slate-800/60 transition-all cursor-pointer border-b border-slate-800/40 relative group';
+                    item.setAttribute('data-chat-key', chatKey);
+                    item.innerHTML = `
+                        <img class="avatar w-10 h-10 rounded-full object-cover bg-slate-800 ring-1 ring-slate-700" src="https://api.dicebear.com/7.x/identicon/svg?seed=${data.groupName}" alt="Group">
+                        <div class="info flex-1 overflow-hidden">
+                            <div class="name text-xs font-bold text-slate-200">👥 ${data.groupName}</div>
+                            <div class="pm text-[11px] text-slate-400">Anggota: ${members.length} orang ${isCreator ? '• Admin' : ''}</div>
+                        </div>
+                        <button class="delete-btn bg-rose-600/20 hover:bg-rose-600/40 text-rose-400 border border-rose-500/30 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all" title="${isCreator ? 'Hapus Grup' : 'Keluar Grup'}">${isCreator ? '🗑' : '🚪'}</button>
+                    `;
+                    item.addEventListener('click', (e) => {
+                        if (e.target.closest('.delete-btn')) return;
+                        activeChatId = docSnap.id;
+                        activeChatType = "group";
+                        currentTargetPin = null;
+                        delete chatTargetName.dataset.pin;
+                        currentOpenChatKey = chatKey;
+                        clearUnreadForChat(chatKey);
+                        inviteMemberBtn.classList.remove('hidden');
+                        chatTargetName.innerText = data.groupName;
+                        chatTargetPm.innerText = `Grup Chat (${members.length} Anggota)`;
+                        chatTargetAvatar.src = `https://api.dicebear.com/7.x/identicon/svg?seed=${data.groupName}`;
+                        homeView.classList.add('hidden');
+                        chatView.classList.remove('hidden');
+                        loadChatMessages();
+                    });
+                    item.querySelector('.delete-btn').addEventListener('click', async (e) => {
+                        e.stopPropagation();
+                        if (isCreator) {
+                            const ok = await confirmDialog('Hapus Grup?', `Hapus grup "${data.groupName}" secara permanen? Semua anggota akan dikeluarkan.`, 'Ya, Hapus', 'warning');
+                            if (ok) {
+                                try {
+                                    await deleteDoc(doc(db, "groups", docSnap.id));
+                                    toastSuccess(`Grup "${data.groupName}" berhasil dihapus.`);
+                                } catch (err) {
+                                    Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Gagal Menghapus Grup', text: err.message });
+                                }
+                            }
+                        } else {
+                            const ok = await confirmDialog('Keluar dari Grup?', `Kamu akan keluar dari grup "${data.groupName}".`, 'Ya, Keluar', 'question');
+                            if (ok) {
+                                try {
+                                    await updateDoc(doc(db, "groups", docSnap.id), { members: arrayRemove(myPin) });
+                                    toastSuccess(`Kamu telah keluar dari grup "${data.groupName}".`);
+                                } catch (err) {
+                                    Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Gagal Keluar Grup', text: err.message });
+                                }
+                            }
+                        }
+                    });
+                    groupList.appendChild(item);
+                }
+            });
+            if (!hasGroups) {
+                groupList.innerHTML = `<div class="p-4 text-center text-slate-500 text-xs">Belum ada grup. Klik "+ Buat Grup" di atas!</div>`;
             }
-			if (isCurrentlyTyping) {
-				isCurrentlyTyping = false;
-				clearTimeout(typingTimeout);
-				await updateDoc(doc(db, "users", myPin), { typingTo: null, typingAt: null });
-			}
-            messageInput.value = "";
-            imageInput.value = "";
+            refreshContactBadges();
         });
+    }
 
-        async function sendDataToFirestore(payload) {
-			if (!myPin) {
-				toastError("Sesi login tidak valid. Silakan login ulang.");
-				return;
-			}
-			if (!activeChatId || !activeChatType) {
-				toastError("Pilih kontak atau grup terlebih dahulu.");
-				return;
-			}
-			try {
-				await addDoc(collection(db, "chats"), {
-					senderPin: myPin, senderName: displayName,
-					senderAvatar: userAvatar,
-					chatType: activeChatType, targetId: activeChatId,
-					...payload, createdAt: serverTimestamp()
-				});
-			} catch (err) { 
-				console.error(err);
-				toastError("Gagal mengirim pesan: " + err.message);
-			}
-		}
+    backBtn?.addEventListener('click', () => {
+        chatView?.classList.add('hidden');
+        homeView?.classList.remove('hidden');
+        activeChatId = null;
+        currentTargetPin = null;
+        currentOpenChatKey = null;
+        inviteMemberBtn?.classList.add('hidden');
+        const b = document.getElementById('activeNotifBanner');
+        if (b) dismissNotifBanner(b);
+    });
 
-        pingBtn.addEventListener('click', async () => {
-            await sendDataToFirestore({ type: "ping", text: "🔔 PING!!! 🔔", status: "S" });
+    let typingTimeout = null;
+    let isCurrentlyTyping = false;
+    async function setTypingFalse() {
+        isCurrentlyTyping = false;
+        if (typingTimeout) { clearTimeout(typingTimeout); typingTimeout = null; }
+        try {
+            await updateDoc(doc(db, "users", myPin), { typingTo: null, typingAt: null });
+        } catch (e) {}
+    }
+
+    messageInput?.addEventListener('input', async () => {
+        if (!activeChatId || activeChatType !== 'private') return;
+        if (!isCurrentlyTyping) {
+            isCurrentlyTyping = true;
+            try {
+                await updateDoc(doc(db, "users", myPin), {
+                    typingTo: activeChatId,
+                    typingAt: serverTimestamp()
+                });
+            } catch (e) { console.warn('Gagal set typing:', e); }
+        }
+        if (typingTimeout) clearTimeout(typingTimeout);
+        typingTimeout = setTimeout(setTypingFalse, 2000);
+    });
+
+    chatForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!activeChatId || !activeChatType) {
+            toastError("Pilih kontak atau grup dulu!");
+            return;
+        }
+        const text = messageInput.value.trim();
+        const file = imageInput.files[0];
+        if (!text && !file) return;
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = async function (event) {
+                await sendDataToFirestore({ type: "image", imageBase64: event.target.result, text: text });
+            };
+            reader.readAsDataURL(file);
+        } else {
+            await sendDataToFirestore({ type: "text", text: text, status: "S" });
+        }
+        if (isCurrentlyTyping) {
+            isCurrentlyTyping = false;
+            clearTimeout(typingTimeout);
+            await updateDoc(doc(db, "users", myPin), { typingTo: null, typingAt: null });
+        }
+        messageInput.value = "";
+        imageInput.value = "";
+    });
+
+    async function sendDataToFirestore(payload) {
+        if (!myPin) {
+            toastError("Sesi login tidak valid. Silakan login ulang.");
+            return;
+        }
+        if (!activeChatId || !activeChatType) {
+            toastError("Pilih kontak atau grup terlebih dahulu.");
+            return;
+        }
+        try {
+            await addDoc(collection(db, "chats"), {
+                senderPin: myPin, senderName: displayName,
+                senderAvatar: userAvatar,
+                chatType: activeChatType, targetId: activeChatId,
+                ...payload, createdAt: serverTimestamp()
+            });
+        } catch (err) {
+            console.error(err);
+            toastError("Gagal mengirim pesan: " + err.message);
+        }
+    }
+
+    pingBtn?.addEventListener('click', async () => {
+        await sendDataToFirestore({ type: "ping", text: "🔔 PING!!! 🔔", status: "S" });
+    });
+
+    let typingUnsub = null;
+    let typingHideTimer = null;
+
+    function watchTypingStatus(targetPin) {
+        if (typingUnsub) { typingUnsub(); typingUnsub = null; }
+        if (typingHideTimer) { clearTimeout(typingHideTimer); typingHideTimer = null; }
+
+        const typingEl = document.getElementById('typingIndicator');
+        if (!typingEl) return;
+
+        typingEl.classList.add('hidden');
+        chatTargetPm?.classList.remove('hidden');
+
+        typingUnsub = onSnapshot(doc(db, "users", targetPin), (snap) => {
+            if (!snap.exists()) return;
+            const data = snap.data();
+
+            const showTyping = () => {
+                typingEl.classList.remove('hidden');
+                chatTargetPm?.classList.add('hidden');
+                if (typingHideTimer) clearTimeout(typingHideTimer);
+                typingHideTimer = setTimeout(() => {
+                    typingEl.classList.add('hidden');
+                    chatTargetPm?.classList.remove('hidden');
+                }, 3200);
+            };
+
+            const hideTyping = () => {
+                typingEl.classList.add('hidden');
+                chatTargetPm?.classList.remove('hidden');
+                if (typingHideTimer) { clearTimeout(typingHideTimer); typingHideTimer = null; }
+            };
+
+            if (data.typingTo === myPin && data.typingAt) {
+                const typingTime = data.typingAt.toMillis ? data.typingAt.toMillis() : Number(data.typingAt);
+                const elapsed = Date.now() - typingTime;
+                if (elapsed < 3000) {
+                    showTyping();
+                    if (typingHideTimer) clearTimeout(typingHideTimer);
+                    typingHideTimer = setTimeout(hideTyping, Math.max(500, 3200 - elapsed));
+                } else {
+                    hideTyping();
+                }
+            } else {
+                hideTyping();
+            }
         });
-		
-		let typingUnsub = null;
-		let typingHideTimer = null;
+    }
 
-		function watchTypingStatus(targetPin) {
-			if (typingUnsub) { typingUnsub(); typingUnsub = null; }
-			if (typingHideTimer) { clearTimeout(typingHideTimer); typingHideTimer = null; }
-
-			const typingEl = document.getElementById('typingIndicator');
-			if (!typingEl) return;
-
-			typingEl.classList.add('hidden');
-			chatTargetPm.classList.remove('hidden');
-
-			typingUnsub = onSnapshot(doc(db, "users", targetPin), (snap) => {
-				if (!snap.exists()) return;
-				const data = snap.data();
-
-				const showTyping = () => {
-					typingEl.classList.remove('hidden');
-					chatTargetPm.classList.add('hidden');
-					if (typingHideTimer) clearTimeout(typingHideTimer);
-					typingHideTimer = setTimeout(() => {
-						typingEl.classList.add('hidden');
-						chatTargetPm.classList.remove('hidden');
-					}, 3200);
-				};
-
-				const hideTyping = () => {
-					typingEl.classList.add('hidden');
-					chatTargetPm.classList.remove('hidden');
-					if (typingHideTimer) { clearTimeout(typingHideTimer); typingHideTimer = null; }
-				};
-
-				if (data.typingTo === myPin && data.typingAt) {
-					const typingTime = data.typingAt.toMillis ? data.typingAt.toMillis() : Number(data.typingAt);
-					const elapsed = Date.now() - typingTime;
-					if (elapsed < 3000) {
-						showTyping();
-						if (typingHideTimer) clearTimeout(typingHideTimer);
-						typingHideTimer = setTimeout(hideTyping, Math.max(500, 3200 - elapsed));
-					} else {
-						hideTyping();
-					}
-				} else {
-					hideTyping();
-				}
-			});
-		}
-
-        function triggerPingEffect() {
+    function triggerPingEffect() {
+        if (pingAudio) {
             pingAudio.currentTime = 0;
             pingAudio.play().catch(err => console.log(err));
-            appContainer.classList.add('shake');
-            setTimeout(() => appContainer.classList.remove('shake'), 400);
-            if ("vibrate" in navigator) navigator.vibrate([200, 100, 200]);
         }
+        appContainer?.classList.add('shake');
+        setTimeout(() => appContainer?.classList.remove('shake'), 400);
+        if ("vibrate" in navigator) navigator.vibrate([200, 100, 200]);
+    }
 
-        let unsubscribeChat = null;
-        let lastProcessedPingId = null;
+    let unsubscribeChat = null;
+    let lastProcessedPingId = null;
 
-        function loadChatMessages() {
-            if (unsubscribeChat) unsubscribeChat();
-            const q = query(collection(db, "chats"), orderBy("createdAt", "asc"));
-            unsubscribeChat = onSnapshot(q, (snapshot) => {
-                messagesList.innerHTML = "";
-                snapshot.forEach((documentSnapshot) => {
-                    const data = documentSnapshot.data();
-                    const docId = documentSnapshot.id;
-                    let isRelevant = false;
-                    if (activeChatType === "private") {
-                        isRelevant = (data.chatType === "private" && 
-                                     ((data.senderPin === myPin && data.targetId === activeChatId) ||
-                                     (data.senderPin === activeChatId && data.targetId === myPin)));
-                    } else if (activeChatType === "group") {
-                        isRelevant = (data.chatType === "group" && data.targetId === activeChatId);
+    function loadChatMessages() {
+        if (unsubscribeChat) unsubscribeChat();
+        const q = query(collection(db, "chats"), orderBy("createdAt", "asc"));
+        unsubscribeChat = onSnapshot(q, (snapshot) => {
+            messagesList.innerHTML = "";
+            snapshot.forEach((documentSnapshot) => {
+                const data = documentSnapshot.data();
+                const docId = documentSnapshot.id;
+                let isRelevant = false;
+                if (activeChatType === "private") {
+                    isRelevant = (data.chatType === "private" &&
+                                 ((data.senderPin === myPin && data.targetId === activeChatId) ||
+                                 (data.senderPin === activeChatId && data.targetId === myPin)));
+                } else if (activeChatType === "group") {
+                    isRelevant = (data.chatType === "group" && data.targetId === activeChatId);
+                }
+                if (!isRelevant) return;
+
+                const messageDiv = document.createElement('div');
+                const isMe = data.senderPin === myPin;
+                if (data.type === "ping") {
+                    messageDiv.className = `message ping-msg bg-rose-950/60 border border-rose-500/40 text-rose-200 font-bold text-center py-2 px-4 rounded-xl self-center max-w-[85%] shadow-md shadow-rose-950/30 text-xs my-1`;
+                    messageDiv.innerHTML = `🔔 <strong>${data.senderName}</strong> mengirim <strong>PING!!!</strong>`;
+                    if (!isMe && docId !== lastProcessedPingId) {
+                        triggerPingEffect();
+                        lastProcessedPingId = docId;
                     }
-                    if (!isRelevant) return;
-
-                    const messageDiv = document.createElement('div');
-                    const isMe = data.senderPin === myPin;
-                    if (data.type === "ping") {
-                        messageDiv.className = `message ping-msg bg-rose-950/60 border border-rose-500/40 text-rose-200 font-bold text-center py-2 px-4 rounded-xl self-center max-w-[85%] shadow-md shadow-rose-950/30 text-xs my-1`;
-                        messageDiv.innerHTML = `🔔 <strong>${data.senderName}</strong> mengirim <strong>PING!!!</strong>`;
-                        if (!isMe && docId !== lastProcessedPingId) {
-                            triggerPingEffect();
-                            lastProcessedPingId = docId;
-                        }
+                } else {
+                    const bgClass = isMe ? 'bg-emerald-600 text-white self-end rounded-2xl rounded-br-none shadow-md shadow-emerald-950/30' : 'bg-slate-800 text-slate-100 self-start rounded-2xl rounded-bl-none border border-slate-700/50 shadow-md shadow-slate-950/30';
+                    messageDiv.className = `message ${bgClass} p-3 max-w-[80%] break-words text-xs relative pb-5 my-0.5`;
+                    let contentHtml = `<strong class="text-[11px] opacity-80 block mb-1">${data.senderName}</strong>`;
+                    if (data.type === "image") {
+                        contentHtml += `<img src="${data.imageBase64}" class="chat-image max-w-full rounded-lg my-1 border border-black/10" alt="Gambar">`;
+                        if (data.text) contentHtml += `<div class="mt-1">${data.text}</div>`;
                     } else {
-                        const bgClass = isMe ? 'bg-emerald-600 text-white self-end rounded-2xl rounded-br-none shadow-md shadow-emerald-950/30' : 'bg-slate-800 text-slate-100 self-start rounded-2xl rounded-bl-none border border-slate-700/50 shadow-md shadow-slate-950/30';
-                        messageDiv.className = `message ${bgClass} p-3 max-w-[80%] break-words text-xs relative pb-5 my-0.5`;
-                        let contentHtml = `<strong class="text-[11px] opacity-80 block mb-1">${data.senderName}</strong>`;
-                        if (data.type === "image") {
-                            contentHtml += `<img src="${data.imageBase64}" class="chat-image max-w-full rounded-lg my-1 border border-black/10" alt="Gambar">`;
-                            if (data.text) contentHtml += `<div class="mt-1">${data.text}</div>`;
+                        contentHtml += `<div>${data.text}</div>`;
+                    }
+                    let statusText = "";
+                    if (isMe && data.chatType === "private") {
+                        if (data.status === "S") {
+                            statusText = `<span class="text-slate-400">✓</span>`;
+                        } else if (data.status === "D") {
+                            statusText = `<span class="text-slate-400">✓✓</span>`;
+                        } else if (data.status === "R") {
+                            statusText = `<span class="text-cyan-400 font-bold">✓✓</span>`;
                         } else {
-                            contentHtml += `<div>${data.text}</div>`;
+                            statusText = `<span class="text-slate-500">⏳</span>`;
                         }
-                        let statusText = "";
-						if (isMe && data.chatType === "private") {
-							if (data.status === "S") {
-								statusText = `<span class="text-slate-400">✓</span>`; 
-							} else if (data.status === "D") {
-								statusText = `<span class="text-slate-400">✓✓</span>`; 
-							} else if (data.status === "R") {
-								statusText = `<span class="text-cyan-400 font-bold">✓✓</span>`; 
-							} else {
-								statusText = `<span class="text-slate-500">⏳</span>`; 
-							}
-						}
-                        contentHtml += `<span class="message-status text-[9px] opacity-70 absolute bottom-1 right-2 font-mono">${statusText}</span>`;
-                        messageDiv.innerHTML = contentHtml;
                     }
-                    messagesList.appendChild(messageDiv);
-                    if (!isMe && data.chatType === "private" && data.status === "S") {
-                        updateDoc(doc(db, "chats", docId), { status: "D" });
+                    contentHtml += `<span class="message-status text-[9px] opacity-70 absolute bottom-1 right-2 font-mono">${statusText}</span>`;
+                    messageDiv.innerHTML = contentHtml;
+                }
+                messagesList.appendChild(messageDiv);
+                if (!isMe && data.chatType === "private" && data.status === "S") {
+                    updateDoc(doc(db, "chats", docId), { status: "D" });
+                }
+                if (!isMe && data.chatType === "private" && data.status === "D") {
+                    updateDoc(doc(db, "chats", docId), { status: "R" });
+                }
+            });
+            messagesList.scrollTop = messagesList.scrollHeight;
+        });
+    }
+
+    let onlineUnsub = null;
+    function watchChatTargetOnline(targetPin) {
+        if (onlineUnsub) onlineUnsub();
+        onlineUnsub = onSnapshot(doc(db, "users", targetPin), (snap) => {
+            if (!snap.exists()) return;
+            const data = snap.data();
+            const isOnline = isUserOnline(data);
+            const pmText = data.pm || 'Available';
+            chatTargetPm.innerText = isOnline ? `${pmText} • 🟢 Online` : pmText;
+        });
+    }
+
+    // ========== FIRESTORE WEBRTC VOICE CALL ==========
+    const vcBtn = document.getElementById("voiceCallBtn");
+    const vcModal = document.getElementById("voiceCallModal");
+    const vcTargetAvatar = document.getElementById("vcTargetAvatar");
+    const vcTargetName = document.getElementById("vcTargetName");
+    const vcStatusDot = document.getElementById("vcStatusDot");
+    const vcStatusText = document.getElementById("vcStatusText");
+    const vcTimer = document.getElementById("vcTimer");
+    const vcMuteBtn = document.getElementById("vcMuteBtn");
+    const vcSpeakerBtn = document.getElementById("vcSpeakerBtn");
+    const vcHangupBtn = document.getElementById("vcHangupBtn");
+    const vcAvatarWrap = document.getElementById("vcAvatarWrap");
+    const vcRemoteAudio = document.getElementById("vcRemoteAudio");
+
+    const rtcConfig = {
+        iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
+    };
+
+    let vcPc = null;
+    let vcStream = null;
+    let activeCallId = null;
+    let activeCallRole = null;
+    let unsubCallDoc = null;
+    let unsubRemoteCandidates = null;
+    let unsubIncomingCalls = null;
+    let vcTimerInterval = null;
+    let vcSeconds = 0;
+    let pendingCandidates = [];
+    const seenIncomingCalls = new Set();
+
+    function buildCallId(pinA, pinB) {
+        return [pinA, pinB].map(p => String(p || "").trim().toUpperCase()).filter(Boolean).sort().join("_");
+    }
+
+    function formatVcTime(sec) {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function startVcTimer() {
+        stopVcTimer();
+        vcSeconds = 0;
+        if (vcTimer) vcTimer.textContent = "00:00";
+        vcTimerInterval = setInterval(() => {
+            vcSeconds += 1;
+            if (vcTimer) vcTimer.textContent = formatVcTime(vcSeconds);
+        }, 1000);
+    }
+
+    function stopVcTimer() {
+        if (vcTimerInterval) {
+            clearInterval(vcTimerInterval);
+            vcTimerInterval = null;
+        }
+    }
+
+    function setVcStatus(text, connected) {
+        if (vcStatusText) vcStatusText.textContent = text;
+        if (vcStatusDot) vcStatusDot.classList.toggle("connected", Boolean(connected));
+        if (vcAvatarWrap) vcAvatarWrap.classList.toggle("speaking", Boolean(connected));
+    }
+
+    async function flushPendingCandidates() {
+        if (!vcPc || !vcPc.remoteDescription || !pendingCandidates.length) return;
+        const list = [...pendingCandidates];
+        pendingCandidates = [];
+        for (const c of list) {
+            try {
+                await vcPc.addIceCandidate(new RTCIceCandidate(c));
+            } catch (e) {}
+        }
+    }
+
+    function setupVcPeer(callId, role) {
+        if (vcPc) {
+            vcPc.close();
+            vcPc = null;
+        }
+        pendingCandidates = [];
+        vcPc = new RTCPeerConnection(rtcConfig);
+
+        if (vcStream) {
+            vcStream.getTracks().forEach(track => vcPc.addTrack(track, vcStream));
+        }
+
+        vcPc.ontrack = (ev) => {
+            if (ev.streams && ev.streams[0] && vcRemoteAudio) {
+                vcRemoteAudio.srcObject = ev.streams[0];
+            }
+        };
+
+        const localCol = collection(db, "voice_calls", callId, role === "caller" ? "callerCandidates" : "calleeCandidates");
+        const remoteCol = collection(db, "voice_calls", callId, role === "caller" ? "calleeCandidates" : "callerCandidates");
+
+        vcPc.onicecandidate = async (ev) => {
+            if (ev.candidate) {
+                await addDoc(localCol, ev.candidate.toJSON());
+            }
+        };
+
+        vcPc.onconnectionstatechange = () => {
+            if (!vcPc) return;
+            if (vcPc.connectionState === "connected") {
+                setVcStatus("Terhubung", true);
+                startVcTimer();
+            } else if (vcPc.connectionState === "failed" || vcPc.connectionState === "disconnected") {
+                cleanupVoiceCall(false);
+            }
+        };
+
+        if (unsubRemoteCandidates) unsubRemoteCandidates();
+        unsubRemoteCandidates = onSnapshot(remoteCol, (snap) => {
+            snap.docChanges().forEach(async (change) => {
+                if (change.type === "added") {
+                    const cand = change.doc.data();
+                    if (vcPc && vcPc.remoteDescription) {
+                        try {
+                            await vcPc.addIceCandidate(new RTCIceCandidate(cand));
+                        } catch (e) {}
+                    } else {
+                        pendingCandidates.push(cand);
                     }
-                    if (!isMe && data.chatType === "private" && data.status === "D") {
-                        updateDoc(doc(db, "chats", docId), { status: "R" });
-                    }
+                }
+            });
+        });
+    }
+
+    async function getMicStream() {
+        return navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+            video: false
+        });
+    }
+
+    async function startVoiceCall() {
+        const receiverPin = currentTargetPin || (activeChatType === "private" ? activeChatId : null);
+        if (!myPin || !receiverPin) {
+            toastError("Voice call tersedia untuk chat kontak personal dengan PIN valid.");
+            return;
+        }
+
+        const callId = buildCallId(myPin, receiverPin);
+        activeCallId = callId;
+        activeCallRole = "caller";
+
+        if (vcTargetName) vcTargetName.textContent = chatTargetName?.innerText || receiverPin;
+        if (vcTargetAvatar) vcTargetAvatar.src = chatTargetAvatar?.src || "fazz.png";
+        if (vcModal) vcModal.classList.remove("hidden");
+        setVcStatus("Memanggil...", false);
+
+        try {
+            vcStream = await getMicStream();
+            setupVcPeer(callId, "caller");
+
+            const offer = await vcPc.createOffer();
+            await vcPc.setLocalDescription(offer);
+
+            await setDoc(doc(db, "voice_calls", callId), {
+                callId,
+                callerPin: myPin,
+                calleePin: receiverPin,
+                callerName: displayName || myPin,
+                callerAvatar: userAvatar || "fazz.png",
+                offer: { type: offer.type, sdp: offer.sdp },
+                answer: null,
+                status: "calling",
+                updatedAt: serverTimestamp()
+            });
+
+            listenActiveCall(callId);
+        } catch (err) {
+            console.error("Error startVoiceCall:", err);
+            toastError("Gagal mengakses mikrofon atau memulai panggilan.");
+            await cleanupVoiceCall(true);
+        }
+    }
+
+    async function acceptVoiceCall(callData) {
+        const callId = callData.callId || buildCallId(callData.callerPin, myPin);
+        activeCallId = callId;
+        activeCallRole = "callee";
+
+        if (vcTargetName) vcTargetName.textContent = callData.callerName || callData.callerPin || "Panggilan Masuk";
+        if (vcTargetAvatar) vcTargetAvatar.src = callData.callerAvatar || "fazz.png";
+        if (vcModal) vcModal.classList.remove("hidden");
+        setVcStatus("Menghubungkan...", false);
+
+        try {
+            vcStream = await getMicStream();
+            setupVcPeer(callId, "callee");
+
+            await vcPc.setRemoteDescription(new RTCSessionDescription(callData.offer));
+            await flushPendingCandidates();
+
+            const answer = await vcPc.createAnswer();
+            await vcPc.setLocalDescription(answer);
+
+            await updateDoc(doc(db, "voice_calls", callId), {
+                answer: { type: answer.type, sdp: answer.sdp },
+                status: "connected",
+                updatedAt: serverTimestamp()
+            });
+
+            setVcStatus("Terhubung", true);
+            startVcTimer();
+            listenActiveCall(callId);
+        } catch (err) {
+            console.error("Error acceptVoiceCall:", err);
+            toastError("Tidak dapat menjawab panggilan.");
+            await cleanupVoiceCall(true);
+        }
+    }
+
+    function listenActiveCall(callId) {
+        if (unsubCallDoc) unsubCallDoc();
+        unsubCallDoc = onSnapshot(doc(db, "voice_calls", callId), async (snap) => {
+            if (!snap.exists()) {
+                cleanupVoiceCall(false);
+                return;
+            }
+            const data = snap.data();
+            if (data.status === "ended") {
+                cleanupVoiceCall(false);
+                return;
+            }
+            if (activeCallRole === "caller" && data.answer && vcPc && !vcPc.currentRemoteDescription) {
+                try {
+                    await vcPc.setRemoteDescription(new RTCSessionDescription(data.answer));
+                    await flushPendingCandidates();
+                    setVcStatus("Terhubung", true);
+                    startVcTimer();
+                } catch (e) {}
+            }
+        });
+    }
+
+    async function cleanupVoiceCall(updateRemote = true) {
+        stopVcTimer();
+        setVcStatus("Panggilan berakhir", false);
+
+        if (unsubCallDoc) { unsubCallDoc(); unsubCallDoc = null; }
+        if (unsubRemoteCandidates) { unsubRemoteCandidates(); unsubRemoteCandidates = null; }
+
+        if (updateRemote && activeCallId) {
+            try {
+                await updateDoc(doc(db, "voice_calls", activeCallId), {
+                    status: "ended",
+                    updatedAt: serverTimestamp()
                 });
-                messagesList.scrollTop = messagesList.scrollHeight;
+            } catch (e) {}
+        }
+
+        if (vcPc) {
+            vcPc.ontrack = null;
+            vcPc.onicecandidate = null;
+            vcPc.onconnectionstatechange = null;
+            vcPc.close();
+            vcPc = null;
+        }
+
+        if (vcStream) {
+            vcStream.getTracks().forEach(t => t.stop());
+            vcStream = null;
+        }
+
+        if (vcRemoteAudio) vcRemoteAudio.srcObject = null;
+        activeCallId = null;
+        activeCallRole = null;
+        pendingCandidates = [];
+        vcModal?.classList.add("hidden");
+    }
+
+    function watchIncomingCalls() {
+        if (!myPin) return;
+        if (unsubIncomingCalls) unsubIncomingCalls();
+
+        unsubIncomingCalls = onSnapshot(collection(db, "voice_calls"), (snap) => {
+            snap.docChanges().forEach(async (change) => {
+                if (change.type !== "added" && change.type !== "modified") return;
+                const data = change.doc.data();
+                const key = `${change.doc.id}_${data?.status || ""}`;
+                if (!data || activeCallId || seenIncomingCalls.has(key)) return;
+
+                if (data.calleePin === myPin && data.status === "calling" && data.offer) {
+                    seenIncomingCalls.add(key);
+                    const res = await Swal.fire({
+                        ...SWAL_THEME,
+                        icon: "info",
+                        title: "Panggilan Suara Masuk",
+                        text: `${data.callerName || data.callerPin} memanggil Anda...`,
+                        showCancelButton: true,
+                        confirmButtonText: "Terima 📞",
+                        cancelButtonText: "Tolak ✕"
+                    });
+
+                    if (res.isConfirmed) {
+                        await acceptVoiceCall({ ...data, callId: change.doc.id });
+                    } else {
+                        try {
+                            await updateDoc(doc(db, "voice_calls", change.doc.id), {
+                                status: "ended",
+                                updatedAt: serverTimestamp()
+                            });
+                        } catch (e) {}
+                    }
+                }
+            });
+        });
+    }
+
+    vcBtn?.addEventListener("click", startVoiceCall);
+    vcHangupBtn?.addEventListener("click", () => cleanupVoiceCall(true));
+
+    vcMuteBtn?.addEventListener("click", () => {
+        if (!vcStream) return;
+        const track = vcStream.getAudioTracks()[0];
+        if (!track) return;
+        track.enabled = !track.enabled;
+        const muted = !track.enabled;
+        vcMuteBtn.classList.toggle("active", muted);
+        vcMuteBtn.textContent = muted ? "🔇" : "🎤";
+    });
+
+    vcSpeakerBtn?.addEventListener("click", () => {
+        if (!vcRemoteAudio) return;
+        vcRemoteAudio.muted = !vcRemoteAudio.muted;
+        vcSpeakerBtn.classList.toggle("active", vcRemoteAudio.muted);
+        vcSpeakerBtn.textContent = vcRemoteAudio.muted ? "🔈" : "🔊";
+    });
+</script>
+
+<!-- ========== PULSEWAVE MUSIC PLAYER SCRIPT ========== -->
+<script>
+    (function initPulseWavePlayer() {
+        const pwTracks = [
+            {
+                title: "Midnight - Starlight",
+                artist: "Synth Collective",
+                duration: "3:18",
+                cover: "fazz_msg.png",
+                src: "audio2026_11_29.mp3",
+                liked: true
+            },
+            {
+                title: "Surah Al-Mulk",
+                artist: "Ust. Yusuf Mansyur",
+                duration: "9:36",
+                cover: "murottal.png",
+                src: "al_mulk.mp3",
+                liked: false
+            }
+        ];
+
+        const audio = document.getElementById("pwAudio");
+        const shell = document.getElementById("pwShell");
+        const coverImg = document.getElementById("pwCoverImg");
+        const trackTitle = document.getElementById("pwTrackTitle");
+        const trackArtist = document.getElementById("pwTrackArtist");
+        const likeBtn = document.getElementById("pwLikeBtn");
+        const playBtn = document.getElementById("pwPlayBtn");
+        const playIcon = document.getElementById("pwPlayIcon");
+        const prevBtn = document.getElementById("pwPrevBtn");
+        const nextBtn = document.getElementById("pwNextBtn");
+        const shuffleBtn = document.getElementById("pwShuffleBtn");
+        const repeatBtn = document.getElementById("pwRepeatBtn");
+        const progressBar = document.getElementById("pwProgressBar");
+        const progressFill = document.getElementById("pwProgressFill");
+        const currentTimeEl = document.getElementById("pwCurrentTime");
+        const totalTimeEl = document.getElementById("pwTotalTime");
+        const volumeSlider = document.getElementById("pwVolumeSlider");
+        const muteBtn = document.getElementById("pwMuteBtn");
+        const playlistPanel = document.getElementById("pwPlaylistPanel");
+        const togglePlaylistBtn = document.getElementById("pwTogglePlaylistBtn");
+        const fileInput = document.getElementById("pwFileInput");
+        const canvas = document.getElementById("pwVisualizer");
+
+        if (!audio || !shell || !canvas) return;
+
+        const ctx = canvas.getContext("2d");
+        let currentIndex = 0;
+        let isPlaying = false;
+        let isShuffle = false;
+        let repeatMode = 0;
+        let isDragging = false;
+        let audioCtx, analyser, source, dataArray;
+
+        function initVisualizer() {
+            if (audioCtx) return;
+            try {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 128;
+                source = audioCtx.createMediaElementSource(audio);
+                source.connect(analyser);
+                analyser.connect(audioCtx.destination);
+                dataArray = new Uint8Array(analyser.frequencyBinCount);
+                drawVisualizer();
+            } catch (err) {}
+        }
+
+        function drawVisualizer() {
+            requestAnimationFrame(drawVisualizer);
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+
+            if (canvas.width !== rect.width * dpr || canvas.height !== rect.height * dpr) {
+                canvas.width = rect.width * dpr;
+                canvas.height = rect.height * dpr;
+            }
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (!analyser || !isPlaying) return;
+
+            analyser.getByteFrequencyData(dataArray);
+            const bars = 32;
+            const step = Math.floor(dataArray.length / bars);
+            const barWidth = (canvas.width / bars) * 0.62;
+            const gap = (canvas.width / bars) * 0.38;
+
+            for (let i = 0; i < bars; i++) {
+                const val = dataArray[i * step] / 255;
+                const barHeight = Math.max(4 * dpr, val * canvas.height * 0.85);
+                const x = i * (barWidth + gap) + gap / 2;
+                const y = canvas.height - barHeight;
+
+                const grad = ctx.createLinearGradient(0, y, 0, canvas.height);
+                grad.addColorStop(0, "#ec4899");
+                grad.addColorStop(1, "#6366f1");
+
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.roundRect(x, y, barWidth, barHeight, 4 * dpr);
+                ctx.fill();
+            }
+        }
+
+        function formatTime(sec) {
+            if (!Number.isFinite(sec) || sec < 0) return "0:00";
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            return `${m}:${s < 10 ? "0" : ""}${s}`;
+        }
+
+        function loadTrack(index, autoplay = false) {
+            currentIndex = (index + pwTracks.length) % pwTracks.length;
+            const track = pwTracks[currentIndex];
+
+            audio.src = track.src;
+            trackTitle.textContent = track.title;
+            trackArtist.textContent = track.artist;
+            coverImg.src = track.cover;
+            totalTimeEl.textContent = track.duration || "0:00";
+            likeBtn.classList.toggle("liked", Boolean(track.liked));
+
+            renderPlaylist();
+            updateMediaSession(track);
+
+            if (autoplay) {
+                playAudio();
+            }
+        }
+
+        async function playAudio() {
+            initVisualizer();
+            if (audioCtx && audioCtx.state === "suspended") {
+                await audioCtx.resume();
+            }
+            try {
+                await audio.play();
+                isPlaying = true;
+                shell.classList.add("playing");
+                playIcon.innerHTML = `<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>`;
+            } catch (e) {
+                console.warn("Playback error:", e);
+            }
+        }
+
+        function pauseAudio() {
+            audio.pause();
+            isPlaying = false;
+            shell.classList.remove("playing");
+            playIcon.innerHTML = `<path d="M8 5v14l11-7z"/>`;
+        }
+
+        function togglePlay() {
+            isPlaying ? pauseAudio() : playAudio();
+        }
+
+        function nextTrack() {
+            if (isShuffle && pwTracks.length > 1) {
+                let next;
+                do {
+                    next = Math.floor(Math.random() * pwTracks.length);
+                } while (next === currentIndex);
+                loadTrack(next, true);
+            } else {
+                loadTrack(currentIndex + 1, true);
+            }
+        }
+
+        function prevTrack() {
+            if (audio.currentTime > 3) {
+                audio.currentTime = 0;
+            } else {
+                loadTrack(currentIndex - 1, true);
+            }
+        }
+
+        function renderPlaylist() {
+            playlistPanel.innerHTML = "";
+            pwTracks.forEach((t, idx) => {
+                const item = document.createElement("div");
+                item.className = `pw-playlist-item ${idx === currentIndex ? "active" : ""}`;
+                item.innerHTML = `
+                    <img class="pw-playlist-thumb" src="${t.cover}" alt="${t.title}" />
+                    <div class="pw-playlist-info">
+                        <div class="pw-playlist-title">${t.title}</div>
+                        <div class="pw-playlist-artist">${t.artist}</div>
+                    </div>
+                    <span class="pw-playlist-duration">${t.duration}</span>
+                `;
+                item.addEventListener("click", () => loadTrack(idx, true));
+                playlistPanel.appendChild(item);
             });
         }
-		
-		let onlineUnsub = null;
-		function watchChatTargetOnline(targetPin) {
-			if (onlineUnsub) onlineUnsub();
-			onlineUnsub = onSnapshot(doc(db, "users", targetPin), (snap) => {
-				if (!snap.exists()) return;
-				const data = snap.data();
-				const isOnline = isUserOnline(data);
-				// Update dot di header chat (kalau ada)
-				const pmText = data.pm || 'Available';
-				chatTargetPm.innerText = isOnline ? `${pmText} • 🟢 Online` : pmText;
-			});
-		}
-		
-    </script>
-	
-    <!-- ========== PULSEWAVE MUSIC PLAYER SCRIPT ========== -->
-    <script>
-        (function initPulseWavePlayer() {
-            const pwTracks = [
-                {
-                    title: "Midnight - Starlight",
-                    artist: "Synth Collective",
-                    duration: "3:18",
-                    cover: "fazz_msg.png",
-                    src: "audio2026_11_29.mp3",
-                    liked: true
-                },
-                {
-                    title: "Surah Al-Mulk",
-                    artist: "Ust. Yusuf Mansyur",
-                    duration: "9:36",
-                    cover: "murottal.png",
-                    src: "al_mulk.mp3",
-                    liked: false
-                }
-            ];
 
-            const audio = document.getElementById("pwAudio");
-            const shell = document.getElementById("pwShell");
-            const coverImg = document.getElementById("pwCoverImg");
-            const trackTitle = document.getElementById("pwTrackTitle");
-            const trackArtist = document.getElementById("pwTrackArtist");
-            const likeBtn = document.getElementById("pwLikeBtn");
-            const playBtn = document.getElementById("pwPlayBtn");
-            const playIcon = document.getElementById("pwPlayIcon");
-            const prevBtn = document.getElementById("pwPrevBtn");
-            const nextBtn = document.getElementById("pwNextBtn");
-            const shuffleBtn = document.getElementById("pwShuffleBtn");
-            const repeatBtn = document.getElementById("pwRepeatBtn");
-            const progressBar = document.getElementById("pwProgressBar");
-            const progressFill = document.getElementById("pwProgressFill");
-            const currentTimeEl = document.getElementById("pwCurrentTime");
-            const totalTimeEl = document.getElementById("pwTotalTime");
-            const volumeSlider = document.getElementById("pwVolumeSlider");
-            const muteBtn = document.getElementById("pwMuteBtn");
-            const playlistPanel = document.getElementById("pwPlaylistPanel");
-            const togglePlaylistBtn = document.getElementById("pwTogglePlaylistBtn");
-            const fileInput = document.getElementById("pwFileInput");
-            const canvas = document.getElementById("pwVisualizer");
-
-            if (!audio || !shell || !canvas) return;
-
-            const ctx = canvas.getContext("2d");
-            let currentIndex = 0;
-            let isPlaying = false;
-            let isShuffle = false;
-            let repeatMode = 0; // 0: off, 1: all, 2: one
-            let isDragging = false;
-            let audioCtx, analyser, source, dataArray;
-
-            function initVisualizer() {
-                if (audioCtx) return;
-                try {
-                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                    analyser = audioCtx.createAnalyser();
-                    analyser.fftSize = 128;
-                    source = audioCtx.createMediaElementSource(audio);
-                    source.connect(analyser);
-                    analyser.connect(audioCtx.destination);
-                    dataArray = new Uint8Array(analyser.frequencyBinCount);
-                    drawVisualizer();
-                } catch (err) {
-                    // Fallback jika CORS atau browser membatasi Web Audio
-                }
+        function updateMediaSession(track) {
+            if ("mediaSession" in navigator) {
+                navigator.mediaSession.metadata = new MediaMetadata({
+                    title: track.title,
+                    artist: track.artist,
+                    artwork: [{ src: track.cover, sizes: "512x512", type: "image/jpeg" }]
+                });
+                navigator.mediaSession.setActionHandler("play", playAudio);
+                navigator.mediaSession.setActionHandler("pause", pauseAudio);
+                navigator.mediaSession.setActionHandler("previoustrack", prevTrack);
+                navigator.mediaSession.setActionHandler("nexttrack", nextTrack);
             }
+        }
 
-            function drawVisualizer() {
-                requestAnimationFrame(drawVisualizer);
-                const dpr = window.devicePixelRatio || 1;
-                const rect = canvas.getBoundingClientRect();
-                if (!rect.width || !rect.height) return;
-
-                if (canvas.width !== rect.width * dpr || canvas.height !== rect.height * dpr) {
-                    canvas.width = rect.width * dpr;
-                    canvas.height = rect.height * dpr;
-                }
-
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                if (!analyser || !isPlaying) return;
-
-                analyser.getByteFrequencyData(dataArray);
-                const bars = 32;
-                const step = Math.floor(dataArray.length / bars);
-                const barWidth = (canvas.width / bars) * 0.62;
-                const gap = (canvas.width / bars) * 0.38;
-
-                for (let i = 0; i < bars; i++) {
-                    const val = dataArray[i * step] / 255;
-                    const barHeight = Math.max(4 * dpr, val * canvas.height * 0.85);
-                    const x = i * (barWidth + gap) + gap / 2;
-                    const y = canvas.height - barHeight;
-
-                    const grad = ctx.createLinearGradient(0, y, 0, canvas.height);
-                    grad.addColorStop(0, "#ec4899");
-                    grad.addColorStop(1, "#6366f1");
-
-                    ctx.fillStyle = grad;
-                    ctx.beginPath();
-                    ctx.roundRect(x, y, barWidth, barHeight, 4 * dpr);
-                    ctx.fill();
-                }
+        function seekFromClientX(clientX) {
+            const rect = progressBar.getBoundingClientRect();
+            const ratio = Math.min(Math.max((clientX - rect.left) / rect.width, 0), 1);
+            progressFill.style.width = `${ratio * 100}%`;
+            if (Number.isFinite(audio.duration)) {
+                audio.currentTime = ratio * audio.duration;
             }
+        }
 
-            function formatTime(sec) {
-                if (!Number.isFinite(sec) || sec < 0) return "0:00";
-                const m = Math.floor(sec / 60);
-                const s = Math.floor(sec % 60);
-                return `${m}:${s < 10 ? "0" : ""}${s}`;
-            }
+        progressBar.addEventListener("pointerdown", (e) => {
+            isDragging = true;
+            progressBar.classList.add("dragging");
+            progressBar.setPointerCapture(e.pointerId);
+            seekFromClientX(e.clientX);
+        });
 
-            function loadTrack(index, autoplay = false) {
-                currentIndex = (index + pwTracks.length) % pwTracks.length;
-                const track = pwTracks[currentIndex];
+        progressBar.addEventListener("pointermove", (e) => {
+            if (!isDragging) return;
+            seekFromClientX(e.clientX);
+        });
 
-                audio.src = track.src;
-                trackTitle.textContent = track.title;
-                trackArtist.textContent = track.artist;
-                coverImg.src = track.cover;
-                totalTimeEl.textContent = track.duration || "0:00";
-                likeBtn.classList.toggle("liked", Boolean(track.liked));
+        progressBar.addEventListener("pointerup", () => {
+            isDragging = false;
+            progressBar.classList.remove("dragging");
+        });
 
+        audio.addEventListener("loadedmetadata", () => {
+            if (Number.isFinite(audio.duration)) {
+                totalTimeEl.textContent = formatTime(audio.duration);
+                pwTracks[currentIndex].duration = formatTime(audio.duration);
                 renderPlaylist();
-                updateMediaSession(track);
-
-                if (autoplay) {
-                    playAudio();
-                }
             }
+        });
 
-            async function playAudio() {
-                initVisualizer();
-                if (audioCtx && audioCtx.state === "suspended") {
-                    await audioCtx.resume();
-                }
-                try {
-                    await audio.play();
-                    isPlaying = true;
-                    shell.classList.add("playing");
-                    playIcon.innerHTML = `<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>`;
-                } catch (e) {
-                    console.warn("Playback error:", e);
-                }
+        audio.addEventListener("timeupdate", () => {
+            if (isDragging || !Number.isFinite(audio.duration)) return;
+            const pct = (audio.currentTime / audio.duration) * 100;
+            progressFill.style.width = `${pct}%`;
+            currentTimeEl.textContent = formatTime(audio.currentTime);
+        });
+
+        audio.addEventListener("ended", () => {
+            if (repeatMode === 2) {
+                audio.currentTime = 0;
+                playAudio();
+            } else if (repeatMode === 1 || currentIndex < pwTracks.length - 1) {
+                nextTrack();
+            } else {
+                pauseAudio();
+                progressFill.style.width = "0%";
+                audio.currentTime = 0;
             }
+        });
 
-            function pauseAudio() {
-                audio.pause();
-                isPlaying = false;
-                shell.classList.remove("playing");
-                playIcon.innerHTML = `<path d="M8 5v14l11-7z"/>`;
-            }
+        playBtn.addEventListener("click", togglePlay);
+        nextBtn.addEventListener("click", nextTrack);
+        prevBtn.addEventListener("click", prevTrack);
 
-            function togglePlay() {
-                isPlaying ? pauseAudio() : playAudio();
-            }
+        shuffleBtn.addEventListener("click", () => {
+            isShuffle = !isShuffle;
+            shuffleBtn.classList.toggle("active", isShuffle);
+        });
 
-            function nextTrack() {
-                if (isShuffle && pwTracks.length > 1) {
-                    let next;
-                    do {
-                        next = Math.floor(Math.random() * pwTracks.length);
-                    } while (next === currentIndex);
-                    loadTrack(next, true);
-                } else {
-                    loadTrack(currentIndex + 1, true);
-                }
-            }
+        repeatBtn.addEventListener("click", () => {
+            repeatMode = (repeatMode + 1) % 3;
+            repeatBtn.classList.toggle("active", repeatMode > 0);
+            repeatBtn.title = repeatMode === 2 ? "Ulangi 1 Lagu" : repeatMode === 1 ? "Ulangi Semua" : "Ulangi Mati";
+        });
 
-            function prevTrack() {
-                if (audio.currentTime > 3) {
-                    audio.currentTime = 0;
-                } else {
-                    loadTrack(currentIndex - 1, true);
-                }
-            }
+        likeBtn.addEventListener("click", () => {
+            pwTracks[currentIndex].liked = !pwTracks[currentIndex].liked;
+            likeBtn.classList.toggle("liked", pwTracks[currentIndex].liked);
+        });
 
-            function renderPlaylist() {
-                playlistPanel.innerHTML = "";
-                pwTracks.forEach((t, idx) => {
-                    const item = document.createElement("div");
-                    item.className = `pw-playlist-item ${idx === currentIndex ? "active" : ""}`;
-                    item.innerHTML = `
-                        <img class="pw-playlist-thumb" src="${t.cover}" alt="${t.title}" />
-                        <div class="pw-playlist-info">
-                            <div class="pw-playlist-title">${t.title}</div>
-                            <div class="pw-playlist-artist">${t.artist}</div>
-                        </div>
-                        <span class="pw-playlist-duration">${t.duration}</span>
-                    `;
-                    item.addEventListener("click", () => loadTrack(idx, true));
-                    playlistPanel.appendChild(item);
+        volumeSlider.addEventListener("input", (e) => {
+            audio.volume = parseFloat(e.target.value);
+            audio.muted = audio.volume === 0;
+        });
+
+        muteBtn.addEventListener("click", () => {
+            audio.muted = !audio.muted;
+            volumeSlider.value = audio.muted ? 0 : audio.volume || 0.8;
+        });
+
+        togglePlaylistBtn.addEventListener("click", () => {
+            playlistPanel.classList.toggle("open");
+            togglePlaylistBtn.classList.toggle("active");
+        });
+
+        fileInput.addEventListener("change", (e) => {
+            const files = Array.from(e.target.files || []);
+            if (!files.length) return;
+
+            files.forEach((file) => {
+                const cleanName = file.name.replace(/\.[^/.]+$/, "");
+                pwTracks.push({
+                    title: cleanName,
+                    artist: "File Lokal",
+                    duration: "--:--",
+                    cover: "fazz_msg.png",
+                    src: URL.createObjectURL(file),
+                    liked: false
                 });
-            }
-
-            function updateMediaSession(track) {
-                if ("mediaSession" in navigator) {
-                    navigator.mediaSession.metadata = new MediaMetadata({
-                        title: track.title,
-                        artist: track.artist,
-                        artwork: [{ src: track.cover, sizes: "512x512", type: "image/jpeg" }]
-                    });
-                    navigator.mediaSession.setActionHandler("play", playAudio);
-                    navigator.mediaSession.setActionHandler("pause", pauseAudio);
-                    navigator.mediaSession.setActionHandler("previoustrack", prevTrack);
-                    navigator.mediaSession.setActionHandler("nexttrack", nextTrack);
-                }
-            }
-
-            function seekFromClientX(clientX) {
-                const rect = progressBar.getBoundingClientRect();
-                const ratio = Math.min(Math.max((clientX - rect.left) / rect.width, 0), 1);
-                progressFill.style.width = `${ratio * 100}%`;
-                if (Number.isFinite(audio.duration)) {
-                    audio.currentTime = ratio * audio.duration;
-                }
-            }
-
-            progressBar.addEventListener("pointerdown", (e) => {
-                isDragging = true;
-                progressBar.classList.add("dragging");
-                progressBar.setPointerCapture(e.pointerId);
-                seekFromClientX(e.clientX);
             });
 
-            progressBar.addEventListener("pointermove", (e) => {
-                if (!isDragging) return;
-                seekFromClientX(e.clientX);
-            });
+            loadTrack(pwTracks.length - files.length, true);
+            playlistPanel.classList.add("open");
+            togglePlaylistBtn.classList.add("active");
+        });
 
-            progressBar.addEventListener("pointerup", () => {
-                isDragging = false;
-                progressBar.classList.remove("dragging");
-            });
-
-            audio.addEventListener("loadedmetadata", () => {
-                if (Number.isFinite(audio.duration)) {
-                    totalTimeEl.textContent = formatTime(audio.duration);
-                    pwTracks[currentIndex].duration = formatTime(audio.duration);
-                    renderPlaylist();
-                }
-            });
-
-            audio.addEventListener("timeupdate", () => {
-                if (isDragging || !Number.isFinite(audio.duration)) return;
-                const pct = (audio.currentTime / audio.duration) * 100;
-                progressFill.style.width = `${pct}%`;
-                currentTimeEl.textContent = formatTime(audio.currentTime);
-            });
-
-            audio.addEventListener("ended", () => {
-                if (repeatMode === 2) {
-                    audio.currentTime = 0;
-                    playAudio();
-                } else if (repeatMode === 1 || currentIndex < pwTracks.length - 1) {
-                    nextTrack();
-                } else {
-                    pauseAudio();
-                    progressFill.style.width = "0%";
-                    audio.currentTime = 0;
-                }
-            });
-
-            playBtn.addEventListener("click", togglePlay);
-            nextBtn.addEventListener("click", nextTrack);
-            prevBtn.addEventListener("click", prevTrack);
-
-            shuffleBtn.addEventListener("click", () => {
-                isShuffle = !isShuffle;
-                shuffleBtn.classList.toggle("active", isShuffle);
-            });
-
-            repeatBtn.addEventListener("click", () => {
-                repeatMode = (repeatMode + 1) % 3;
-                repeatBtn.classList.toggle("active", repeatMode > 0);
-                repeatBtn.title = repeatMode === 2 ? "Ulangi 1 Lagu" : repeatMode === 1 ? "Ulangi Semua" : "Ulangi Mati";
-            });
-
-            likeBtn.addEventListener("click", () => {
-                pwTracks[currentIndex].liked = !pwTracks[currentIndex].liked;
-                likeBtn.classList.toggle("liked", pwTracks[currentIndex].liked);
-            });
-
-            volumeSlider.addEventListener("input", (e) => {
-                audio.volume = parseFloat(e.target.value);
-                audio.muted = audio.volume === 0;
-            });
-
-            muteBtn.addEventListener("click", () => {
-                audio.muted = !audio.muted;
-                volumeSlider.value = audio.muted ? 0 : audio.volume || 0.8;
-            });
-
-            togglePlaylistBtn.addEventListener("click", () => {
-                playlistPanel.classList.toggle("open");
-                togglePlaylistBtn.classList.toggle("active");
-            });
-
-            fileInput.addEventListener("change", (e) => {
-                const files = Array.from(e.target.files || []);
-                if (!files.length) return;
-
-                files.forEach((file) => {
-                    const cleanName = file.name.replace(/\.[^/.]+$/, "");
-                    pwTracks.push({
-                        title: cleanName,
-                        artist: "File Lokal",
-                        duration: "--:--",
-                        cover: "fazz_msg.png",
-                        src: URL.createObjectURL(file),
-                        liked: false
-                    });
-                });
-
-                loadTrack(pwTracks.length - files.length, true);
-                playlistPanel.classList.add("open");
-                togglePlaylistBtn.classList.add("active");
-            });
-
-            audio.volume = parseFloat(volumeSlider.value);
-            loadTrack(0, false);
-        })();
-    </script>
+        audio.volume = parseFloat(volumeSlider.value);
+        loadTrack(0, false);
+    })();
+</script>
 <script>
 // Navigasi tab bawah: Kontak, Grup Saya, dan Music Player.
 (function initHomeTabs() {
