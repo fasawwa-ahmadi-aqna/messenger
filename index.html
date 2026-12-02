@@ -1165,8 +1165,9 @@
     </div>
 
     <!-- Audio Elements -->
-    <audio id="pingAudio" src="https://www.myinstants.com/media/sounds/bbm-ping.mp3" preload="auto"></audio>
-    <audio id="notifAudio" src="https://www.myinstants.com/media/sounds/bbm-ping.mp3" preload="auto"></audio>
+    <audio id="pingAudio" src="relaxed_soar.mp3" preload="auto"></audio>
+    <audio id="notifAudio" src="relaxed_soar.mp3" preload="auto"></audio>
+	<audio id="ringtoneAudio" src="msg_tone.mp3" loop preload="auto"></audio>
 
     <!-- Photo Viewer Overlay -->
     <div id="photoViewer" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-[9999] hidden items-center justify-center p-4 transition-opacity duration-300 opacity-0">
@@ -2855,6 +2856,7 @@
 
                 if (data.calleePin === myPin && data.status === "calling" && data.offer) {
                     seenIncomingCalls.add(key);
+					playRingtone();
                     const res = await Swal.fire({
                         ...SWAL_THEME,
                         icon: "info",
@@ -2864,6 +2866,7 @@
                         confirmButtonText: "Terima 📞",
                         cancelButtonText: "Tolak ✕"
                     });
+					stopRingtone();
 
                     if (res.isConfirmed) {
                         await acceptVoiceCall({ ...data, callId: change.doc.id });
@@ -2906,6 +2909,30 @@
 			await updateDoc(doc(db, "users", myPin), { music: musicText || "" });
 		} catch (e) {}
 	};
+	
+	const ringtoneAudio = document.getElementById("ringtoneAudio");
+	function playRingtone() {
+		if (!ringtoneAudio) return;
+		try {
+			ringtoneAudio.currentTime = 0;
+			ringtoneAudio.play().catch(() => {});
+			if ("vibrate" in navigator) {
+				navigator.vibrate([400, 200, 400, 200, 400]);
+			}
+		} catch (e) {}
+	}
+
+	function stopRingtone() {
+		if (!ringtoneAudio) return;
+		try {
+			ringtoneAudio.pause();
+			ringtoneAudio.currentTime = 0;
+			if ("vibrate" in navigator) {
+				navigator.vibrate(0);
+			}
+		} catch (e) {}
+	}
+
 </script>
 
 <!-- ========== PULSEWAVE MUSIC PLAYER SCRIPT ========== -->
