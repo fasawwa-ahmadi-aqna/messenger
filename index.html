@@ -1087,23 +1087,20 @@
                             <button type="button" class="pw-ctrl-btn" id="pwShuffleBtn" title="Acak (Shuffle)" aria-label="Acak">
                                 <svg viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
                             </button>
-
                             <button type="button" class="pw-ctrl-btn" id="pwPrevBtn" title="Sebelumnya" aria-label="Sebelumnya">
                                 <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
                             </button>
-
                             <button type="button" class="pw-play-btn" id="pwPlayBtn" title="Putar / Jeda" aria-label="Putar atau Jeda">
                                 <svg id="pwPlayIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
                             </button>
-
                             <button type="button" class="pw-ctrl-btn" id="pwNextBtn" title="Berikutnya" aria-label="Berikutnya">
                                 <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
                             </button>
-
                             <button type="button" class="pw-ctrl-btn" id="pwRepeatBtn" title="Ulangi (Repeat)" aria-label="Ulangi">
                                 <svg id="pwRepeatIcon" viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
                             </button>
                         </section>
+						
 
                         <!-- Volume -->
                         <section class="pw-volume-row">
@@ -2900,6 +2897,13 @@
         vcSpeakerBtn.classList.toggle("active", vcRemoteAudio.muted);
         vcSpeakerBtn.textContent = vcRemoteAudio.muted ? "🔈" : "🔊";
     });
+	
+	window.fazzSyncMusicStatus = async function(musicText) {
+		if (!myPin) return;
+		try {
+			await updateDoc(doc(db, "users", myPin), { music: musicText || "" });
+		} catch (e) {}
+	};
 </script>
 
 <!-- ========== PULSEWAVE MUSIC PLAYER SCRIPT ========== -->
@@ -3035,26 +3039,38 @@
         }
 
         async function playAudio() {
-            initVisualizer();
-            if (audioCtx && audioCtx.state === "suspended") {
-                await audioCtx.resume();
-            }
-            try {
-                await audio.play();
-                isPlaying = true;
-                shell.classList.add("playing");
-                playIcon.innerHTML = `<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>`;
-            } catch (e) {
-                console.warn("Playback error:", e);
-            }
-        }
+			initVisualizer();
+			if (audioCtx && audioCtx.state === "suspended") {
+				await audioCtx.resume();
+			}
+			try {
+				await audio.play();
+				isPlaying = true;
+				shell.classList.add("playing");
+				playIcon.innerHTML = `<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>`;
+				
+				const currentTrack = pwTracks[currentIndex];
+				const statusLabel = currentTrack
+					? `${currentTrack.title} - ${currentTrack.artist}`
+					: "";
+				if (typeof window.fazzSyncMusicStatus === "function") {
+					window.fazzSyncMusicStatus(statusLabel);
+				}
+			} catch (e) {
+				console.warn("Playback error:", e);
+			}
+		}
 
-        function pauseAudio() {
-            audio.pause();
-            isPlaying = false;
-            shell.classList.remove("playing");
-            playIcon.innerHTML = `<path d="M8 5v14l11-7z"/>`;
-        }
+		function pauseAudio() {
+			audio.pause();
+			isPlaying = false;
+			shell.classList.remove("playing");
+			playIcon.innerHTML = `<path d="M8 5v14l11-7z"/>`;
+
+			if (typeof window.fazzSyncMusicStatus === "function") {
+				window.fazzSyncMusicStatus("");
+			}
+		}
 
         function togglePlay() {
             isPlaying ? pauseAudio() : playAudio();
@@ -3154,17 +3170,17 @@
         });
 
         audio.addEventListener("ended", () => {
-            if (repeatMode === 2) {
-                audio.currentTime = 0;
-                playAudio();
-            } else if (repeatMode === 1 || currentIndex < pwTracks.length - 1) {
-                nextTrack();
-            } else {
-                pauseAudio();
-                progressFill.style.width = "0%";
-                audio.currentTime = 0;
-            }
-        });
+			if (repeatMode === 2) {
+				audio.currentTime = 0;
+				playAudio();
+			} else if (repeatMode === 1 || currentIndex < pwTracks.length - 1) {
+				nextTrack();
+			} else {
+				pauseAudio();
+				progressFill.style.width = "0%";
+				audio.currentTime = 0;
+			}
+		});
 
         playBtn.addEventListener("click", togglePlay);
         nextBtn.addEventListener("click", nextTrack);
