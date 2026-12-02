@@ -958,7 +958,7 @@
                     <span id="myPinDisplay" 
                           class="font-mono text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2.5 py-1 rounded-lg cursor-pointer hover:bg-emerald-500/20 transition-all" 
                           title="Klik untuk salin PIN">PIN: ...</span>
-                    <button id="logoutBtn" 
+					<button id="logoutBtn" 
 							title="Keluar"
 							aria-label="Keluar"
 							class="bg-red-500/30 hover:bg-rose-500/20 text-yellow-400 border border-rose-500/20 p-1.5 rounded-lg transition-all inline-flex items-center justify-center">
@@ -966,8 +966,7 @@
 							<path d="M12 2v10"/>
 							<path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>
 						</svg>
-					</button>
-                </div>
+					</button>                </div>
             </div>
             
             <!-- Profil Saya -->
@@ -1754,6 +1753,25 @@
         if (!chatView || chatView.classList.contains('hidden')) return false;
         return currentOpenChatKey === chatKey;
     }
+	
+	async function deleteChatMessage(docId) {
+		if (!docId || !myPin) return;
+		const ok = await confirmDialog(
+			'Hapus Pesan?',
+			'Pesan ini akan dihapus dari percakapan.',
+			'Ya, Hapus',
+			'warning'
+		);
+		if (!ok) return;
+
+		try {
+			await deleteDoc(doc(db, "chats", docId));
+			toastSuccess("Pesan berhasil dihapus.");
+		} catch (err) {
+			console.error("Gagal menghapus pesan:", err);
+			toastError("Gagal menghapus pesan: " + err.message);
+		}
+	}
 
     function handleNewMessage(data, docId) {
         const isMe = data.senderPin === myPin;
@@ -2528,7 +2546,18 @@
                     const bgClass = isMe ? 'bg-emerald-600 text-white self-end rounded-2xl rounded-br-none shadow-md shadow-emerald-950/30' : 'bg-slate-800 text-slate-100 self-start rounded-2xl rounded-bl-none border border-slate-700/50 shadow-md shadow-slate-950/30';
                     messageDiv.className = `message ${bgClass} p-3 max-w-[80%] break-words text-xs relative pb-5 my-0.5`;
                     let contentHtml = `<strong class="text-[11px] opacity-80 block mb-1">${data.senderName}</strong>`;
-                    if (data.type === "image") {
+                    if (isMe) {
+						contentHtml += `
+							<button type="button"
+									data-del-msg-id="${docId}"
+									title="Hapus pesan"
+									aria-label="Hapus pesan"
+									class="del-msg-btn absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-black/25 hover:bg-rose-600/80 text-white/80 hover:text-white text-[10px] flex items-center justify-center transition-all">
+								✕
+							</button>
+						`;
+					}
+					if (data.type === "image") {
                         contentHtml += `<img src="${data.imageBase64}" class="chat-image max-w-full rounded-lg my-1 border border-black/10" alt="Gambar">`;
                         if (data.text) contentHtml += `<div class="mt-1">${data.text}</div>`;
                     } else {
@@ -2548,6 +2577,13 @@
                     }
                     contentHtml += `<span class="message-status text-[9px] opacity-70 absolute bottom-1 right-2 font-mono">${statusText}</span>`;
                     messageDiv.innerHTML = contentHtml;
+					const delBtn = messageDiv.querySelector('.del-msg-btn');
+					if (delBtn) {
+						delBtn.addEventListener('click', (e) => {
+							e.stopPropagation();
+							deleteChatMessage(docId);
+						});
+					}
                 }
                 messagesList.appendChild(messageDiv);
                 if (!isMe && data.chatType === "private" && data.status === "S") {
