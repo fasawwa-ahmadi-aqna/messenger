@@ -1,0 +1,3722 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fazz Messenger & VibeSync — Music, Visualizer</title>
+    <link rel="icon" type="image/svg+xml" href="iconfazz.png">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                            900: '#0f172a'
+                        }
+                    },
+                    keyframes: {
+                        'fade-in-up': {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        'shimmer': {
+                            '0%': { backgroundPosition: '-200% 0' },
+                            '100%': { backgroundPosition: '200% 0' },
+                        },
+                        'float-slow': {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-4px)' },
+                        },
+                        'slide-in-right': {
+                            '0%': { opacity: '0', transform: 'translateX(100%)' },
+                            '100%': { opacity: '1', transform: 'translateX(0)' },
+                        },
+                        'slide-out-right': {
+                            '0%': { opacity: '1', transform: 'translateX(0)' },
+                            '100%': { opacity: '0', transform: 'translateX(100%)' },
+                        },
+                        'bounce-badge': {
+                            '0%, 100%': { transform: 'scale(1)' },
+                            '50%': { transform: 'scale(1.25)' },
+                        }
+                    },
+                    animation: {
+                        'fade-in-up': 'fade-in-up 0.6s ease-out',
+                        'shimmer': 'shimmer 3s linear infinite',
+                        'float-slow': 'float-slow 4s ease-in-out infinite',
+                        'slide-in-right': 'slide-in-right 0.35s cubic-bezier(0.34, 1.56, 0.64, 1)',
+                        'slide-out-right': 'slide-out-right 0.3s ease-in forwards',
+                        'bounce-badge': 'bounce-badge 0.4s ease-out',
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        @keyframes shake {0%, 100% { transform: translate(0, 0) rotate(0deg); }20% { transform: translate(-4px, 2px) rotate(-1deg); }40% { transform: translate(4px, -2px) rotate(1deg); }60% { transform: translate(-4px, -2px) rotate(-1deg); }80% { transform: translate(4px, 2px) rotate(1deg); }}
+        .shake { animation: shake 0.4s ease-in-out; }
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .delete-btn { opacity: 0; transition: all 0.2s ease; }
+        .list-item:hover .delete-btn { opacity: 1; }
+
+        /* ========== AYAT CARD STYLES ========== */
+        .ayat-card {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(20, 184, 166, 0.05) 50%, rgba(15, 23, 42, 0.9) 100%);
+            border: 1px solid rgba(34, 197, 94, 0.25);
+            transition: all 0.3s ease;
+        }
+        .ayat-card:hover {
+            border-color: rgba(34, 197, 94, 0.5);
+            box-shadow: 0 8px 25px -5px rgba(34, 197, 94, 0.25);
+        }
+        .ayat-card::before {
+            content: '';
+            position: absolute;
+            top: -50%; right: -20%;
+            width: 150px; height: 150px;
+            background: radial-gradient(circle, rgba(34, 197, 94, 0.15) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        .ayat-card::after {
+            content: '۞';
+            position: absolute;
+            bottom: -10px; left: -8px;
+            font-size: 50px;
+            color: rgba(34, 197, 94, 0.06);
+            pointer-events: none;
+            font-family: serif;
+        }
+        .ayat-arabic {
+            font-family: 'Traditional Arabic', 'Scheherazade', 'Amiri', 'Noto Naskh Arabic', serif;
+            line-height: 1.9;
+            direction: rtl;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+            letter-spacing: 0.5px;
+        }
+        .shimmer-text {
+            background: linear-gradient(90deg, #22c55e 0%, #5eead4 25%, #22c55e 50%, #5eead4 75%, #22c55e 100%);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shimmer 3s linear infinite;
+        }
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        .ayat-decoration {
+            position: absolute;
+            top: 6px; right: 8px;
+            font-size: 18px;
+            opacity: 0.3;
+            animation: float-slow 4s ease-in-out infinite;
+        }
+        @keyframes float-slow {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-3px) rotate(5deg); }
+        }
+
+        /* ========== NOTIFICATION BANNER ========== */
+        .notif-banner {
+            position: fixed;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100% - 32px);
+            max-width: 400px;
+            z-index: 9999;
+            cursor: pointer;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            border: 1px solid rgba(34, 197, 94, 0.4);
+            border-radius: 16px;
+            box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(34, 197, 94, 0.1);
+            backdrop-filter: blur(12px);
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        .notif-banner::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 4px; height: 100%;
+            background: linear-gradient(to bottom, #22c55e, #14b8a6);
+        }
+        .notif-banner:hover {
+            border-color: rgba(34, 197, 94, 0.7);
+            box-shadow: 0 25px 50px -10px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(34, 197, 94, 0.3);
+            transform: translateX(-50%) translateY(-2px);
+        }
+        .notif-banner.slide-in {
+            animation: notifSlideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .notif-banner.slide-out {
+            animation: notifSlideOut 0.35s ease-in forwards;
+        }
+        @keyframes notifSlideIn {
+            0% { opacity: 0; transform: translateX(-50%) translateY(-80px) scale(0.9); }
+            100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+        }
+        @keyframes notifSlideOut {
+            0% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateX(-50%) translateY(-80px) scale(0.9); }
+        }
+        .badge-counter {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            background: linear-gradient(135deg, #ef4444, #f43f5e);
+            color: white;
+            border-radius: 9999px;
+            font-size: 10px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 6px rgba(239, 68, 68, 0.5);
+            border: 2px solid #0f172a;
+            font-family: monospace;
+            animation: bounce-badge 0.4s ease-out;
+        }
+        @keyframes bounce-badge {
+            0% { transform: scale(0); }
+            50% { transform: scale(1.3); }
+            100% { transform: scale(1); }
+        }
+        .badge-counter.hidden { display: none; }
+        .contact-badge {
+            position: absolute;
+            top: 50%;
+            right: 48px;
+            transform: translateY(-50%);
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            background: linear-gradient(135deg, #ef4444, #f43f5e);
+            color: white;
+            border-radius: 9999px;
+            font-size: 10px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 6px rgba(239, 68, 68, 0.5);
+            font-family: monospace;
+            animation: bounce-badge 0.4s ease-out;
+        }
+        .bell-icon {position: relative;cursor: pointer;transition: all 0.2s ease;}
+        .bell-icon:hover { transform: scale(1.1); }
+        .bell-icon.ringing { animation: bellRing 0.8s ease-in-out; }
+        @keyframes bellRing {
+            0%, 100% { transform: rotate(0deg); }
+            10%, 30%, 50%, 70%, 90% { transform: rotate(-12deg); }
+            20%, 40%, 60%, 80% { transform: rotate(12deg); }
+        }
+
+        .swal2-popup.pmd-swal {
+            background: #0f172a !important;
+            border: 1px solid #1e293b !important;
+            border-radius: 1rem !important;
+            color: #e2e8f0 !important;
+            font-family: inherit !important;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7) !important;
+        }
+        .pmd-swal .swal2-title { color: #f1f5f9 !important; font-weight: 800 !important; font-size: 1rem !important; }
+        .pmd-swal .swal2-html-container { color: #94a3b8 !important; font-size: 0.775rem !important; }
+        .pmd-swal .swal2-input, .pmd-swal .swal2-textarea {
+            background: #1e293b !important; border: 1px solid #334155 !important;
+            color: #f1f5f9 !important; border-radius: 0.75rem !important;
+            font-size: 0.775rem !important; box-shadow: none !important;
+            margin: 0.5rem auto !important;
+        }
+        .pmd-swal .swal2-input:focus, .pmd-swal .swal2-textarea:focus {
+            border-color: #22c55e !important;
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2) !important;
+        }
+        .pmd-swal .swal2-input::placeholder { color: #64748b !important; }
+        .pmd-swal .swal2-confirm {
+            background: linear-gradient(to right, #22c55e, #14b8a6) !important;
+            border-radius: 0.75rem !important; font-weight: 700 !important;
+            font-size: 0.75rem !important; padding: 0.65rem 1rem !important;
+            box-shadow: 0 10px 15px -3px rgba(34, 197, 94, 0.3) !important;
+            transition: all 0.2s !important;
+        }
+        .pmd-swal .swal2-confirm:hover { transform: scale(1.02); }
+        .pmd-swal .swal2-cancel {
+            background: #1e293b !important; border: 1px solid #334155 !important;
+            border-radius: 0.75rem !important; font-weight: 700 !important;
+            font-size: 0.75rem !important; padding: 0.65rem 1.5rem !important;
+            color: #cbd5e1 !important;
+        }
+        .pmd-swal .swal2-cancel:hover { background: #334155 !important; }
+        .pmd-swal .swal2-actions { gap: 0.5rem !important; }
+        .pmd-swal .swal2-icon { border-width: 2px !important; }
+        .pmd-swal .swal2-timer-progress-bar { background: #22c55e !important; }
+        .pmd-swal .swal2-validation-message {
+            background: #7f1d1d !important; color: #fecaca !important;
+            border-radius: 0.5rem !important;
+        }
+
+        /* Bottom navigation untuk tampilan mobile */
+        .home-tab-btn { position: relative; min-height: 58px; }
+        .home-tab-btn.active::before {
+            content: ''; position: absolute; top: 0; left: 28%; right: 28%;
+            height: 2px; border-radius: 0 0 999px 999px;
+            background: linear-gradient(90deg, #22c55e, #2dd4bf);
+            box-shadow: 0 0 10px rgba(45, 212, 191, .45);
+        }
+        @media (max-width: 420px) {
+            #appContainer { border-radius: 0; }
+            .home-tab-btn { min-height: 60px; }
+        }
+    </style>
+    <style>
+        @keyframes rainbow-bg-shift {0% {background-position: 0% 50%;}50% {background-position: 100% 50%;}100% {background-position: 0% 50%;}}
+        .rainbow-backdrop {background: linear-gradient(135deg,#ef4444,#f97316,#eab308,#22c55e,#06b6d4,#6366f1,#ec4899,#ef4444);background-size: 350% 350%;animation: rainbow-bg-shift 9s ease infinite;}
+        .rainbow-glass-overlay {background: radial-gradient(circle at top, rgba(7, 5, 20, 0.35), rgba(7, 5, 20, 0.72));backdrop-filter: blur(28px);}
+        .online-dot {display: inline-block;border-radius: 9999px;border: 1.5px solid #0f172a;flex-shrink: 0;transition: background 0.3s;}
+        .online-dot.online {background: #22c55e;box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);animation: onlinePulse 1.8s infinite;}
+        .online-dot.offline {background: #64748b;}
+        @keyframes onlinePulse {0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }70% { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }}
+        .avatar-wrap {position: relative;display: inline-block;flex-shrink: 0;}
+        .avatar-wrap .online-dot {position: absolute;bottom: -1px;right: -1px;}
+        #photoViewer.show { display: flex; opacity: 1; }
+        #photoViewer.show #photoViewerImg { transform: scale(1); }
+    </style>
+
+    <!-- ========== PULSEWAVE MUSIC PLAYER STYLES ========== -->
+    <style>
+        .pw-shell {
+            --pw-card: rgba(20, 26, 41, 0.88);
+            --pw-elevated: rgba(255, 255, 255, 0.06);
+            --pw-hover: rgba(255, 255, 255, 0.11);
+            --pw-text: #f8fafc;
+            --pw-muted: #94a3b8;
+            --pw-accent: #6366f1;
+            --pw-accent-2: #ec4899;
+            --pw-glow: rgba(99, 102, 241, 0.45);
+            --pw-border: rgba(255, 255, 255, 0.09);
+
+            position: relative;
+            background: var(--pw-card);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid var(--pw-border);
+            border-radius: 24px;
+            padding: 18px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .pw-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .pw-brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            color: var(--pw-muted);
+            text-transform: uppercase;
+        }
+
+        .pw-brand-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--pw-accent), var(--pw-accent-2));
+            box-shadow: 0 0 10px var(--pw-glow);
+        }
+
+        .pw-header-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .pw-icon-btn {
+            background: var(--pw-elevated);
+            border: 1px solid var(--pw-border);
+            color: var(--pw-text);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .pw-icon-btn:hover,
+        .pw-icon-btn.active {
+            background: var(--pw-hover);
+            border-color: rgba(99, 102, 241, 0.55);
+            color: #a5b4fc;
+        }
+
+        .pw-icon-btn svg {
+            width: 17px;
+            height: 17px;
+            fill: currentColor;
+        }
+
+        .pw-artwork-stage {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            max-height: 230px;
+            margin: 0 auto;
+            border-radius: 16px;
+            overflow: hidden;
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+        }
+
+        .pw-artwork-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .pw-shell.playing .pw-artwork-img {
+            transform: scale(1.03);
+        }
+
+        #pwVisualizer {
+            position: absolute;
+            inset: auto 0 0 0;
+            width: 100%;
+            height: 60px;
+            pointer-events: none;
+            background: linear-gradient(to top, rgba(9, 12, 20, 0.85), transparent);
+        }
+
+        .pw-track-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .pw-track-text {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .pw-track-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--pw-text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 2px;
+        }
+
+        .pw-track-artist {
+            font-size: 0.84rem;
+            color: var(--pw-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .pw-like-btn {
+            background: transparent;
+            border: none;
+            color: var(--pw-muted);
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            transition: transform 0.18s ease, color 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .pw-like-btn:active {
+            transform: scale(0.86);
+        }
+
+        .pw-like-btn.liked {
+            color: var(--pw-accent-2);
+        }
+
+        .pw-like-btn svg {
+            width: 21px;
+            height: 21px;
+            fill: currentColor;
+        }
+
+        .pw-progress-section {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .pw-progress-bar {
+            position: relative;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.14);
+            border-radius: 999px;
+            cursor: pointer;
+            touch-action: none;
+        }
+
+        .pw-progress-bar:hover {
+            height: 8px;
+        }
+
+        .pw-progress-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, var(--pw-accent), var(--pw-accent-2));
+            position: relative;
+            transition: width 0.08s linear;
+        }
+
+        .pw-progress-fill::after {
+            content: "";
+            position: absolute;
+            right: -6px;
+            top: 50%;
+            transform: translateY(-50%) scale(0.8);
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.7);
+            opacity: 0;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .pw-progress-bar:hover .pw-progress-fill::after,
+        .pw-progress-bar.dragging .pw-progress-fill::after {
+            opacity: 1;
+            transform: translateY(-50%) scale(1);
+        }
+
+        .pw-time-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.74rem;
+            color: var(--pw-muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .pw-controls-main {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .pw-ctrl-btn {
+            background: transparent;
+            border: none;
+            color: var(--pw-muted);
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .pw-ctrl-btn:hover {
+            color: var(--pw-text);
+            background: var(--pw-elevated);
+        }
+
+        .pw-ctrl-btn.active {
+            color: var(--pw-accent);
+            background: rgba(99, 102, 241, 0.16);
+        }
+
+        .pw-ctrl-btn svg {
+            width: 21px;
+            height: 21px;
+            fill: currentColor;
+        }
+
+        .pw-play-btn {
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, var(--pw-accent), var(--pw-accent-2));
+            color: #fff;
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            box-shadow: 0 10px 26px var(--pw-glow);
+            transition: transform 0.18s ease, box-shadow 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .pw-play-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 14px 32px var(--pw-glow);
+        }
+
+        .pw-play-btn:active {
+            transform: scale(0.95);
+        }
+
+        .pw-play-btn svg {
+            width: 24px;
+            height: 24px;
+            fill: currentColor;
+        }
+
+        .pw-volume-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0 2px;
+        }
+
+        .pw-vol-btn {
+            background: transparent;
+            border: none;
+            color: var(--pw-muted);
+            cursor: pointer;
+            display: grid;
+            place-items: center;
+        }
+
+        .pw-vol-btn svg {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+        }
+
+        input[type="range"].pw-volume-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            flex: 1;
+            height: 5px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.15);
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"].pw-volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #fff;
+            cursor: pointer;
+            box-shadow: 0 0 8px rgba(0, 0, 0, 0.4);
+        }
+
+        .pw-playlist-panel {
+            border-top: 1px solid var(--pw-border);
+            padding-top: 12px;
+            display: none;
+            flex-direction: column;
+            gap: 7px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .pw-playlist-panel.open {
+            display: flex;
+        }
+
+        .pw-playlist-panel::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .pw-playlist-panel::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.16);
+            border-radius: 999px;
+        }
+
+        .pw-playlist-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background 0.18s ease;
+        }
+
+        .pw-playlist-item:hover {
+            background: var(--pw-elevated);
+        }
+
+        .pw-playlist-item.active {
+            background: rgba(99, 102, 241, 0.18);
+            border: 1px solid rgba(99, 102, 241, 0.35);
+        }
+
+        .pw-playlist-thumb {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+
+        .pw-playlist-info {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .pw-playlist-title {
+            font-size: 0.86rem;
+            font-weight: 600;
+            color: var(--pw-text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .pw-playlist-artist {
+            font-size: 0.74rem;
+            color: var(--pw-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .pw-playlist-duration {
+            font-size: 0.74rem;
+            color: var(--pw-muted);
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
+<style>
+.vc-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(2, 6, 23, 0.86);
+    backdrop-filter: blur(16px);
+}
+.vc-overlay.hidden {
+    display: none;
+}
+.vc-card {
+    width: 100%;
+    max-width: 320px;
+    border-radius: 24px;
+    padding: 24px 20px;
+    background: linear-gradient(160deg, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.82));
+    border: 1px solid rgba(34, 197, 94, 0.25);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+}
+.vc-top-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #a7f3d0;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.25);
+}
+.vc-live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #fbbf24;
+}
+.vc-live-dot.connected {
+    background: #22c55e;
+    box-shadow: 0 0 10px rgba(34, 197, 94, 0.8);
+}
+.vc-avatar-wrap {
+    position: relative;
+    padding: 4px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #22c55e, #14b8a6);
+    margin-top: 4px;
+}
+.vc-avatar-wrap.speaking {
+    animation: vcPulse 1.3s ease-in-out infinite;
+}
+@keyframes vcPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55); }
+    50% { box-shadow: 0 0 0 14px rgba(34, 197, 94, 0); }
+}
+.vc-avatar {
+    width: 84px;
+    height: 84px;
+    border-radius: 999px;
+    object-fit: cover;
+    background: #1e293b;
+}
+.vc-name {
+    font-size: 16px;
+    font-weight: 800;
+    color: #f8fafc;
+}
+.vc-timer {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px;
+    color: #94a3b8;
+    margin-bottom: 6px;
+}
+.vc-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 4px;
+}
+.vc-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: rgba(30, 41, 59, 0.9);
+    color: #f8fafc;
+    font-size: 18px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+.vc-btn:hover {
+    background: rgba(51, 65, 85, 0.95);
+    transform: translateY(-1px);
+}
+.vc-btn.active {
+    background: rgba(245, 158, 11, 0.2);
+    border-color: rgba(245, 158, 11, 0.55);
+    color: #fcd34d;
+}
+.vc-btn-hangup {
+    width: 54px;
+    height: 54px;
+    background: linear-gradient(135deg, #ef4444, #e11d48);
+    border-color: rgba(254, 205, 211, 0.25);
+    box-shadow: 0 10px 24px rgba(225, 29, 72, 0.45);
+}
+.vc-btn-hangup:hover {
+    background: linear-gradient(135deg, #f87171, #f43f5e);
+}
+</style>	
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex items-center justify-center p-0 sm:p-4 md:p-6 antialiased selection:bg-emerald-500 selection:text-white">
+
+    <!-- ========== NOTIFICATION BANNER CONTAINER ========== -->
+    <div id="notifContainer"></div>
+
+    <!-- App Container -->
+    <div class="w-full sm:max-w-md bg-slate-900 sm:rounded-2xl shadow-2xl shadow-emerald-950/40 border border-slate-800/80 overflow-hidden flex flex-col h-screen sm:h-[90vh] relative transition-all duration-300" id="appContainer">
+        
+        <!-- HALAMAN: REGISTER -->
+        <div id="registerView" class="view relative flex-1 flex flex-col justify-center items-center p-6 bg-[#070514] text-center overflow-y-auto overflow-x-hidden hidden">
+            <div class="pointer-events-none absolute inset-0 overflow-hidden z-0">
+                <div class="rainbow-backdrop absolute -inset-6 opacity-80"></div>
+                <div class="rainbow-glass-overlay absolute inset-0"></div>
+            </div>
+
+            <div class="relative z-10 w-full max-w-xs rounded-3xl bg-white/[0.06] backdrop-blur-2xl border border-white/15 shadow-[0_20px_50px_rgba(7,5,20,0.85),inset_0_1px_0_rgba(255,255,255,0.2)] p-6 flex flex-col items-center">
+                <div class="w-16 h-16 bg-gradient-to-tr from-indigo-500 via-violet-500 to-fuchsia-500 rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-500/35 ring-1 ring-white/25 mb-4 transform hover:rotate-6 hover:scale-105 transition-all duration-300">
+                    <span class="text-3xl drop-shadow">🔑</span>
+                </div>
+                <h2 class="text-2xl font-black tracking-tight bg-gradient-to-r from-white via-indigo-100 to-violet-300 bg-clip-text text-transparent mb-1">
+                    Fazz Messenger
+                </h2>
+                <p class="text-xs text-indigo-200/70 mb-6 max-w-[240px]">
+                    Daftar akun baru untuk mendapatkan PIN
+                </p>
+
+                <form id="registerForm" class="w-full flex flex-col gap-3.5">
+                    <div class="relative">
+                        <input type="text" id="regDisplayName" placeholder="Nama Tampilan (Username)" required autocomplete="off"
+                               class="w-full bg-indigo-950/45 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-indigo-300/40 backdrop-blur-md focus:outline-none focus:border-violet-400/70 focus:bg-indigo-950/65 focus:ring-2 focus:ring-violet-500/25 transition-all">
+                    </div>
+                    <div class="relative">
+                        <input type="text" id="regFullName" placeholder="Nama Lengkap" required autocomplete="off"
+                               class="w-full bg-indigo-950/45 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-indigo-300/40 backdrop-blur-md focus:outline-none focus:border-violet-400/70 focus:bg-indigo-950/65 focus:ring-2 focus:ring-violet-500/25 transition-all">
+                    </div>
+                    <div class="relative">
+                        <input type="email" id="regEmail" placeholder="Alamat Email" required autocomplete="off"
+                               class="w-full bg-indigo-950/45 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-indigo-300/40 backdrop-blur-md focus:outline-none focus:border-violet-400/70 focus:bg-indigo-950/65 focus:ring-2 focus:ring-violet-500/25 transition-all">
+                    </div>
+                    <button type="submit"
+                            class="w-full bg-gradient-to-r from-indigo-500 via-violet-600 to-fuchsia-600 hover:from-indigo-400 hover:via-violet-500 hover:to-fuchsia-500 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-violet-600/35 ring-1 ring-white/20 active:scale-[0.98] transition-all text-sm mt-2 cursor-pointer">
+                        Daftar &amp; Buat Akun
+                    </button>
+                </form>
+
+                <button id="toLoginBtn" class="mt-6 text-xs text-violet-300 hover:text-fuchsia-300 font-medium transition-colors underline decoration-violet-400/40 underline-offset-4 cursor-pointer">
+                    Masuk dengan PIN
+                </button>
+            </div>
+        </div>
+
+        <!-- HALAMAN: LOGIN -->
+        <div id="loginView" class="view relative flex-1 flex flex-col justify-center items-center p-6 bg-[#070514] text-center overflow-y-auto overflow-x-hidden">
+            <div class="pointer-events-none absolute inset-0 overflow-hidden z-0">
+                <div class="rainbow-backdrop absolute -inset-6 opacity-80"></div>
+                <div class="rainbow-glass-overlay absolute inset-0"></div>
+            </div>
+
+            <div class="relative z-10 w-full max-w-xs rounded-3xl bg-white/[0.06] backdrop-blur-2xl border border-white/15 shadow-[0_20px_50px_rgba(7,5,20,0.85),inset_0_1px_0_rgba(255,255,255,0.2)] p-6 flex flex-col items-center">
+                <div class="w-16 h-16 bg-gradient-to-tr from-indigo-950 via-violet-900 to-rose-950 rounded-2xl flex items-center justify-center shadow-lg shadow-violet-500/35 ring-1 ring-white/25 mb-4 transform hover:-rotate-6 hover:scale-105 transition-all duration-300">
+                    <span class="text-3xl drop-shadow">
+                    <img src="fazz_msg.png" class="avatar w-14 h-14 rounded-full object-cover bg-slate-800 ring-2 ring-emerald-800/40 group-hover:ring-emerald-400 transition-all" alt="fasawwa-ahmadi-aqna">
+                    </span>
+                </div>
+                <h2 class="text-2xl font-black tracking-tight bg-gradient-to-r from-white via-indigo-100 to-violet-300 bg-clip-text text-transparent mb-1">
+                    Selamat Datang
+                </h2>
+                <p class="text-xs text-indigo-200/70 mb-6 max-w-[240px]">
+                    Masukkan PIN Messenger Anda...
+                </p>
+
+                <form id="loginForm" class="w-full flex flex-col gap-3.5">
+                    <div class="relative">
+                        <input type="text" id="loginPin" placeholder="Masukkan PIN Anda" required autocomplete="off"
+                               class="w-full bg-indigo-950/45 border border-white/10 rounded-xl px-4 py-3.5 text-center text-lg tracking-widest font-mono text-violet-200 uppercase placeholder-indigo-300/40 backdrop-blur-md focus:outline-none focus:border-violet-400/70 focus:bg-indigo-950/65 focus:ring-2 focus:ring-violet-500/25 transition-all">
+                    </div>
+                    <button type="submit"
+                            class="w-full bg-gradient-to-r from-indigo-500 via-violet-600 to-fuchsia-600 hover:from-indigo-400 hover:via-violet-500 hover:to-fuchsia-500 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-violet-600/35 ring-1 ring-white/20 active:scale-[0.98] transition-all text-sm mt-2 cursor-pointer">
+                        Masuk Sekarang
+                    </button>
+                </form>
+
+                <button id="toRegisterViewBtn" class="mt-6 text-xs text-violet-300 hover:text-fuchsia-300 font-medium transition-colors underline decoration-violet-400/40 underline-offset-4 cursor-pointer">
+                    Belum punya akun? Daftar di sini
+                </button>
+            </div>
+        </div>
+        <style>
+        @keyframes rainbow-move {
+          0% {background-position: 0% 50%;}
+          50% {background-position: 100% 50%;}
+          100% {background-position: 0% 50%;}}
+        .animate-rainbow {background-size: 300% 300%;animation: rainbow-move 4s ease infinite;}
+        </style>
+
+        <!-- HALAMAN 1: HOME -->
+        <div id="homeView" class="view flex-1 flex flex-col overflow-hidden bg-slate-900 hidden">
+            <!-- App Header -->
+            <div class="bg-slate-900/90 backdrop-blur-md px-4 py-3.5 border-b border-slate-800/80 flex justify-between items-center z-10">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl">💬</span>
+                    <span class="font-bold text-base tracking-tight bg-gradient-to-r from-red-500 via-yellow-400 via-green-400 via-blue-500 to-purple-500 bg-clip-text text-transparent animate-rainbow">
+                        Fazz Messenger
+                    </span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <!-- Bell Icon with Badge -->
+                    <div id="bellIcon" class="bell-icon relative" title="Notifikasi">
+                        <span class="text-lg">🔔</span>
+                        <span id="globalBadge" class="badge-counter hidden">0</span>
+                    </div>
+                    <span id="myPinDisplay" 
+                          class="font-mono text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2.5 py-1 rounded-lg cursor-pointer hover:bg-emerald-500/20 transition-all" 
+                          title="Klik untuk salin PIN">PIN: ...</span>
+					<button id="logoutBtn" 
+							title="Keluar"
+							aria-label="Keluar"
+							class="bg-red-500/30 hover:bg-rose-500/20 text-yellow-400 border border-rose-500/20 p-1.5 rounded-lg transition-all inline-flex items-center justify-center">
+						<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4">
+							<path d="M12 2v10"/>
+							<path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>
+						</svg>
+					</button>                </div>
+            </div>
+            
+            <!-- Profil Saya -->
+            <div class="my-profile flex items-center gap-3.5 px-4 py-3 bg-slate-800/40 border-b border-slate-800/60">
+                <div class="avatar-container relative cursor-pointer group" id="changeAvatarBtn" title="Klik untuk ganti Foto Profil">
+                    <img id="myAvatar" class="avatar w-12 h-12 rounded-full object-cover bg-slate-800 ring-2 ring-emerald-500/40 group-hover:ring-emerald-400 transition-all" src="" alt="DP">
+                    <div class="avatar-overlay absolute bottom-0 right-0 bg-slate-900 border border-slate-700 text-white rounded-full w-4 h-4 text-[9px] flex items-center justify-center shadow-md">📷</div>
+                    <input type="file" id="avatarFileInput" accept="image/*" class="hidden">
+                </div>
+                <div class="info flex-1 overflow-hidden">
+                    <div class="name font-bold text-sm text-slate-100 truncate cursor-pointer hover:text-emerald-400 transition-colors flex items-center gap-1.5 group" 
+                         id="myName" 
+                         title="Klik untuk ubah nama">
+                        <span id="myNameText">Memuat...</span>
+                        <span class="text-[11px] opacity-50 group-hover:opacity-100 transition-opacity">✏️</span>
+                    </div>                  
+                    <div class="pm text-xs text-slate-400 truncate hover:text-slate-200 transition-colors cursor-pointer italic" id="editPmBtn" title="Klik untuk ubah PM">Belum ada PM (Klik untuk ubah)</div>
+                </div>
+            </div>
+
+            <!-- ========== KARTU AYAT AL-QURAN RANDOM ========== -->
+            <div class="px-3 pt-3 pb-1">
+                <div id="ayatCard" class="ayat-card rounded-2xl p-4 shadow-lg animate-fade-in-up">
+                    <div id="ayatArabic" class="ayat-arabic text-right text-emerald-200 text-[15px] leading-loose mb-1 relative z-10">
+                        بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+                    </div>
+                    <div id="ayatTranslation" class="text-[11px] text-slate-300 italic leading-relaxed mb-1.5 relative z-10 border-l-2 border-emerald-500/50 pl-2.5">
+                        "Dengan menyebut nama Allah Yang Maha Pengasih, Maha Penyayang."
+                    </div>
+                    <div class="flex items-center justify-between relative z-10">
+                        <span id="ayatSource" class="text-[10px] font-bold text-emerald-400 tracking-wide">
+                            — QS. Al-Fatihah: 1
+                        </span>
+                        <button id="refreshAyatBtn" 
+                                class="bg-emerald-500/10 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 w-6 h-6 rounded-full flex items-center justify-center text-[11px] transition-all active:scale-90 active:rotate-180" 
+                                title="Ganti Ayat">
+                            🔄
+                        </button>
+                        <span class="text-[9px] text-slate-500 font-mono" id="ayatCounter">1/99</span>
+                    </div>
+                    <span class="ayat-decoration">✨</span>
+                </div>
+            </div>
+
+            <!-- Area Konten Tab -->
+            <div class="flex-1 min-h-0 overflow-hidden flex flex-col">
+                <!-- TAB: KONTAK -->
+                <section id="tabContacts" class="home-tab-panel flex-1 min-h-0 overflow-y-auto flex flex-col">
+                    <div class="menu-section px-4 py-2.5 bg-slate-900/90 text-xs font-bold text-slate-400 tracking-wider uppercase flex justify-between items-center border-b border-slate-800/60 sticky top-0 backdrop-blur-sm z-10">
+                        <span>Daftar Kontak Saya</span>
+                        <button id="addContactBtn" class="bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all">+ Invite</button>
+                    </div>
+                    <div id="contactList" class="list-container flex-1 overflow-y-auto divide-y divide-slate-800/40"></div>
+                </section>
+
+                <!-- TAB: GRUP SAYA -->
+                <section id="tabGroups" class="home-tab-panel hidden flex-1 min-h-0 overflow-y-auto">
+                    <div class="menu-section px-4 py-3 bg-slate-900/90 text-xs font-bold text-slate-400 tracking-wider uppercase flex justify-between items-center border-b border-slate-800/60 sticky top-0 backdrop-blur-sm z-10">
+                        <span>Grup Saya</span>
+                        <button id="createGroupBtn" class="bg-teal-600/20 hover:bg-teal-600/30 text-teal-300 border border-teal-500/30 px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-all">+ Buat Grup</button>
+                    </div>
+                    <div id="groupList" class="list-container divide-y divide-slate-800/40"></div>
+                </section>
+				
+                <!-- TAB: CHAT AI -->
+				<section id="chatAI" class="home-tab-panel hidden flex-1 min-h-0 overflow-hidden flex flex-col">
+					<!-- Header konsisten dengan tab lain -->
+					<div class="menu-section px-4 py-3 bg-slate-900/90 text-xs font-bold text-slate-400 tracking-wider uppercase flex justify-between items-center border-b border-slate-800/60 sticky top-0 backdrop-blur-sm z-10">
+						<div class="flex items-center gap-2">
+							<span class="text-base">
+								<img src="fazz_msg.png" alt="Fazz" class="h-9 w-auto object-contain drop-shadow" style="border-radius:30%;">
+							</span>
+							<p class="text-[11px] text-emerald-400 truncate">Fazz AI Assistant</p>
+						</div>
+					</div>
+					<!-- Area pesan (scrollable) -->
+					<div id="chatAiMessages" class="flex-1 min-h-0 overflow-y-auto px-3 py-3 space-y-3 flex flex-col"></div>
+
+					<!-- Input area (fixed bawah, konsisten dengan chatForm) -->
+					<form id="chatAiForm" class="shrink-0 p-2.5 bg-slate-900 border-t border-slate-800 flex gap-2 items-center">
+						<input type="text" id="chatAiInput" placeholder="Tulis pesan ke Fazz..." autocomplete="off"
+							   class="flex-1 min-w-0 bg-slate-800/90 border border-slate-700/60 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-all">
+						<button type="submit" id="chatAiSendBtn"
+								class="shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-md shadow-emerald-950/40 transition-all active:scale-95">
+							Kirim
+						</button>
+					</form>
+				</section>
+
+                <!-- TAB: MUSIC PLAYER (PULSEWAVE LAYOUT) -->
+                <section id="tabMusic" class="home-tab-panel hidden flex-1 min-h-0 overflow-y-auto p-3">
+                    <div class="pw-shell" id="pwShell">
+                        <!-- Top bar -->
+                        <header class="pw-header">
+                            <div class="pw-brand">
+                                <span class="pw-brand-dot"></span>
+                                <span>Fazz Musics Player</span>
+                            </div>
+
+                            <div class="pw-header-actions">
+                                <label class="pw-icon-btn" title="Tambah file audio lokal" aria-label="Tambah file audio lokal">
+                                    <input type="file" id="pwFileInput" accept="audio/*" multiple hidden />
+                                    <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+                                </label>
+
+                                <button type="button" class="pw-icon-btn active" id="pwTogglePlaylistBtn" title="Daftar Putar" aria-label="Daftar Putar">
+                                    <svg viewBox="0 0 24 24"><path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z"/></svg>
+                                </button>
+                            </div>
+                        </header>
+
+                        <!-- Artwork + Audio Visualizer -->
+                        <section class="pw-artwork-stage">
+                            <img
+                                id="pwCoverImg"
+                                class="pw-artwork-img"
+                                src="fazz.png"
+                                alt="Album Cover"
+                            />
+                            <canvas id="pwVisualizer"></canvas>
+                        </section>
+
+                        <!-- Song metadata -->
+                        <section class="pw-track-meta">
+                            <div class="pw-track-text">
+                                <h1 class="pw-track-title" id="pwTrackTitle">Midnight Neon</h1>
+                                <p class="pw-track-artist" id="pwTrackArtist">Synth Collective</p>
+                            </div>
+                            <button type="button" class="pw-like-btn" id="pwLikeBtn" title="Favorit" aria-label="Favorit">
+                                <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                            </button>
+                        </section>
+
+                        <!-- Progress bar -->
+                        <section class="pw-progress-section">
+                            <div class="pw-progress-bar" id="pwProgressBar" role="slider" aria-label="Posisi lagu" tabindex="0">
+                                <div class="pw-progress-fill" id="pwProgressFill"></div>
+                            </div>
+                            <div class="pw-time-row">
+                                <span id="pwCurrentTime">0:00</span>
+                                <span id="pwTotalTime">0:00</span>
+                            </div>
+                        </section>
+
+                        <!-- Playback controls -->
+                        <section class="pw-controls-main">
+                            <button type="button" class="pw-ctrl-btn" id="pwShuffleBtn" title="Acak (Shuffle)" aria-label="Acak">
+                                <svg viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
+                            </button>
+                            <button type="button" class="pw-ctrl-btn" id="pwPrevBtn" title="Sebelumnya" aria-label="Sebelumnya">
+                                <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+                            </button>
+                            <button type="button" class="pw-play-btn" id="pwPlayBtn" title="Putar / Jeda" aria-label="Putar atau Jeda">
+                                <svg id="pwPlayIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                            </button>
+                            <button type="button" class="pw-ctrl-btn" id="pwNextBtn" title="Berikutnya" aria-label="Berikutnya">
+                                <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+                            </button>
+                            <button type="button" class="pw-ctrl-btn" id="pwRepeatBtn" title="Ulangi (Repeat)" aria-label="Ulangi">
+                                <svg id="pwRepeatIcon" viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
+                            </button>
+                        </section>
+						
+
+                        <!-- Volume -->
+                        <section class="pw-volume-row">
+                            <button type="button" class="pw-vol-btn" id="pwMuteBtn" title="Bisukan" aria-label="Bisukan">
+                                <svg id="pwVolIcon" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+                            </button>
+                            <input type="range" class="pw-volume-slider" id="pwVolumeSlider" min="0" max="1" step="0.01" value="0.8" aria-label="Volume" />
+                        </section>
+
+                        <!-- Playlist -->
+                        <section class="pw-playlist-panel open" id="pwPlaylistPanel"></section>
+
+                        <audio id="pwAudio" crossorigin="anonymous" preload="metadata"></audio>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Bottom Navigation -->
+            <nav id="bottomTabNav" class="shrink-0 grid grid-cols-4 border-t border-slate-700/80 bg-slate-950/95 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] z-20">
+				<button type="button" data-home-tab="contacts" class="home-tab-btn active flex flex-col items-center justify-center gap-1 py-2.5 text-emerald-400 transition-all" aria-selected="true">
+					<span class="text-xl">🧑‍🤝‍🧑</span><span class="text-[10px] font-bold tracking-wide">Kontak</span>
+				</button>
+				<button type="button" data-home-tab="groups" class="home-tab-btn flex flex-col items-center justify-center gap-1 py-2.5 text-slate-500 hover:text-slate-200 transition-all" aria-selected="false">
+					<span class="text-xl">🫂</span><span class="text-[10px] font-bold tracking-wide">Grup Saya</span>
+				</button>
+				<button type="button" data-home-tab="chatai" class="home-tab-btn flex flex-col items-center justify-center gap-1 py-2.5 text-slate-500 hover:text-slate-200 transition-all" aria-selected="false">
+					<span class="text-xl">✨</span><span class="text-[10px] font-bold tracking-wide">Chat AI</span>
+				</button>
+				<button type="button" data-home-tab="music" class="home-tab-btn flex flex-col items-center justify-center gap-1 py-2.5 text-slate-500 hover:text-slate-200 transition-all" aria-selected="false">
+					<span class="text-xl">🎵</span><span class="text-[10px] font-bold tracking-wide">Music</span>
+				</button>
+			</nav>
+        </div>
+
+        <!-- HALAMAN 2: CHAT ROOM -->
+        <div id="chatView" class="view flex-1 min-h-0 w-full flex flex-col overflow-hidden bg-slate-950 hidden">
+
+            <div class="chat-header shrink-0 bg-slate-900/90 backdrop-blur-md px-3.5 py-2.5 border-b border-slate-800 flex items-center gap-3 z-10">
+                <button id="backBtn" class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-1.5 rounded-lg text-xs transition-all flex items-center justify-center">❮</button>
+                <img id="chatTargetAvatar" class="avatar w-9 h-9 rounded-full object-cover bg-slate-800 ring-2 ring-slate-700" src="" alt="DP">
+                <div class="chat-header-info flex-1 overflow-hidden">
+                    <div class="name font-bold text-sm text-slate-100 truncate" id="chatTargetName">Target</div>
+                    <div class="pm text-[11px] text-slate-400 truncate" id="chatTargetPm">Status...</div>
+                    <div id="typingIndicator" class="text-[10px] text-emerald-400 font-medium hidden animate-pulse">Sedang mengetik...</div>
+                </div>
+				<button type="button" id="voiceCallBtn" title="Panggilan Suara" aria-label="Panggilan Suara"
+						class="bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 w-8 h-8 rounded-lg text-sm flex items-center justify-center transition-all active:scale-95">
+					📞
+				</button>
+                <button id="inviteMemberBtn" class="hidden bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-md text-xs font-semibold transition-all">+ Invite</button>
+            </div>
+
+            <div id="messagesList" class="chat-messages flex-1 min-h-0 p-4 overflow-y-auto flex flex-col gap-3 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:16px_16px]"></div>
+            
+            <form id="chatForm" class="chat-input shrink-0 p-2.5 bg-slate-900 border-t border-slate-800 flex gap-2 items-center">
+                <label for="imageInput" class="file-label bg-slate-800 hover:bg-slate-700 text-slate-300 p-2.5 rounded-xl cursor-pointer text-sm font-bold transition-all border border-slate-700/60" title="Kirim Gambar">📷</label>
+                <input type="file" id="imageInput" accept="image/*" class="hidden">
+                <input type="text" id="messageInput" placeholder="Tulis pesan..." autocomplete="off"
+                       class="flex-1 min-w-0 bg-slate-800/90 border border-slate-700/60 rounded-xl px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-all">
+                <button type="button" id="pingBtn" class="btn-ping shrink-0 bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 px-3 py-2 rounded-xl font-bold text-xs transition-all active:scale-95">PING</button>
+                <button type="submit" class="shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl font-bold text-xs shadow-md shadow-emerald-950/40 transition-all active:scale-95">Kirim</button>
+            </form>
+        </div>
+
+    </div>
+
+    <!-- Audio Elements -->
+    <audio id="pingAudio" src="relaxed_soar.mp3" preload="auto"></audio>
+    <audio id="notifAudio" src="relaxed_soar.mp3" preload="auto"></audio>
+	<audio id="ringtoneAudio" src="msg_tone.mp3" loop preload="auto"></audio>
+
+    <!-- Photo Viewer Overlay -->
+    <div id="photoViewer" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-[9999] hidden items-center justify-center p-4 transition-opacity duration-300 opacity-0">
+        <button id="closePhotoViewer" class="absolute top-4 right-4 text-white hover:text-rose-500 bg-slate-800/50 p-2 rounded-full w-10 h-10 flex items-center justify-center text-xl transition-all">✕</button>
+        <img id="photoViewerImg" src="" alt="Profile Photo" class="max-w-full max-h-[85vh] rounded-2xl object-contain shadow-2xl scale-95 transition-transform duration-300">
+    </div>
+
+	<!-- Panel Overlay Voice Call -->
+	<div id="voiceCallModal" class="vc-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="vcTargetName">
+		<div class="vc-card">
+			<div class="vc-top-badge">
+				<span class="vc-live-dot" id="vcStatusDot"></span>
+				<span id="vcStatusText">Menghubungkan...</span>
+			</div>
+
+			<div class="vc-avatar-wrap" id="vcAvatarWrap">
+				<img id="vcTargetAvatar" src="" alt="Avatar Panggilan" class="vc-avatar">
+			</div>
+
+			<div class="vc-name" id="vcTargetName">Nama Kontak</div>
+			<div class="vc-timer" id="vcTimer">00:00</div>
+
+			<div class="vc-controls">
+				<button type="button" id="vcMuteBtn" class="vc-btn" title="Bisukan Mikrofon" aria-label="Bisukan Mikrofon">
+					🎤
+				</button>
+				<button type="button" id="vcSpeakerBtn" class="vc-btn" title="Mode Audio" aria-label="Mode Audio">
+					🔊
+				</button>
+				<button type="button" id="vcHangupBtn" class="vc-btn vc-btn-hangup" title="Akhiri Panggilan" aria-label="Akhiri Panggilan">
+					📵
+				</button>
+			</div>
+		</div>
+		<audio id="vcRemoteAudio" autoplay playsinline></audio>
+	</div>
+
+    <!-- App Logic Script -->
+<script type="module">
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import {
+        getFirestore,
+        collection,
+        addDoc,
+        query,
+        orderBy,
+        onSnapshot,
+        serverTimestamp,
+        doc,
+        setDoc,
+        getDoc,
+        updateDoc,
+        deleteDoc,
+        arrayUnion,
+        arrayRemove
+    } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyA_UH7bc9yjNULvG2vnXqdv7i9b8l_vd8E",
+        authDomain: "chat-pmd.firebaseapp.com",
+        projectId: "chat-pmd",
+        storageBucket: "chat-pmd.firebasestorage.app",
+        messagingSenderId: "655673422167",
+        appId: "1:655673422167:web:005ff445d4fb2db1bd0e12"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+
+    // ========== SWEETALERT2 HELPER ==========
+    const SWAL_THEME = {
+        customClass: { popup: 'pmd-swal' },
+        buttonsStyling: false,
+        reverseButtons: true
+    };
+    const Swal = window.Swal;
+
+    const Toast = Swal.mixin({
+        toast: true, position: 'top-end', showConfirmButton: false,
+        timer: 2500, timerProgressBar: true,
+        customClass: { popup: 'pmd-swal' },
+        didOpen: (toast) => {
+            toast.addEventListener('mouseenter', Swal.stopTimer);
+            toast.addEventListener('mouseleave', Swal.resumeTimer);
+        }
+    });
+
+    function toastSuccess(msg) { Toast.fire({ icon: 'success', title: msg }); }
+    function toastError(msg) { Toast.fire({ icon: 'error', title: msg }); }
+    function toastInfo(msg) { Toast.fire({ icon: 'info', title: msg }); }
+
+    async function confirmDialog(title, text, confirmText = 'Ya, Lanjutkan', icon = 'warning') {
+        const result = await Swal.fire({
+            ...SWAL_THEME, title, text, icon,
+            showCancelButton: true,
+            confirmButtonText: confirmText,
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#22c55e',
+        });
+        return result.isConfirmed;
+    }
+
+    async function inputDialog(title, placeholder, value = '') {
+        const result = await Swal.fire({
+            ...SWAL_THEME, title,
+            input: 'text', inputValue: value,
+            inputPlaceholder: placeholder,
+            showCancelButton: true,
+            confirmButtonText: 'Simpan', cancelButtonText: 'Batal',
+            width: '400px',
+            inputAttributes: {
+                style: 'width: 90%; min-width: 350px;'
+            },
+            inputValidator: (val) => {
+                if (!val || !val.trim()) return 'Kolom ini tidak boleh kosong!';
+            }
+        });
+        return result.isConfirmed ? result.value.trim() : null;
+    }
+
+    // ========== AYAT AL-QURAN DATA ==========
+    const AYAT_LIST = [
+        { arabic: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", translation: "Dengan menyebut nama Allah Yang Maha Pengasih, Maha Penyayang.", source: "QS. Al-Fatihah: 1" },
+			{ arabic: "وَمَنْ يَتَّقِ اللَّهَ يَجْعَلْ لَهُ مَخْرَجًا", translation: "Dan barangsiapa bertakwa kepada Allah, niscaya Dia akan membukakan jalan keluar baginya.", source: "QS. At-Talaq: 2" },
+			{ arabic: "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا", translation: "Maka sesungguhnya bersama kesulitan ada kemudahan.", source: "QS. Al-Insyirah: 5" },
+			{ arabic: "إِنَّ مَعَ الْعُسْرِ يُسْرًا", translation: "Sesungguhnya bersama kesulitan ada kemudahan.", source: "QS. Al-Insyirah: 6" },
+			{ arabic: "وَاصْبِرْ فَإِنَّ اللَّهَ لَا يُضِيعُ أَجْرَ الْمُحْسِنِينَ", translation: "Dan bersabarlah, sesungguhnya Allah tidak menyia-nyiakan pahala orang-orang yang berbuat baik.", source: "QS. Hud: 115" },
+			{ arabic: "إِنَّ اللَّهَ مَعَ الصَّابِرِينَ", translation: "Sesungguhnya Allah bersama orang-orang yang sabar.", source: "QS. Al-Baqarah: 153" },
+			{ arabic: "وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰ", translation: "Dan sungguh, kelak Tuhanmu pasti memberikan karunia-Nya kepadamu, sehingga engkau menjadi puas.", source: "QS. Ad-Duha: 5" },
+			{ arabic: "فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ", translation: "Maka ingatlah kepada-Ku, Aku pun akan ingat kepadamu. Bersyukurlah kepada-Ku, dan janganlah kamu mengingkari nikmat-Ku.", source: "QS. Al-Baqarah: 152" },
+			{ arabic: "وَمَنْ تَوَكَّلَ عَلَى اللَّهِ فَهُوَ حَسْبُهُ", translation: "Dan barangsiapa bertawakal kepada Allah, niscaya Allah akan mencukupkan keperluannya.", source: "QS. At-Talaq: 3" },
+			{ arabic: "لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا", translation: "Allah tidak membebani seseorang melainkan sesuai dengan kesanggupannya.", source: "QS. Al-Baqarah: 286" },
+			{ arabic: "إِنَّ الصَّلَاةَ تَنْهَىٰ عَنِ الْفَحْشَاءِ وَالْمُنكَرِ", translation: "Sesungguhnya shalat itu mencegah dari (perbuatan) keji dan mungkar.", source: "QS. Al-Ankabut: 45" },
+			{ arabic: "وَهُوَ مَعَكُمْ أَيْنَ مَا كُنتُمْ", translation: "Dan Dia bersama kamu di mana saja kamu berada.", source: "QS. Al-Hadid: 4" },
+			{ arabic: "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً", translation: "Ya Tuhan kami, berilah kami kebaikan di dunia dan kebaikan di akhirat.", source: "QS. Al-Baqarah: 201" },
+			{ arabic: "وَاعْتَصِمُوا بِحَبْلِ اللَّهِ جَمِيعًا وَلَا تَفَرَّقُوا", translation: "Dan berpegangteguhlah kamu semuanya pada tali (agama) Allah, dan janganlah kamu bercerai-berai.", source: "QS. Ali 'Imran: 103" },
+			{ arabic: "إِنَّ اللَّهَ يُحِبُّ الْمُتَوَكِّلِينَ", translation: "Sesungguhnya Allah menyukai orang-orang yang bertawakal kepada-Nya.", source: "QS. Ali 'Imran: 159" },
+			{ arabic: "وَقُل رَّبِّ زِدْنِي عِلْمًا", translation: "Dan katakanlah, 'Ya Tuhanku, tambahkanlah ilmu kepadaku.'", source: "QS. Ta-Ha: 114" },
+			{ arabic: "رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي", translation: "Ya Tuhanku, lapangkanlah dadaku, dan mudahkanlah untukku urusanku.", source: "QS. Ta-Ha: 25-26" },
+			{ arabic: "وَاللَّهُ خَيْرُ الرَّازِقِينَ", translation: "Dan Allah adalah sebaik-baik pemberi rezeki.", source: "QS. Al-Jumu'ah: 11" },
+			{ arabic: "إِنَّ اللَّهَ لَا يُغَيِّرُ مَا بِقَوْمٍ حَتَّىٰ يُغَيِّرُوا مَا بِأَنفُسِهِمْ", translation: "Sesungguhnya Allah tidak akan mengubah keadaan suatu kaum sebelum mereka mengubah keadaan diri mereka sendiri.", source: "QS. Ar-Ra'd: 11" },
+			{ arabic: "وَلَا تَيْأَسُوا مِن رَّوْحِ اللَّهِ", translation: "Dan janganlah kamu berputus asa dari rahmat Allah.", source: "QS. Yusuf: 87" },
+			{ arabic: "وَعَسَىٰ أَن تَكْرَهُوا شَيْئًا وَهُوَ خَيْرٌ لَّكُمْ", translation: "Dan boleh jadi kamu membenci sesuatu, padahal itu baik bagimu.", source: "QS. Al-Baqarah: 216" },
+			{ arabic: "إِنَّ اللَّهَ غَفُورٌ رَّحِيمٌ", translation: "Sesungguhnya Allah Maha Pengampun lagi Maha Penyayang.", source: "QS. Al-Baqarah: 173" },
+			{ arabic: "وَاللَّهُ يُحِبُّ الصَّابِرِينَ", translation: "Dan Allah mencintai orang-orang yang sabar.", source: "QS. Ali 'Imran: 146" },
+			{ arabic: "وَمَا تَوْفِيقِي إِلَّا بِاللَّهِ ۚ عَلَيْهِ تَوَكَّلْتُ وَإِلَيْهِ أُنِيبُ", translation: "Dan keberhasilanku hanya karena pertolongan Allah. Kepada-Nya aku bertawakal dan kepada-Nya aku kembali.", source: "QS. Hud: 88" },
+			{ arabic: "رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا", translation: "Ya Tuhan kami, janganlah Engkau condongkan hati kami kepada kesesatan setelah Engkau berikan petunjuk kepada kami.", source: "QS. Ali 'Imran: 8" },
+			{ arabic: "وَأَن لَّيْسَ لِلْإِنسَانِ إِلَّا مَا سَعَىٰ", translation: "Dan bahwa manusia hanya memperoleh apa yang telah diusahakannya.", source: "QS. An-Najm: 39" },
+			{ arabic: "فَاسْتَقِمْ كَمَا أُمِرْتَ", translation: "Maka tetaplah engkau di jalan yang lurus sebagaimana diperintahkan kepadamu.", source: "QS. Hud: 112" },
+			{ arabic: "يَا أَيُّهَا الَّذِينَ آمَنُوا اسْتَعِينُوا بِالصَّبْرِ وَالصَّلَاةِ", translation: "Wahai orang-orang yang beriman, mintalah pertolongan dengan sabar dan shalat.", source: "QS. Al-Baqarah: 153" },
+			{ arabic: "اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ", translation: "Allah, tidak ada tuhan selain Dia, Yang Maha Hidup, Yang terus-menerus mengurus (makhluk-Nya).", source: "QS. Al-Baqarah: 255" },
+			{ arabic: "وَمَن يُؤْمِن بِاللَّهِ يَهْدِ قَلْبَهُ", translation: "Dan barangsiapa beriman kepada Allah, niscaya Dia akan memberi petunjuk ke dalam hatinya.", source: "QS. At-Taghabun: 11" },
+			{ arabic: "إِنَّ اللَّهَ مَعَ الَّذِينَ اتَّقَوا وَّالَّذِينَ هُم مُّحْسِنُونَ", translation: "Sesungguhnya Allah bersama orang-orang yang bertakwa dan orang-orang yang berbuat kebaikan.", source: "QS. An-Nahl: 128" },
+			{ arabic: "وَلَا تَهِنُوا وَلَا تَحْزَنُوا وَأَنتُمُ الْأَعْلَوْنَ إِن كُنتُم مُّؤْمِنِينَ", translation: "Dan janganlah kamu merasa lemah dan jangan bersedih, sebab kamu paling tinggi derajatnya jika kamu beriman.", source: "QS. Ali 'Imran: 139" },
+			{ arabic: "وَمَن يَتَّقِ اللَّهَ يَجْعَل لَّهُ مِنْ أَمْرِهِ يُسْرًا", translation: "Dan barangsiapa bertakwa kepada Allah, niscaya Dia menjadikan kemudahan baginya dalam urusannya.", source: "QS. At-Talaq: 4" },
+			{ arabic: "وَمَا خَلَقْتُ الْجِنَّ وَالْإِنسَ إِلَّا لِيَعْبُدُونِ", translation: "Dan Aku tidak menciptakan jin dan manusia melainkan supaya mereka menyembah-Ku.", source: "QS. Az-Zariyat: 56" },
+			{ arabic: "كُلُّ نَفْسٍ ذَائِقَةُ الْمَوْتِ", translation: "Setiap yang bernyawa akan merasakan mati.", source: "QS. Ali 'Imran: 185" },
+			{ arabic: "وَاللَّهُ خَلَقَكُم مِّن تُرَابٍ ثُمَّ مِن نُّطْفَةٍ", translation: "Dan Allah menciptakan kamu dari tanah, kemudian dari air mani.", source: "QS. An-Najm: 32" },
+			{ arabic: "وَهُوَ الَّذِي يَبْدَأُ الْخَلْقَ ثُمَّ يُعِيدُهُ", translation: "Dan Dialah yang memulai penciptaan, kemudian mengulanginya.", source: "QS. Al-Anbiya: 104" },
+			{ arabic: "وَلَقَدْ كَرَّمْنَا بَنِي آدَمَ", translation: "Dan sungguh, Kami telah memuliakan anak cucu Adam.", source: "QS. Al-Isra: 70" },
+			{ arabic: "وَاللَّهُ أَخْرَجَكُم مِّن بُطُونِ أُمَّهَاتِكُمْ لَا تَعْلَمُونَ شَيْئًا", translation: "Dan Allah mengeluarkan kamu dari perut ibumu dalam keadaan tidak mengetahui sesuatu pun.", source: "QS. An-Nahl: 78" },
+			{ arabic: "وَاللَّهُ جَعَلَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا", translation: "Dan Allah menjadikan bagimu pasangan (suami atau istri) dari jenis kamu sendiri.", source: "QS. An-Nahl: 72" },
+			{ arabic: "وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا", translation: "Dan di antara tanda-tanda kekuasaan-Nya, Dia menciptakan untukmu pasangan dari jenismu sendiri, agar kamu merasa tenteram kepadanya.", source: "QS. Ar-Rum: 21" },
+			{ arabic: "وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً", translation: "Dan Dia menjadikan rasa kasih dan sayang di antara kamu.", source: "QS. Ar-Rum: 21" },
+			{ arabic: "وَأَطِيعُوا اللَّهَ وَرَسُولَهُ وَلَا تَنَازَعُوا فَتَفْشَلُوا", translation: "Dan taatlah kamu kepada Allah dan Rasul-Nya, dan janganlah kamu berbantah-bantahan yang menyebabkan kamu menjadi gentar.", source: "QS. Al-Anfal: 46" },
+			{ arabic: "إِنَّمَا الْمُؤْمِنُونَ إِخْوَةٌ", translation: "Sesungguhnya orang-orang mukmin itu bersaudara.", source: "QS. Al-Hujurat: 10" },
+			{ arabic: "وَتَعَاوَنُوا عَلَى الْبِرِّ وَالتَّقْوَىٰ", translation: "Dan tolong-menolonglah kamu dalam (mengerjakan) kebajikan dan takwa.", source: "QS. Al-Ma'idah: 2" },
+			{ arabic: "وَلَا تَعَاوَنُوا عَلَى الْإِثْمِ وَالْعُدْوَانِ", translation: "Dan jangan tolong-menolong dalam berbuat dosa dan permusuhan.", source: "QS. Al-Ma'idah: 2" },
+			{ arabic: "وَاتَّقُوا اللَّهَ ۖ إِنَّ اللَّهَ شَدِيدُ الْعِقَابِ", translation: "Dan bertakwalah kepada Allah. Sesungguhnya Allah sangat berat siksaan-Nya.", source: "QS. Al-Ma'idah: 2" },
+			{ arabic: "وَلَا تَقْتُلُوا أَنفُسَكُمْ ۚ إِنَّ اللَّهَ كَانَ بِكُمْ رَحِيمًا", translation: "Dan janganlah kamu membunuh dirimu. Sungguh, Allah Maha Penyayang kepadamu.", source: "QS. An-Nisa: 29" },
+			{ arabic: "وَمَن يَعْمَلْ سُوءًا أَوْ يَظْلِمْ نَفْسَهُ ثُمَّ يَسْتَغْفِرِ اللَّهَ يَجِدِ اللَّهَ غَفُورًا رَّحِيمًا", translation: "Dan barangsiapa berbuat kejahatan atau menganiaya dirinya, kemudian memohon ampunan kepada Allah, niscaya Dia akan mendapati Allah Maha Pengampun, Maha Penyayang.", source: "QS. An-Nisa: 110" },
+			{ arabic: "إِنَّ اللَّهَ لَا يَظْلِمُ مِثْقَالَ ذَرَّةٍ", translation: "Sesungguhnya Allah tidak menganiaya seseorang walau sebesar biji zarah pun.", source: "QS. An-Nisa: 40" },
+			{ arabic: "وَلَا تَقْرَبُوا الْفَوَاحِشَ مَا ظَهَرَ مِنْهَا وَمَا بَطَنَ", translation: "Dan janganlah kamu mendekati perbuatan keji, baik yang terlihat maupun yang tersembunyi.", source: "QS. Al-An'am: 151" },
+			{ arabic: "وَلَا تَقْتُلُوا أَوْلَادَكُم مِّنْ إِمْلَاقٍ", translation: "Dan janganlah kamu membunuh anak-anakmu karena takut miskin.", source: "QS. Al-An'am: 151" },
+			{ arabic: "وَلَا تَقْرَبُوا مَالَ الْيَتِيمِ إِلَّا بِالَّتِي هِيَ أَحْسَنُ", translation: "Dan janganlah kamu mendekati harta anak yatim, kecuali dengan cara yang lebih baik.", source: "QS. Al-An'am: 152" },
+			{ arabic: "وَأَوْفُوا الْكَيْلَ وَالْمِيزَانَ بِالْقِسْطِ", translation: "Dan sempurnakanlah takaran dan timbangan dengan adil.", source: "QS. Al-An'am: 152" },
+			{ arabic: "وَإِذَا قُلْتُمْ فَاعْدِلُوا وَلَوْ كَانَ ذَا قُرْبَىٰ", translation: "Dan apabila kamu berkata, maka hendaklah kamu berlaku adil, meskipun dia adalah kerabatmu.", source: "QS. Al-An'am: 152" },
+			{ arabic: "وَأَنَّ هَٰذَا صِرَاطِي مُسْتَقِيمًا فَاتَّبِعُوهُ", translation: "Dan sesungguhnya inilah jalan-Ku yang lurus, maka ikutilah dia.", source: "QS. Al-An'am: 153" },
+			{ arabic: "إِنَّ اللَّهَ يَأْمُرُ بِالْعَدْلِ وَالْإِحْسَانِ", translation: "Sesungguhnya Allah menyuruh (kamu) berlaku adil dan berbuat kebajikan.", source: "QS. An-Nahl: 90" },
+			{ arabic: "وَإِيتَاءِ ذِي الْقُرْبَىٰ وَيَنْهَىٰ عَنِ الْفَحْشَاءِ وَالْمُنكَرِ وَالْبَغْيِ", translation: "Dan memberi bantuan kepada kerabat, dan Dia melarang (melakukan) perbuatan keji, kemungkaran, dan permusuhan.", source: "QS. An-Nahl: 90" },
+			{ arabic: "وَأَوْفُوا بِعَهْدِ اللَّهِ إِذَا عَاهَدتُّمْ", translation: "Dan penuhilah janji Allah apabila kamu berjanji.", source: "QS. An-Nahl: 91" },
+			{ arabic: "وَلَا تَتَّبِعُوا خُطُوَاتِ الشَّيْطَانِ ۚ إِنَّهُ لَكُمْ عَدُوٌّ مُّبِينٌ", translation: "Dan janganlah kamu mengikuti langkah-langkah syaitan. Sungguh, dia musuh yang nyata bagimu.", source: "QS. Al-Baqarah: 168" },
+			{ arabic: "إِنَّ الشَّيْطَانَ لَكُمْ عَدُوٌّ فَاتَّخِذُوهُ عَدُوًّا", translation: "Sesungguhnya syaitan itu musuh bagimu, maka perlakukanlah ia sebagai musuh.", source: "QS. Fatir: 6" },
+			{ arabic: "وَلَا تَسْتَوِي الْحَسَنَةُ وَلَا السَّيِّئَةُ ۚ ادْفَعْ بِالَّتِي هِيَ أَحْسَنُ", translation: "Dan tidaklah sama kebaikan dan kejahatan. Tolaklah (kejahatan) dengan cara yang lebih baik.", source: "QS. Fussilat: 34" },
+			{ arabic: "فَإِذَا الَّذِي بَيْنَكَ وَبَيْنَهُ عَدَاوَةٌ كَأَنَّهُ وَلِيٌّ حَمِيمٌ", translation: "Maka tiba-tiba orang yang antaramu dan dia ada permusuhan seolah-olah telah menjadi teman yang sangat setia.", source: "QS. Fussilat: 34" },
+			{ arabic: "وَمَا يُلَقَّاهَا إِلَّا الَّذِينَ صَبَرُوا", translation: "Dan sifat yang terpuji itu tidak diberikan melainkan kepada orang-orang yang sabar.", source: "QS. Fussilat: 35" },
+			{ arabic: "وَإِمَّا يَنزَغَنَّكَ مِنَ الشَّيْطَانِ نَزْغٌ فَاسْتَعِذْ بِاللَّهِ", translation: "Dan jika setan mengganggumu dengan suatu godaan, maka mohonlah perlindungan kepada Allah.", source: "QS. Fussilat: 36" },
+			{ arabic: "إِنَّ اللَّهَ لَا يُحِبُّ مَن كَانَ مُخْتَالًا فَخُورًا", translation: "Sesungguhnya Allah tidak menyukai orang yang sombong dan membanggakan diri.", source: "QS. An-Nisa: 36" },
+			{ arabic: "إِنَّ اللَّهَ لَا يُحِبُّ مَن كَانَ خَوَّانًا أَثِيمًا", translation: "Sesungguhnya Allah tidak menyukai orang yang berkhianat lagi bergelimang dosa.", source: "QS. An-Nisa: 107" },
+			{ arabic: "وَلَا تُجَادِلْ عَنِ الَّذِينَ يَخْتَانُونَ أَنفُسَهُمْ", translation: "Dan janganlah kamu membela orang-orang yang berkhianat kepada diri mereka sendiri.", source: "QS. An-Nisa: 107" },
+			{ arabic: "وَمَن يَعْمَلْ مِنَ الصَّالِحَاتِ مِن ذَكَرٍ أَوْ أُنثَىٰ وَهُوَ مُؤْمِنٌ فَأُولَٰئِكَ يَدْخُلُونَ الْجَنَّةَ", translation: "Dan barangsiapa mengerjakan amal saleh, baik laki-laki maupun perempuan, sedang dia beriman, maka mereka akan masuk surga.", source: "QS. An-Nisa: 124" },
+			{ arabic: "وَمَنْ أَحْسَنُ قَوْلًا مِّمَّن دَعَا إِلَى اللَّهِ وَعَمِلَ صَالِحًا", translation: "Dan siapakah yang lebih baik perkataannya daripada orang yang menyeru kepada Allah dan mengerjakan amal saleh.", source: "QS. Fussilat: 33" },
+			{ arabic: "وَقُل رَّبِّ أَعُوذُ بِكَ مِنْ هَمَزَاتِ الشَّيَاطِينِ", translation: "Dan katakanlah, 'Ya Tuhanku, aku berlindung kepada Engkau dari bisikan-bisikan setan.'", source: "QS. Al-Mu'minun: 97" },
+			{ arabic: "وَأَعُوذُ بِكَ رَبِّ أَن يَحْضُرُونِ", translation: "Dan aku berlindung (pula) kepada Engkau, ya Tuhanku, dari kehadiran mereka (setan) padaku.", source: "QS. Al-Mu'minun: 98" },
+			{ arabic: "حَتَّىٰ إِذَا جَاءَ أَحَدَهُمُ الْمَوْتُ قَالَ رَبِّ ارْجِعُونِ", translation: "Hingga apabila datang kematian kepada seseorang dari mereka, dia berkata, 'Ya Tuhanku, kembalikanlah aku (ke dunia).'", source: "QS. Al-Mu'minun: 99" },
+			{ arabic: "فَإِذَا نُفِخَ فِي الصُّورِ فَلَا أَنسَابَ بَيْنَهُمْ يَوْمَئِذٍ", translation: "Maka apabila sangkakala ditiup, maka tidak ada lagi pertalian nasab di antara mereka pada hari itu.", source: "QS. Al-Mu'minun: 101" },
+			{ arabic: "وَمَنْ خَفَّتْ مَوَازِينُهُ فَأُولَٰئِكَ الَّذِينَ خَسِرُوا أَنفُسَهُمْ", translation: "Dan barangsiapa ringan timbangan (kebaikan)nya, maka mereka itulah orang-orang yang merugikan dirinya sendiri.", source: "QS. Al-Mu'minun: 103" },
+			{ arabic: "إِنَّ اللَّهَ يُدْخِلُ الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ جَنَّاتٍ تَجْرِي مِن تَحْتِهَا الْأَنْهَارُ", translation: "Sesungguhnya Allah memasukkan orang-orang yang beriman dan mengerjakan amal saleh ke dalam surga yang mengalir di bawahnya sungai-sungai.", source: "QS. Al-Hajj: 23" },
+			{ arabic: "وَالَّذِينَ كَفَرُوا يَتَمَتَّعُونَ وَيَأْكُلُونَ كَمَا تَأْكُلُ الْأَنْعَامُ", translation: "Dan orang-orang kafir itu bersenang-senang (di dunia) dan mereka makan seperti makannya binatang.", source: "QS. Muhammad: 12" },
+			{ arabic: "وَاللَّهُ يَهْدِي مَن يَشَاءُ إِلَىٰ صِرَاطٍ مُّسْتَقِيمٍ", translation: "Dan Allah memberi petunjuk kepada siapa yang Dia kehendaki ke jalan yang lurus.", source: "QS. Al-Baqarah: 213" },
+			{ arabic: "وَأَنِيبُوا إِلَىٰ رَبِّكُمْ وَأَسْلِمُوا لَهُ", translation: "Dan kembalilah kamu kepada Tuhanmu, dan berserah dirilah kepada-Nya.", source: "QS. Az-Zumar: 54" },
+			{ arabic: "وَاتَّبِعُوا أَحْسَنَ مَا أُنزِلَ إِلَيْكُم مِّن رَّبِّكُم", translation: "Dan ikutilah sebaik-baik apa yang telah diturunkan kepadamu dari Tuhanmu.", source: "QS. Az-Zumar: 55" },
+			{ arabic: "إِنَّ اللَّهَ يَعْلَمُ مَا يَفْعَلُونَ", translation: "Sesungguhnya Allah mengetahui apa yang mereka perbuat.", source: "QS. Az-Zumar: 70" },
+			{ arabic: "وَاللَّهُ يَقْضِي بِالْحَقِّ", translation: "Dan Allah menetapkan (segala sesuatu) dengan benar.", source: "QS. Ghafir: 20" },
+			{ arabic: "وَالَّذِينَ يَدْعُونَ مِن دُونِهِ لَا يَقْضُونَ بِشَيْءٍ", translation: "Dan mereka yang diseru selain Dia, tidak dapat menetapkan sesuatu pun.", source: "QS. Ghafir: 20" },
+			{ arabic: "إِنَّ اللَّهَ هُوَ السَّمِيعُ الْبَصِيرُ", translation: "Sesungguhnya Allah, Dialah Yang Maha Mendengar, Maha Melihat.", source: "QS. Ghafir: 20" },
+			{ arabic: "وَاللَّهُ يَحْكُمُ لَا مُعَقِّبَ لِحُكْمِهِ", translation: "Dan Allah menetapkan hukum, tidak ada yang dapat menolak ketetapan-Nya.", source: "QS. Ar-Ra'd: 41" },
+			{ arabic: "وَهُوَ سَرِيعُ الْحِسَابِ", translation: "Dan Dia sangat cepat perhitungan-Nya.", source: "QS. Ar-Ra'd: 41" },
+			{ arabic: "وَيَدْعُونَنَا رَغَبًا وَرَهَبًا ۖ وَكَانُوا لَنَا خَاشِعِينَ", translation: "Dan mereka menyeru Kami dengan penuh harap dan cemas, dan mereka adalah orang-orang yang khusyuk kepada Kami.", source: "QS. Al-Anbiya: 90" },
+			{ arabic: "فَاسْتَجَبْنَا لَهُ وَوَهَبْنَا لَهُ يَحْيَىٰ", translation: "Maka Kami memperkenankan (doa)nya, dan Kami anugerahkan kepadanya Yahya.", source: "QS. Al-Anbiya: 90" },
+			{ arabic: "وَكَانَتِ امْرَأَتُهُ قَانِتَةً", translation: "Dan istrinya adalah perempuan yang taat.", source: "QS. Al-Anbiya: 90" },
+			{ arabic: "وَالَّتِي أَحْصَنَتْ فَرْجَهَا فَنَفَخْنَا فِيهَا مِن رُّوحِنَا", translation: "Dan (ingatlah kisah) Maryam yang telah memelihara kehormatannya, lalu Kami tiupkan ke dalam (tubuh)nya ruh dari Kami.", source: "QS. Al-Anbiya: 91" },
+			{ arabic: "إِنَّ هَٰذِهِ أُمَّتُكُمْ أُمَّةً وَاحِدَةً وَأَنَا رَبُّكُمْ فَاعْبُدُونِ", translation: "Sungguh, (agama) kamu ini adalah satu agama. Dan Aku adalah Tuhanmu, maka sembahlah Aku.", source: "QS. Al-Anbiya: 92" },
+			{ arabic: "وَلَقَدْ آتَيْنَا مُوسَىٰ وَهَارُونَ الْفُرْقَانَ", translation: "Dan sungguh, Kami telah memberikan kepada Musa dan Harun Kitab (Taurat) sebagai pembeda (antara yang benar dan yang batil).", source: "QS. Al-Anbiya: 48" },
+			{ arabic: "وَالَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ فِي رَوْضَاتِ الْجَنَّاتِ", translation: "Dan orang-orang yang beriman dan mengerjakan amal saleh, mereka berada di taman-taman surga.", source: "QS. Asy-Syura: 22" },
+			{ arabic: "وَمَا أُوتِيتُم مِّن شَيْءٍ فَمَتَاعُ الْحَيَاةِ الدُّنْيَا", translation: "Dan apa saja yang diberikan kepadamu, maka itu adalah kesenangan hidup di dunia.", source: "QS. Asy-Syura: 36" },
+			{ arabic: "وَمَا عِندَ اللَّهِ خَيْرٌ وَأَبْقَىٰ لِلَّذِينَ آمَنُوا", translation: "Dan apa yang ada di sisi Allah lebih baik dan lebih kekal bagi orang-orang yang beriman.", source: "QS. Asy-Syura: 36" },
+			{ arabic: "وَالَّذِينَ يَجْتَنِبُونَ كَبَائِرَ الْإِثْمِ وَالْفَوَاحِشَ", translation: "Dan orang-orang yang menjauhi dosa-dosa besar dan perbuatan-perbuatan keji.", source: "QS. Asy-Syura: 37" },
+			{ arabic: "وَإِذَا مَا غَضِبُوا هُمْ يَغْفِرُونَ", translation: "Dan apabila mereka marah, mereka memberi ampunan.", source: "QS. Asy-Syura: 37" },
+			{ arabic: "فَأَمَّا مَنْ أُوتِيَ كِتَابَهُ بِيَمِينِهِ فَهُوَ فِي عِيشَةٍ رَّاضِيَةٍ", translation: "Maka adapun orang yang diberikan kitabnya dari sebelah kanannya, maka dia akan berada dalam kehidupan yang menyenangkan.", source: "QS. Al-Haqqah: 19" },
+			{ arabic: "وَأَمَّا مَنْ أُوتِيَ كِتَابَهُ بِشِمَالِهِ فَيَقُولُ يَا لَيْتَنِي لَمْ أُوتَ كِتَابِيَهْ", translation: "Dan adapun orang yang diberikan kitabnya dari sebelah kirinya, maka dia berkata, 'Wahai, alangkah baiknya jika aku tidak diberikan kitabku.'", source: "QS. Al-Haqqah: 25" },
+			{ arabic: "إِنَّا أَنزَلْنَاهُ فِي لَيْلَةِ الْقَدْرِ", translation: "Sesungguhnya Kami telah menurunkannya (Al-Qur'an) pada malam kemuliaan.", source: "QS. Al-Qadr: 1" },
+			{ arabic: "لَيْلَةُ الْقَدْرِ خَيْرٌ مِّنْ أَلْفِ شَهْرٍ", translation: "Malam kemuliaan itu lebih baik daripada seribu bulan.", source: "QS. Al-Qadr: 3" },
+			{ arabic: "تَنَزَّلُ الْمَلَائِكَةُ وَالرُّوحُ فِيهَا بِإِذْنِ رَبِّهِم", translation: "Pada malam itu turun para malaikat dan ruh (Jibril) dengan izin Tuhannya.", source: "QS. Al-Qadr: 4" },
+			{ arabic: "سَلَامٌ هِيَ حَتَّىٰ مَطْلَعِ الْفَجْرِ", translation: "Sejahteralah (malam itu) sampai terbit fajar.", source: "QS. Al-Qadr: 5" },
+			{ arabic: "وَالْعَصْرِ إِنَّ الْإِنسَانَ لَفِي خُسْرٍ", translation: "Demi waktu, sesungguhnya manusia itu benar-benar dalam kerugian.", source: "QS. Al-Asr: 1-2" },
+			{ arabic: "وَيْلٌ لِّكُلِّ هُمَزَةٍ لُّمَزَةٍ", translation: "Celakalah bagi setiap pengumpat dan pencela.", source: "QS. Al-Humazah: 1" },
+			{ arabic: "الَّذِي جَمَعَ مَالًا وَعَدَّدَهُ", translation: "Yang mengumpulkan harta dan menghitung-hitungnya.", source: "QS. Al-Humazah: 2" },
+			{ arabic: "يَحْسَبُ أَنَّ مَالَهُ أَخْلَدَهُ", translation: "Dia (manusia) mengira bahwa hartanya itu dapat mengekalkannya.", source: "QS. Al-Humazah: 3" },
+			{ arabic: "كَلَّا ۖ لَيُنبَذَنَّ فِي الْحُطَمَةِ", translation: "Sekali-kali tidak! Pasti dia akan dilemparkan ke dalam (neraka) Hutamah.", source: "QS. Al-Humazah: 4" },
+			{ arabic: "أَلَمْ تَرَ كَيْفَ فَعَلَ رَبُّكَ بِأَصْحَابِ الْفِيلِ", translation: "Tidakkah engkau (Muhammad) perhatikan bagaimana Tuhanmu telah bertindak terhadap pasukan bergajah?", source: "QS. Al-Fil: 1" },
+			{ arabic: "فَجَعَلَهُمْ كَعَصْفٍ مَّأْكُولٍ", translation: "Sehingga mereka dijadikan-Nya seperti daun-daun yang dimakan (ulat).", source: "QS. Al-Fil: 5" },
+			{ arabic: "لِإِيلَافِ قُرَيْشٍ إِيلَافِهِمْ رِحْلَةَ الشِّتَاءِ وَالصَّيْفِ", translation: "Karena kebiasaan orang-orang Quraisy, (yaitu) kebiasaan mereka bepergian pada musim dingin dan musim panas.", source: "QS. Quraisy: 1-2" },
+			{ arabic: "فَلْيَعْبُدُوا رَبَّ هَٰذَا الْبَيْتِ", translation: "Maka hendaklah mereka menyembah Tuhan (pemilik) rumah ini (Ka'bah).", source: "QS. Quraisy: 3" },
+			{ arabic: "الَّذِي أَطْعَمَهُم مِّن جُوعٍ وَآمَنَهُم مِّنْ خَوْفٍ", translation: "Yang telah memberi makanan kepada mereka untuk menghilangkan lapar dan mengamankan mereka dari rasa ketakutan.", source: "QS. Quraisy: 4" },
+			{ arabic: "أَرَأَيْتَ الَّذِي يُكَذِّبُ بِالدِّينِ", translation: "Tahukah kamu (orang) yang mendustakan agama?", source: "QS. Al-Ma'un: 1" },
+			{ arabic: "فَذَٰلِكَ الَّذِي يَدُعُّ الْيَتِيمَ", translation: "Maka itulah orang yang menghardik anak yatim.", source: "QS. Al-Ma'un: 2" },
+			{ arabic: "وَلَا يَحُضُّ عَلَىٰ طَعَامِ الْمِسْكِينِ", translation: "Dan tidak mendorong memberi makan orang miskin.", source: "QS. Al-Ma'un: 3" },
+			{ arabic: "فَوَيْلٌ لِّلْمُصَلِّينَ الَّذِينَ هُمْ عَن صَلَاتِهِمْ سَاهُونَ", translation: "Maka celakalah orang yang shalat, (yaitu) orang-orang yang lalai terhadap shalatnya.", source: "QS. Al-Ma'un: 4-5" },
+			{ arabic: "الَّذِينَ هُمْ يُرَاءُونَ وَيَمْنَعُونَ الْمَاعُونَ", translation: "Yang berbuat riya (pamer) dan enggan (memberikan) bantuan.", source: "QS. Al-Ma'un: 6-7" },
+			{ arabic: "إِنَّا أَعْطَيْنَاكَ الْكَوْثَرَ", translation: "Sungguh, Kami telah memberimu (Muhammad) nikmat yang banyak.", source: "QS. Al-Kausar: 1" },
+			{ arabic: "فَصَلِّ لِرَبِّكَ وَانْحَرْ", translation: "Maka laksanakanlah shalat karena Tuhanmu, dan berkurbanlah.", source: "QS. Al-Kausar: 2" },
+			{ arabic: "إِنَّ شَانِئَكَ هُوَ الْأَبْتَرُ", translation: "Sungguh, orang-orang yang membencimu dialah yang terputus (dari rahmat Allah).", source: "QS. Al-Kausar: 3" },
+			{ arabic: "قُلْ يَا أَيُّهَا الْكَافِرُونَ", translation: "Katakanlah (Muhammad), 'Wahai orang-orang kafir!'", source: "QS. Al-Kafirun: 1" },
+			{ arabic: "لَكُمْ دِينُكُمْ وَلِيَ دِينِ", translation: "Untukmu agamamu, dan untukku agamaku.", source: "QS. Al-Kafirun: 6" },
+			{ arabic: "إِذَا جَاءَ نَصْرُ اللَّهِ وَالْفَتْحُ", translation: "Apabila telah datang pertolongan Allah dan kemenangan.", source: "QS. An-Nasr: 1" },
+			{ arabic: "وَرَأَيْتَ النَّاسَ يَدْخُلُونَ فِي دِينِ اللَّهِ أَفْوَاجًا", translation: "Dan engkau melihat manusia berbondong-bondong masuk agama Allah.", source: "QS. An-Nasr: 2" },
+			{ arabic: "فَسَبِّحْ بِحَمْدِ رَبِّكَ وَاسْتَغْفِرْهُ ۚ إِنَّهُ كَانَ تَوَّابًا", translation: "Maka bertasbihlah dengan memuji Tuhanmu dan mohonlah ampunan kepada-Nya. Sungguh, Dia Maha Penerima tobat.", source: "QS. An-Nasr: 3" },
+			{ arabic: "قُلْ هُوَ اللَّهُ أَحَدٌ", translation: "Katakanlah (Muhammad), 'Dialah Allah, Yang Maha Esa.'", source: "QS. Al-Ikhlas: 1" },
+			{ arabic: "اللَّهُ الصَّمَدُ", translation: "Allah yang menjadi tumpuan segala sesuatu.", source: "QS. Al-Ikhlas: 2" },
+			{ arabic: "لَمْ يَلِدْ وَلَمْ يُولَدْ", translation: "Dia tidak melahirkan dan tidak dilahirkan.", source: "QS. Al-Ikhlas: 3" },
+			{ arabic: "وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ", translation: "Dan tidak ada sesuatu yang setara dengan Dia.", source: "QS. Al-Ikhlas: 4" },
+			{ arabic: "قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ", translation: "Katakanlah, 'Aku berlindung kepada Tuhan yang menguasai subuh (fajar).'", source: "QS. Al-Falaq: 1" },
+			{ arabic: "مِن شَرِّ مَا خَلَقَ", translation: "Dari kejahatan (makhluk yang) Dia ciptakan.", source: "QS. Al-Falaq: 2" },
+			{ arabic: "وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ", translation: "Dan dari kejahatan malam apabila telah gelap gulita.", source: "QS. Al-Falaq: 3" },
+			{ arabic: "وَمِن شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ", translation: "Dan dari kejahatan (perempuan-perempuan) penyihir yang meniup pada buhul-buhul (talinya).", source: "QS. Al-Falaq: 4" },
+			{ arabic: "وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ", translation: "Dan dari kejahatan orang yang dengki apabila dia dengki.", source: "QS. Al-Falaq: 5" },
+			{ arabic: "قُلْ أَعُوذُ بِرَبِّ النَّاسِ", translation: "Katakanlah, 'Aku berlindung kepada Tuhannya manusia.'", source: "QS. An-Nas: 1" },
+			{ arabic: "مَلِكِ النَّاسِ إِلَٰهِ النَّاسِ", translation: "Raja manusia, sembahan manusia.", source: "QS. An-Nas: 2-3" },
+			{ arabic: "مِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ", translation: "Dari (kejahatan) bisikan setan yang bersembunyi.", source: "QS. An-Nas: 4" },
+			{ arabic: "الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ", translation: "Yang membisikkan (kejahatan) ke dalam dada manusia.", source: "QS. An-Nas: 5" },
+			{ arabic: "مِنَ الْجِنَّةِ وَالنَّاسِ", translation: "Dari (golongan) jin dan manusia.", source: "QS. An-Nas: 6" },
+			{ arabic: "وَاللَّهُ مَعَ الصَّابِرِينَ", translation: "Dan Allah bersama orang-orang yang sabar.", source: "QS. Al-Baqarah: 249" },
+			{ arabic: "وَاصْبِرْ وَمَا صَبْرُكَ إِلَّا بِاللَّهِ", translation: "Dan bersabarlah, dan kesabaranmu itu semata-mata karena pertolongan Allah.", source: "QS. An-Nahl: 127" },
+			{ arabic: "وَلَنَبْلُوَنَّكُم بِشَيْءٍ مِّنَ الْخَوْفِ وَالْجُوعِ", translation: "Dan Kami pasti akan menguji kamu dengan sedikit ketakutan dan kelaparan.", source: "QS. Al-Baqarah: 155" },
+			{ arabic: "وَبَشِّرِ الصَّابِرِينَ", translation: "Dan berikanlah kabar gembira kepada orang-orang yang sabar.", source: "QS. Al-Baqarah: 155" },
+			{ arabic: "الَّذِينَ إِذَا أَصَابَتْهُم مُّصِيبَةٌ قَالُوا إِنَّا لِلَّهِ وَإِنَّا إِلَيْهِ رَاجِعُونَ", translation: "(Yaitu) orang-orang yang apabila ditimpa musibah, mereka berkata, 'Inna lillahi wa inna ilaihi raji'un.'", source: "QS. Al-Baqarah: 156" },
+			{ arabic: "إِنَّمَا يُوَفَّى الصَّابِرُونَ أَجْرَهُم بِغَيْرِ حِسَابٍ", translation: "Sesungguhnya hanya orang-orang yang bersabarlah yang dicukupkan pahala mereka tanpa batas.", source: "QS. Az-Zumar: 10" },
+			{ arabic: "وَجَزَاءُ سَيِّئَةٍ سَيِّئَةٌ مِّثْلُهَا ۖ فَمَنْ عَفَا وَأَصْلَحَ فَأَجْرُهُ عَلَى اللَّهِ", translation: "Dan balasan suatu kejahatan adalah kejahatan yang setimpal, tetapi barangsiapa memaafkan dan berbuat baik, maka pahalanya dari Allah.", source: "QS. Asy-Syura: 40" },
+			{ arabic: "وَإِذْ تَأَذَّنَ رَبُّكُمْ لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ", translation: "Dan (ingatlah) ketika Tuhanmu memaklumkan, 'Sesungguhnya jika kamu bersyukur, niscaya Aku akan menambah (nikmat) kepadamu.'", source: "QS. Ibrahim: 7" },
+			{ arabic: "وَاشْكُرُوا نِعْمَتَ اللَّهِ إِن كُنتُمْ إِيَّاهُ تَعْبُدُونَ", translation: "Dan syukurilah nikmat Allah jika kamu hanya menyembah kepada-Nya.", source: "QS. An-Nahl: 114" },
+			{ arabic: "لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ ۖ وَلَئِن كَفَرْتُمْ إِنَّ عَذَابِي لَشَدِيدٌ", translation: "Jika kamu bersyukur, niscaya Aku akan menambah (nikmat) kepadamu, tetapi jika kamu mengingkari (nikmat-Ku), maka pasti azab-Ku sangat berat.", source: "QS. Ibrahim: 7" },
+			{ arabic: "وَقَلِيلٌ مِّنْ عِبَادِيَ الشَّكُورُ", translation: "Dan sedikit sekali dari hamba-hamba-Ku yang bersyukur.", source: "QS. Saba': 13" },
+			{ arabic: "فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ", translation: "Maka ingatlah kepada-Ku, Aku pun akan ingat kepadamu. Bersyukurlah kepada-Ku, dan janganlah kamu mengingkari nikmat-Ku.", source: "QS. Al-Baqarah: 152" },
+			{ arabic: "وَمَا مِن دَابَّةٍ فِي الْأَرْضِ إِلَّا عَلَى اللَّهِ رِزْقُهَا", translation: "Dan tidak ada satu pun makhluk bergerak (bernyawa) di bumi melainkan semuanya dijamin Allah rezekinya.", source: "QS. Hud: 6" },
+			{ arabic: "وَمَن يَتَّقِ اللَّهَ يَجْعَل لَّهُ مَخْرَجًا وَيَرْزُقْهُ مِنْ حَيْثُ لَا يَحْتَسِبُ", translation: "Dan barangsiapa bertakwa kepada Allah, niscaya Dia akan membukakan jalan keluar baginya, dan Dia memberinya rezeki dari arah yang tidak disangka-sangkanya.", source: "QS. At-Talaq: 2-3" },
+			{ arabic: "إِنَّ اللَّهَ هُوَ الرَّزَّاقُ ذُو الْقُوَّةِ الْمَتِينُ", translation: "Sesungguhnya Allah Dialah Maha Pemberi rezeki yang mempunyai kekuatan lagi sangat kokoh.", source: "QS. Az-Zariyat: 58" },
+			{ arabic: "وَفِي السَّمَاءِ رِزْقُكُمْ وَمَا تُوعَدُونَ", translation: "Dan di langit terdapat (sebab-sebab) rezekimu dan apa yang dijanjikan kepadamu.", source: "QS. Az-Zariyat: 22" },
+			{ arabic: "اللَّهُ يَبْسُطُ الرِّزْقَ لِمَن يَشَاءُ وَيَقْدِرُ", translation: "Allah melapangkan rezeki bagi siapa yang Dia kehendaki dan Dia (pula) yang menyempitkannya.", source: "QS. Ar-Ra'd: 26" },
+			{ arabic: "وَلَا تَقْتُلُوا أَوْلَادَكُم مِّنْ إِمْلَاقٍ ۖ نَّحْنُ نَرْزُقُكُمْ وَإِيَّاهُمْ", translation: "Dan janganlah kamu membunuh anak-anakmu karena takut miskin. Kamilah yang memberi rezeki kepada mereka dan kepadamu.", source: "QS. Al-An'am: 151" },
+			{ arabic: "إِنَّ اللَّهَ يَرْزُقُ مَن يَشَاءُ بِغَيْرِ حِسَابٍ", translation: "Sesungguhnya Allah memberi rezeki kepada siapa yang Dia kehendaki tanpa perhitungan.", source: "QS. Ali 'Imran: 37" },
+			{ arabic: "وَقُل رَّبِّ زِدْنِي عِلْمًا", translation: "Dan katakanlah, 'Ya Tuhanku, tambahkanlah ilmu kepadaku.'", source: "QS. Ta-Ha: 114" },
+			{ arabic: "يَرْفَعِ اللَّهُ الَّذِينَ آمَنُوا مِنكُمْ وَالَّذِينَ أُوتُوا الْعِلْمَ دَرَجَاتٍ", translation: "Allah akan mengangkat (derajat) orang-orang yang beriman di antara kamu dan orang-orang yang berilmu beberapa derajat.", source: "QS. Al-Mujadalah: 11" },
+			{ arabic: "قُلْ هَلْ يَسْتَوِي الَّذِينَ يَعْلَمُونَ وَالَّذِينَ لَا يَعْلَمُونَ", translation: "Katakanlah, 'Apakah sama orang-orang yang mengetahui dengan orang-orang yang tidak mengetahui?'", source: "QS. Az-Zumar: 9" },
+			{ arabic: "إِنَّمَا يَخْشَى اللَّهَ مِنْ عِبَادِهِ الْعُلَمَاءُ", translation: "Sesungguhnya yang takut kepada Allah di antara hamba-hamba-Nya hanyalah ulama.", source: "QS. Fatir: 28" },
+			{ arabic: "وَعَلَّمَكَ مَا لَمْ تَكُن تَعْلَمُ", translation: "Dan Dia mengajarkan kepadamu apa yang belum engkau ketahui.", source: "QS. An-Nisa: 113" },
+			{ arabic: "اقْرَأْ بِاسْمِ رَبِّكَ الَّذِي خَلَقَ", translation: "Bacalah dengan (menyebut) nama Tuhanmu yang menciptakan.", source: "QS. Al-'Alaq: 1" },
+			{ arabic: "عَلَّمَ الْإِنسَانَ مَا لَمْ يَعْلَمْ", translation: "Dia mengajarkan kepada manusia apa yang tidak diketahuinya.", source: "QS. Al-'Alaq: 5" },
+			{ arabic: "وَتُوبُوا إِلَى اللَّهِ جَمِيعًا أَيُّهَ الْمُؤْمِنُونَ لَعَلَّكُمْ تُفْلِحُونَ", translation: "Dan bertaubatlah kamu sekalian kepada Allah, wahai orang-orang yang beriman, agar kamu beruntung.", source: "QS. An-Nur: 31" },
+			{ arabic: "إِنَّ اللَّهَ يُحِبُّ التَّوَّابِينَ وَيُحِبُّ الْمُتَطَهِّرِينَ", translation: "Sesungguhnya Allah menyukai orang-orang yang bertaubat dan menyukai orang-orang yang menyucikan diri.", source: "QS. Al-Baqarah: 222" },
+			{ arabic: "قُلْ يَا عِبَادِيَ الَّذِينَ أَسْرَفُوا عَلَىٰ أَنفُسِهِمْ لَا تَقْنَطُوا مِن رَّحْمَةِ اللَّهِ", translation: "Katakanlah, 'Wahai hamba-hamba-Ku yang melampaui batas terhadap diri mereka sendiri! Janganlah kamu berputus asa dari rahmat Allah.'", source: "QS. Az-Zumar: 53" },
+			{ arabic: "إِنَّ اللَّهَ يَغْفِرُ الذُّنُوبَ جَمِيعًا ۚ إِنَّهُ هُوَ الْغَفُورُ الرَّحِيمُ", translation: "Sesungguhnya Allah mengampuni dosa-dosa semuanya. Sungguh, Dialah Yang Maha Pengampun, Maha Penyayang.", source: "QS. Az-Zumar: 53" },
+			{ arabic: "وَمَن يَعْمَلْ سُوءًا أَوْ يَظْلِمْ نَفْسَهُ ثُمَّ يَسْتَغْفِرِ اللَّهَ يَجِدِ اللَّهَ غَفُورًا رَّحِيمًا", translation: "Dan barangsiapa berbuat kejahatan atau menganiaya dirinya, kemudian memohon ampunan kepada Allah, niscaya Dia akan mendapati Allah Maha Pengampun, Maha Penyayang.", source: "QS. An-Nisa: 110" },
+			{ arabic: "وَهُوَ الَّذِي يَقْبَلُ التَّوْبَةَ عَنْ عِبَادِهِ وَيَعْفُو عَنِ السَّيِّئَاتِ", translation: "Dan Dialah yang menerima taubat dari hamba-hamba-Nya dan memaafkan kesalahan-kesalahan.", source: "QS. Asy-Syura: 25" },
+			{ arabic: "إِنَّ الْحَسَنَاتِ يُذْهِبْنَ السَّيِّئَاتِ", translation: "Sesungguhnya kebaikan-kebaikan itu menghapus kesalahan-kesalahan.", source: "QS. Hud: 114" },
+			{ arabic: "وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ", translation: "Dan barangsiapa bertawakal kepada Allah, niscaya Allah akan mencukupkan (keperluan)nya.", source: "QS. At-Talaq: 3" },
+			{ arabic: "إِنَّ اللَّهَ يُحِبُّ الْمُتَوَكِّلِينَ", translation: "Sesungguhnya Allah menyukai orang-orang yang bertawakal kepada-Nya.", source: "QS. Ali 'Imran: 159" },
+			{ arabic: "وَإِذَا سَأَلَكَ عِبَادِي عَنِّي فَإِنِّي قَرِيبٌ ۖ أُجِيبُ دَعْوَةَ الدَّاعِ إِذَا دَعَانِ", translation: "Dan apabila hamba-hamba-Ku bertanya kepadamu (Muhammad) tentang Aku, maka sesungguhnya Aku dekat. Aku kabulkan permohonan orang yang berdoa apabila dia berdoa kepada-Ku.", source: "QS. Al-Baqarah: 186" },
+			{ arabic: "ادْعُونِي أَسْتَجِبْ لَكُمْ", translation: "Berdoalah kepada-Ku, niscaya akan Aku perkenankan bagimu.", source: "QS. Ghafir: 60" },
+			{ arabic: "وَقَالَ رَبُّكُمُ ادْعُونِي أَسْتَجِبْ لَكُمْ", translation: "Dan Tuhanmu berfirman, 'Berdoalah kepada-Ku, niscaya akan Aku perkenankan bagimu.'", source: "QS. Ghafir: 60" },
+			{ arabic: "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ", translation: "Ya Tuhan kami, berilah kami kebaikan di dunia dan kebaikan di akhirat, dan lindungilah kami dari azab neraka.", source: "QS. Al-Baqarah: 201" },
+			{ arabic: "رَبَّنَا لَا تُؤَاخِذْنَا إِن نَّسِينَا أَوْ أَخْطَأْنَا", translation: "Ya Tuhan kami, janganlah Engkau hukum kami jika kami lupa atau kami melakukan kesalahan.", source: "QS. Al-Baqarah: 286" },
+			{ arabic: "رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَا إِصْرًا كَمَا حَمَلْتَهُ عَلَى الَّذِينَ مِن قَبْلِنَا", translation: "Ya Tuhan kami, janganlah Engkau bebani kami dengan beban yang berat sebagaimana Engkau bebankan kepada orang-orang sebelum kami.", source: "QS. Al-Baqarah: 286" },
+			{ arabic: "وَقَضَىٰ رَبُّكَ أَلَّا تَعْبُدُوا إِلَّا إِيَّاهُ وَبِالْوَالِدَيْنِ إِحْسَانًا", translation: "Dan Tuhanmu telah memerintahkan agar kamu jangan menyembah selain Dia dan hendaklah berbuat baik kepada ibu bapak.", source: "QS. Al-Isra: 23" },
+			{ arabic: "وَقُل رَّبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا", translation: "Dan sayangilah keduanya (orang tua) sebagaimana mereka berdua telah mendidik aku pada waktu kecil.", source: "QS. Al-Isra: 24" },
+			{ arabic: "رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ", translation: "Ya Tuhan kami, anugerahkanlah kepada kami pasangan dan keturunan yang menjadi penyejuk (pandangan) mata kami.", source: "QS. Al-Furqan: 74" },
+			{ arabic: "وَوَصَّيْنَا الْإِنسَانَ بِوَالِدَيْهِ إِحْسَانًا", translation: "Dan Kami perintahkan kepada manusia agar berbuat baik kepada kedua orang tuanya.", source: "QS. Al-Ahqaf: 15" },
+			{ arabic: "رَبِّ اغْفِرْ لِي وَلِوَالِدَيَّ", translation: "Ya Tuhanku, ampunilah aku dan kedua orang tuaku.", source: "QS. Nuh: 28" },
+			{ arabic: "وَلَا تَهِنُوا وَلَا تَحْزَنُوا وَأَنتُمُ الْأَعْلَوْنَ إِن كُنتُم مُّؤْمِنِينَ", translation: "Dan janganlah kamu merasa lemah dan jangan bersedih, sebab kamu paling tinggi derajatnya jika kamu beriman.", source: "QS. Ali 'Imran: 139" },
+			{ arabic: "فَلَا تَهِنُوا وَتَدْعُوا إِلَى السَّلْمِ وَأَنتُمُ الْأَعْلَوْنَ وَاللَّهُ مَعَكُمْ", translation: "Maka janganlah kamu merasa lemah dan jangan (pula) menyeru perdamaian, padahal kamu lebih tinggi (derajatnya), dan Allah bersama kamu.", source: "QS. Muhammad: 35" },
+			{ arabic: "وَأَن لَّيْسَ لِلْإِنسَانِ إِلَّا مَا سَعَىٰ", translation: "Dan bahwa manusia hanya memperoleh apa yang telah diusahakannya.", source: "QS. An-Najm: 39" },
+			{ arabic: "وَأَنَّ سَعْيَهُ سَوْفَ يُرَىٰ", translation: "Dan sesungguhnya usahanya itu kelak akan diperlihatkan (kepadanya).", source: "QS. An-Najm: 40" },
+			{ arabic: "إِنَّ اللَّهَ لَا يُغَيِّرُ مَا بِقَوْمٍ حَتَّىٰ يُغَيِّرُوا مَا بِأَنفُسِهِمْ", translation: "Sesungguhnya Allah tidak akan mengubah keadaan suatu kaum sebelum mereka mengubah keadaan diri mereka sendiri.", source: "QS. Ar-Ra'd: 11" },
+			{ arabic: "وَالَّذِينَ جَاهَدُوا فِينَا لَنَهْدِيَنَّهُمْ سُبُلَنَا", translation: "Dan orang-orang yang berjihad (berjuang) untuk (mencari keridhaan) Kami, benar-benar akan Kami tunjukkan kepada mereka jalan-jalan Kami.", source: "QS. Al-Ankabut: 69" },
+			{ arabic: "إِنَّ اللَّهَ لَا يُضِيعُ أَجْرَ الْمُحْسِنِينَ", translation: "Sesungguhnya Allah tidak menyia-nyiakan pahala orang-orang yang berbuat baik.", source: "QS. At-Taubah: 120" },
+			{ arabic: "وَلَا تَيْأَسُوا مِن رَّوْحِ اللَّهِ ۖ إِنَّهُ لَا يَيْأَسُ مِن رَّوْحِ اللَّهِ إِلَّا الْقَوْمُ الْكَافِرُونَ", translation: "Dan janganlah kamu berputus asa dari rahmat Allah. Sesungguhnya tidak ada yang berputus asa dari rahmat Allah melainkan orang-orang yang kufur.", source: "QS. Yusuf: 87" },
+			{ arabic: "إِنَّ مَعَ الْعُسْرِ يُسْرًا", translation: "Sesungguhnya bersama kesulitan ada kemudahan.", source: "QS. Al-Insyirah: 6" },
+			{ arabic: "وَعَسَىٰ أَن تَكْرَهُوا شَيْئًا وَهُوَ خَيْرٌ لَّكُمْ", translation: "Dan boleh jadi kamu membenci sesuatu, padahal itu baik bagimu.", source: "QS. Al-Baqarah: 216" },
+			{ arabic: "وَعَسَىٰ أَن تُحِبُّوا شَيْئًا وَهُوَ شَرٌّ لَّكُمْ", translation: "Dan boleh jadi kamu menyukai sesuatu, padahal itu buruk bagimu.", source: "QS. Al-Baqarah: 216" },
+			{ arabic: "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ", translation: "Ingatlah, hanya dengan mengingat Allah hati menjadi tenteram.", source: "QS. Ar-Ra'd: 28" },
+			{ arabic: "الَّذِينَ آمَنُوا وَتَطْمَئِنُّ قُلُوبُهُم بِذِكْرِ اللَّهِ", translation: "(Yaitu) orang-orang yang beriman dan hati mereka menjadi tenteram dengan mengingat Allah.", source: "QS. Ar-Ra'd: 28" },
+			{ arabic: "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا", translation: "Maka sesungguhnya bersama kesulitan ada kemudahan.", source: "QS. Al-Insyirah: 5" },
+			{ arabic: "أَلَمْ نَشْرَحْ لَكَ صَدْرَكَ", translation: "Bukankah Kami telah melapangkan dadamu (Muhammad)?", source: "QS. Al-Insyirah: 1" },
+			{ arabic: "فَإِذَا فَرَغْتَ فَانصَبْ", translation: "Maka apabila engkau telah selesai (dari suatu urusan), tetaplah bekerja keras (untuk urusan yang lain).", source: "QS. Al-Insyirah: 7" },
+			{ arabic: "وَإِلَىٰ رَبِّكَ فَارْغَب", translation: "Dan hanya kepada Tuhanmulah engkau berharap.", source: "QS. Al-Insyirah: 8" },
+			{ arabic: "وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ ۚ إِنَّ اللَّهَ بَالِغُ أَمْرِهِ", translation: "Dan barangsiapa bertawakal kepada Allah, niscaya Allah akan mencukupkan (keperluan)nya. Sesungguhnya Allah melaksanakan urusan-Nya.", source: "QS. At-Talaq: 3" },
+			{ arabic: "مَّثَلُ الَّذِينَ يُنفِقُونَ أَمْوَالَهُمْ فِي سَبِيلِ اللَّهِ كَمَثَلِ حَبَّةٍ أَنبَتَتْ سَبْعَ سَنَابِلَ", translation: "Perumpamaan orang-orang yang menginfakkan hartanya di jalan Allah seperti sebutir biji yang menumbuhkan tujuh tangkai.", source: "QS. Al-Baqarah: 261" },
+			{ arabic: "وَمَا تُنفِقُوا مِنْ خَيْرٍ فَلِأَنفُسِكُمْ", translation: "Dan apa pun harta yang kamu infakkan, maka (kebaikannya) untuk dirimu sendiri.", source: "QS. Al-Baqarah: 272" },
+			{ arabic: "لَن تَنَالُوا الْبِرَّ حَتَّىٰ تُنفِقُوا مِمَّا تُحِبُّونَ", translation: "Kamu tidak akan memperoleh kebajikan (yang sempurna) sebelum kamu menginfakkan sebagian harta yang kamu cintai.", source: "QS. Ali 'Imran: 92" },
+			{ arabic: "إِن تُبْدُوا الصَّدَقَاتِ فَنِعِمَّا هِيَ ۖ وَإِن تُخْفُوهَا وَتُؤْتُوهَا الْفُقَرَاءَ فَهُوَ خَيْرٌ لَّكُمْ", translation: "Jika kamu menampakkan sedekah-sedekahmu, maka itu baik. Dan jika kamu menyembunyikannya dan memberikannya kepada orang-orang fakir, maka itu lebih baik bagimu.", source: "QS. Al-Baqarah: 271" },
+			{ arabic: "مَن ذَا الَّذِي يُقْرِضُ اللَّهَ قَرْضًا حَسَنًا فَيُضَاعِفَهُ لَهُ أَضْعَافًا كَثِيرَةً", translation: "Barangsiapa meminjami Allah dengan pinjaman yang baik, maka Allah akan melipatgandakan balasan untuknya dengan berlipat ganda.", source: "QS. Al-Baqarah: 245" },
+			{ arabic: "وَأَنفِقُوا مِن مَّا رَزَقْنَاكُم مِّن قَبْلِ أَن يَأْتِيَ أَحَدَكُمُ الْمَوْتُ", translation: "Dan infakkanlah sebagian dari apa yang telah Kami berikan kepadamu sebelum kematian datang kepada salah seorang di antara kamu.", source: "QS. Al-Munafiqun: 10" }
+    ];
+
+    let currentAyatIndex = 0;
+
+    function displayAyat(index) {
+        const ayat = AYAT_LIST[index];
+        const ayatArabic = document.getElementById('ayatArabic');
+        const ayatTranslation = document.getElementById('ayatTranslation');
+        const ayatSource = document.getElementById('ayatSource');
+        const ayatCounter = document.getElementById('ayatCounter');
+        const ayatCard = document.getElementById('ayatCard');
+        if (!ayat || !ayatCard) return;
+        ayatCard.style.opacity = '0';
+        ayatCard.style.transform = 'translateY(6px)';
+        setTimeout(() => {
+            if (ayatArabic) ayatArabic.textContent = ayat.arabic;
+            if (ayatTranslation) ayatTranslation.textContent = `"${ayat.translation}"`;
+            if (ayatSource) ayatSource.textContent = `— ${ayat.source}`;
+            if (ayatCounter) ayatCounter.textContent = `${index + 1}/${AYAT_LIST.length}`;
+            ayatCard.style.opacity = '1';
+            ayatCard.style.transform = 'translateY(0)';
+        }, 150);
+    }
+
+    function randomAyat() {
+        let newIndex;
+        do { newIndex = Math.floor(Math.random() * AYAT_LIST.length); }
+        while (newIndex === currentAyatIndex && AYAT_LIST.length > 1);
+        currentAyatIndex = newIndex;
+        displayAyat(currentAyatIndex);
+    }
+
+    document.getElementById('refreshAyatBtn')?.addEventListener('click', () => { randomAyat(); });
+    setInterval(() => {
+        if (document.getElementById('homeView')?.classList.contains('hidden')) return;
+        randomAyat();
+    }, 4360000);
+
+    const registerView = document.getElementById('registerView');
+    const loginView = document.getElementById('loginView');
+    const registerForm = document.getElementById('registerForm');
+    const loginForm = document.getElementById('loginForm');
+    const toLoginBtn = document.getElementById('toLoginBtn');
+    const toRegisterViewBtn = document.getElementById('toRegisterViewBtn');
+
+    const regDisplayName = document.getElementById('regDisplayName');
+    const regFullName = document.getElementById('regFullName');
+    const regEmail = document.getElementById('regEmail');
+    const loginPin = document.getElementById('loginPin');
+
+    const homeView = document.getElementById('homeView');
+    const chatView = document.getElementById('chatView');
+    const contactList = document.getElementById('contactList');
+    const groupList = document.getElementById('groupList');
+    const createGroupBtn = document.getElementById('createGroupBtn');
+    const addContactBtn = document.getElementById('addContactBtn');
+    const inviteMemberBtn = document.getElementById('inviteMemberBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    const myName = document.getElementById('myName');
+    const myNameText = document.getElementById('myNameText');
+    const editPmBtn = document.getElementById('editPmBtn');
+    const myAvatar = document.getElementById('myAvatar');
+    const changeAvatarBtn = document.getElementById('changeAvatarBtn');
+    const avatarFileInput = document.getElementById('avatarFileInput');
+    const myPinDisplay = document.getElementById('myPinDisplay');
+
+    const bellIcon = document.getElementById('bellIcon');
+    const globalBadge = document.getElementById('globalBadge');
+    const notifContainer = document.getElementById('notifContainer');
+    const notifAudio = document.getElementById('notifAudio');
+
+    const backBtn = document.getElementById('backBtn');
+    const chatTargetName = document.getElementById('chatTargetName');
+    const chatTargetPm = document.getElementById('chatTargetPm');
+    const chatTargetAvatar = document.getElementById('chatTargetAvatar');
+    const messagesList = document.getElementById('messagesList');
+    const chatForm = document.getElementById('chatForm');
+    const messageInput = document.getElementById('messageInput');
+    const imageInput = document.getElementById('imageInput');
+    const pingBtn = document.getElementById('pingBtn');
+    const pingAudio = document.getElementById('pingAudio');
+    const appContainer = document.getElementById('appContainer');
+
+    let myPin = null;
+    let userFullName = "";
+    let userEmail = "";
+    let displayName = "";
+    let userPm = "Available";
+    let userMusic = "";
+    let userAvatar = "";
+
+    let activeChatId = null;
+    let activeChatType = null;
+    let currentTargetPin = null;
+    let unreadCounts = {};
+    let isInitialChatLoad = true;
+    let currentOpenChatKey = null;
+    let notifSoundEnabled = true;
+    let notifBannerTimeout = null;
+
+    // ========== NOTIFICATION FUNCTIONS ==========
+    function requestNotifPermission() {
+        if (!('Notification' in window)) return;
+        if (Notification.permission === 'default') {
+            Notification.requestPermission().catch(() => {});
+        }
+    }
+
+    function playNotifSound() {
+        if (!notifSoundEnabled || !notifAudio) return;
+        try {
+            notifAudio.currentTime = 0;
+            notifAudio.play().catch(() => {});
+        } catch (e) {}
+    }
+
+    function ringBell() {
+        if (!bellIcon) return;
+        bellIcon.classList.add('ringing');
+        setTimeout(() => bellIcon.classList.remove('ringing'), 800);
+    }
+
+    function updateGlobalBadge() {
+        if (!globalBadge) return;
+        let total = 0;
+        Object.values(unreadCounts).forEach(c => total += c);
+        if (total > 0) {
+            globalBadge.textContent = total > 99 ? '99+' : total;
+            globalBadge.classList.remove('hidden');
+        } else {
+            globalBadge.classList.add('hidden');
+        }
+    }
+
+    function showNotifBanner({ senderName, message, avatar, chatKey, chatType, targetId }) {
+        if (!notifContainer) return;
+        const existing = document.getElementById('activeNotifBanner');
+        if (existing) existing.remove();
+        const isGroup = chatType === 'group';
+        const banner = document.createElement('div');
+        banner.id = 'activeNotifBanner';
+        banner.className = 'notif-banner slide-in p-3 flex items-center gap-3';
+        const previewText = message.length > 50 ? message.substring(0, 50) + '...' : message;
+        banner.innerHTML = `
+            <img src="${avatar}" class="w-10 h-10 rounded-full object-cover ring-2 ring-emerald-500/40 flex-shrink-0" alt="DP">
+            <div class="flex-1 overflow-hidden min-w-0">
+                <div class="flex items-center gap-1.5 mb-0.5">
+                    ${isGroup ? '<span class="text-[10px]">👥</span>' : ''}
+                    <span class="text-[11px] font-bold text-emerald-400 truncate">${senderName}</span>
+                    <span class="text-[9px] text-slate-500 ml-auto flex-shrink-0">baru</span>
+                </div>
+                <div class="text-[11px] text-slate-200 truncate">${previewText}</div>
+            </div>
+            <span class="text-emerald-400 text-xs flex-shrink-0">➤</span>
+        `;
+
+        banner.addEventListener('click', () => {
+            openChatFromNotif({ chatKey, chatType, targetId });
+            dismissNotifBanner(banner);
+        });
+        notifContainer.appendChild(banner);
+        if (notifBannerTimeout) clearTimeout(notifBannerTimeout);
+        notifBannerTimeout = setTimeout(() => {
+            dismissNotifBanner(banner);
+        }, 5000);
+    }
+
+    function dismissNotifBanner(banner) {
+        if (!banner || !banner.parentNode) return;
+        banner.classList.add('slide-out');
+        setTimeout(() => {
+            if (banner.parentNode) banner.remove();
+        }, 350);
+    }
+
+    function openChatFromNotif({ chatType, targetId }) {
+        if (chatType === 'private') {
+            getDoc(doc(db, "users", targetId)).then(snap => {
+                if (!snap.exists()) return;
+                const u = snap.data();
+                activeChatId = u.pin;
+                activeChatType = "private";
+                currentTargetPin = u.pin;
+                chatTargetName.dataset.pin = u.pin;
+                inviteMemberBtn?.classList.add('hidden');
+                chatTargetName.innerText = u.name;
+                chatTargetPm.innerText = u.pm || 'Available';
+                chatTargetAvatar.src = u.avatar || 'https://i.pravatar.cc/150?u=' + u.pin;
+                homeView.classList.add('hidden');
+                chatView.classList.remove('hidden');
+                loadChatMessages();
+                watchChatTargetOnline(u.pin);
+                watchTypingStatus(u.pin);
+                clearUnreadForChat(`private_${u.pin}`);
+            });
+        } else if (chatType === 'group') {
+            getDoc(doc(db, "groups", targetId)).then(snap => {
+                if (!snap.exists()) return;
+                const g = snap.data();
+                activeChatId = targetId;
+                activeChatType = "group";
+                currentTargetPin = null;
+                delete chatTargetName.dataset.pin;
+                inviteMemberBtn?.classList.remove('hidden');
+                chatTargetName.innerText = g.groupName;
+                chatTargetPm.innerText = `Grup Chat (${(g.members || []).length} Anggota)`;
+                chatTargetAvatar.src = `https://api.dicebear.com/7.x/identicon/svg?seed=${g.groupName}`;
+                homeView.classList.add('hidden');
+                chatView.classList.remove('hidden');
+                loadChatMessages();
+                clearUnreadForChat(`group_${targetId}`);
+            });
+        }
+    }
+
+    function clearUnreadForChat(chatKey) {
+        if (unreadCounts[chatKey]) {
+            delete unreadCounts[chatKey];
+            updateGlobalBadge();
+        }
+        currentOpenChatKey = chatKey;
+        if (typeof refreshContactBadges === 'function') {
+            refreshContactBadges();
+        }
+    }
+
+    function refreshContactBadges() {
+        document.querySelectorAll('.contact-badge').forEach(b => b.remove());
+        document.querySelectorAll('.list-item[data-chat-key]').forEach(item => {
+            const key = item.getAttribute('data-chat-key');
+            const count = unreadCounts[key] || 0;
+            if (count > 0) {
+                const badge = document.createElement('span');
+                badge.className = 'contact-badge';
+                badge.textContent = count > 99 ? '99+' : count;
+                const delBtn = item.querySelector('.delete-btn');
+                if (delBtn) item.insertBefore(badge, delBtn);
+                else item.appendChild(badge);
+            }
+        });
+    }
+
+    function isChatOpen(chatKey) {
+        if (!chatView || chatView.classList.contains('hidden')) return false;
+        return currentOpenChatKey === chatKey;
+    }
+	
+	async function deleteChatMessage(docId) {
+		if (!docId || !myPin) return;
+		const ok = await confirmDialog(
+			'Hapus Pesan?',
+			'Pesan ini akan dihapus dari percakapan.',
+			'Ya, Hapus',
+			'warning'
+		);
+		if (!ok) return;
+
+		try {
+			await deleteDoc(doc(db, "chats", docId));
+			toastSuccess("Pesan berhasil dihapus.");
+		} catch (err) {
+			console.error("Gagal menghapus pesan:", err);
+			toastError("Gagal menghapus pesan: " + err.message);
+		}
+	}
+
+    function handleNewMessage(data, docId) {
+        const isMe = data.senderPin === myPin;
+        if (isMe) return;
+
+        let chatKey, chatType, targetId;
+        if (data.chatType === 'private') {
+            const otherPin = data.senderPin === myPin ? data.targetId : data.senderPin;
+            if (data.senderPin !== myPin && data.targetId !== myPin) return;
+            chatKey = `private_${otherPin}`;
+            chatType = 'private';
+            targetId = data.senderPin;
+        } else {
+            chatKey = `group_${data.targetId}`;
+            chatType = 'group';
+            targetId = data.targetId;
+        }
+
+        if (isChatOpen(chatKey)) {
+            currentOpenChatKey = chatKey;
+            return;
+        }
+
+        unreadCounts[chatKey] = (unreadCounts[chatKey] || 0) + 1;
+        updateGlobalBadge();
+        refreshContactBadges();
+
+        playNotifSound();
+        ringBell();
+
+        const previewText = data.type === 'image' ? '📷 Mengirim gambar' : (data.type === 'ping' ? '🔔 PING!' : (data.text || ''));
+
+        let senderDisplay = data.senderName;
+        if (chatType === 'group') {
+            senderDisplay = `${data.senderName} • 👥 Grup`;
+        }
+        showNotifBanner({
+            senderName: senderDisplay,
+            message: previewText,
+            avatar: data.chatType === 'group' ? `https://api.dicebear.com/7.x/identicon/svg?seed=${targetId}` : (data.senderAvatar || `https://i.pravatar.cc/150?u=${data.senderPin}`),
+            chatKey, chatType, targetId
+        });
+
+        if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+            const notif = new Notification(`💬 ${data.senderName}`, {
+                body: previewText,
+                icon: data.senderAvatar || `https://i.pravatar.cc/150?u=${data.senderPin}`,
+                tag: chatKey
+            });
+            notif.onclick = () => {
+                window.focus();
+                openChatFromNotif({ chatType, targetId });
+                notif.close();
+            };
+        }
+    }
+
+    bellIcon?.addEventListener('click', () => {
+        const total = Object.values(unreadCounts).reduce((a, b) => a + b, 0);
+        if (total === 0) {
+            toastInfo("Tidak ada pesan baru");
+            return;
+        }
+        toastInfo(`Kamu punya ${total} pesan baru`);
+        const cl = document.getElementById('contactList');
+        if (cl) cl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+            const b = document.getElementById('activeNotifBanner');
+            if (b) dismissNotifBanner(b);
+        }
+    });
+
+    // ========== AUTO LOGIN & MAIN APP ==========
+    async function cekAutoLoginPIN() {
+        const savedPin = localStorage.getItem('bbm_user_pin');
+        if (savedPin) {
+            try {
+                const userRef = doc(db, "users", savedPin);
+                const userSnap = await getDoc(userRef);
+                if (userSnap.exists()) {
+                    const userData = userSnap.data();
+                    myPin = userData.pin;
+                    displayName = userData.name;
+                    userPm = userData.pm || "Available";
+                    userMusic = userData.music || "";
+                    userAvatar = userData.avatar || `https://i.pravatar.cc/150?u=${myPin}`;
+                    setupDashboard(userData);
+                    return;
+                }
+            } catch (err) {
+                console.error("Gagal auto-login:", err);
+            }
+            localStorage.removeItem('bbm_user_pin');
+        }
+        loginView?.classList.remove('hidden');
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+        currentAyatIndex = Math.floor(Math.random() * AYAT_LIST.length);
+        displayAyat(currentAyatIndex);
+        requestNotifPermission();
+
+        try {
+            await signInAnonymously(auth);
+            console.log("Firebase Auth sukses (Anonim)");
+            await cekAutoLoginPIN();
+        } catch (error) {
+            console.error("Gagal login ke Firebase Auth:", error);
+            Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Koneksi Gagal', text: 'Gagal terhubung ke server autentikasi.' });
+            loginView?.classList.remove('hidden');
+        }
+    });
+
+    toLoginBtn?.addEventListener('click', () => { registerView?.classList.add('hidden'); loginView?.classList.remove('hidden'); });
+    toRegisterViewBtn?.addEventListener('click', () => { loginView?.classList.add('hidden'); registerView?.classList.remove('hidden'); });
+
+    registerForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        displayName = regDisplayName.value.trim();
+        const fullName = regFullName.value.trim();
+        const email = regEmail.value.trim();
+        myPin = Math.random().toString(16).substring(2, 10).toUpperCase();
+        userAvatar = `https://i.pravatar.cc/150?u=${myPin}`;
+
+        try {
+            const userRef = doc(db, "users", myPin);
+            await setDoc(userRef, {
+                pin: myPin, name: displayName, fullName, email,
+                pm: "Available", music: "", avatar: userAvatar,
+                contacts: [], lastActive: serverTimestamp()
+            });
+            localStorage.setItem('bbm_user_pin', myPin);
+            const userSnap = await getDoc(userRef);
+            setupDashboard(userSnap.data());
+            toastSuccess("Akun berhasil dibuat! Selamat datang 🎉");
+            requestNotifPermission();
+        } catch (err) {
+            Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Pendaftaran Gagal', text: err.message });
+        }
+    });
+
+    loginForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const enteredPin = loginPin.value.trim().toUpperCase();
+        if (!enteredPin) { toastInfo("Masukkan PIN terlebih dahulu!"); return; }
+        try {
+            const userRef = doc(db, "users", enteredPin);
+            const userSnap = await getDoc(userRef);
+            if (!userSnap.exists()) {
+                Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'PIN Tidak Ditemukan', text: 'PIN Messenger tidak ditemukan! Periksa kembali PIN kamu.' });
+                return;
+            }
+            const userData = userSnap.data();
+            myPin = userData.pin; displayName = userData.name;
+            userPm = userData.pm || "Available"; userMusic = userData.music || "";
+            userAvatar = userData.avatar || `https://i.pravatar.cc/150?u=${myPin}`;
+            localStorage.setItem('bbm_user_pin', myPin);
+            setupDashboard(userData);
+            toastSuccess(`Selamat datang kembali, ${userData.name}!`);
+            requestNotifPermission();
+        } catch (err) {
+            Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Gagal Masuk', text: err.message });
+        }
+    });
+
+    function setupDashboard(userData) {
+        displayName = userData.name || "User";
+        userFullName = userData.fullName || "";
+        userEmail = userData.email || "";
+
+        if (myNameText) {
+            myNameText.innerText = displayName;
+        } else if (myName) {
+            myName.innerText = displayName;
+        }
+        if (editPmBtn) editPmBtn.innerText = userData.pm || "Available";
+        if (myAvatar) myAvatar.src = userData.avatar || `https://i.pravatar.cc/150?u=${userData.pin}`;
+        if (myPinDisplay) myPinDisplay.innerText = "PIN: " + userData.pin;
+        registerView?.classList.add('hidden');
+        loginView?.classList.add('hidden');
+        homeView?.classList.remove('hidden');
+        const userRef = doc(db, "users", userData.pin);
+        startHeartbeat();
+        initBbmApp(userRef);
+        startGlobalMessageListener();
+        watchIncomingCalls();
+    }
+
+    // ========== ONLINE STATUS HEARTBEAT ==========
+    let heartbeatInterval = null;
+    function startHeartbeat() {
+        if (heartbeatInterval) clearInterval(heartbeatInterval);
+
+        const updateLastActive = async () => {
+            if (!myPin || document.hidden) return;
+            try {
+                await updateDoc(doc(db, "users", myPin), { lastActive: serverTimestamp() });
+            } catch (e) { /* silent */ }
+        };
+
+        updateLastActive();
+        heartbeatInterval = setInterval(updateLastActive, 30000);
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) updateLastActive();
+        });
+    }
+
+    function stopHeartbeat() {
+        if (heartbeatInterval) {
+            clearInterval(heartbeatInterval);
+            heartbeatInterval = null;
+        }
+    }
+
+    function isUserOnline(userData) {
+        if (!userData || !userData.lastActive) return false;
+        const last = userData.lastActive.toMillis ? userData.lastActive.toMillis() : userData.lastActive;
+        return (Date.now() - last) < 60000;
+    }
+
+    function onlineDotHtml(userData, size = 'w-2.5 h-2.5') {
+        const online = isUserOnline(userData);
+        return `<span class="online-dot ${size} ${online ? 'online' : 'offline'}" title="${online ? 'Online' : 'Offline'}"></span>`;
+    }
+
+    logoutBtn?.addEventListener('click', async () => {
+        const ok = await confirmDialog('Keluar Akun?', 'Kamu akan keluar dari akun ini dan perlu memasukkan PIN lagi untuk masuk.', 'Ya, Keluar', 'question');
+        if (ok) { stopHeartbeat(); localStorage.removeItem('bbm_user_pin'); location.reload(); }
+    });
+
+    myPinDisplay?.addEventListener('click', () => {
+        navigator.clipboard.writeText(myPin);
+        toastSuccess(`PIN kamu (${myPin}) berhasil disalin!`);
+    });
+
+    changeAvatarBtn?.addEventListener('click', () => avatarFileInput?.click());
+    avatarFileInput?.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async function (event) {
+            userAvatar = event.target.result;
+            myAvatar.src = userAvatar;
+            await updateDoc(doc(db, "users", myPin), { avatar: userAvatar });
+            toastSuccess("Foto profil (DP) berhasil diperbarui!");
+        };
+        reader.readAsDataURL(file);
+    });
+
+    editPmBtn?.addEventListener('click', async () => {
+        const newPm = await inputDialog('Ubah Personal Message', 'Tulis PM baru kamu...', userPm);
+        if (newPm !== null) {
+            userPm = newPm;
+            editPmBtn.innerText = userPm;
+            await updateDoc(doc(db, "users", myPin), { pm: userPm });
+            toastSuccess("PM berhasil diperbarui!");
+        }
+    });
+
+    myName?.addEventListener('click', async () => {
+        if (!myPin) return;
+
+        const { value: formValues, isConfirmed } = await Swal.fire({
+            ...SWAL_THEME,
+            title: 'Edit Profil',
+            html: `
+                <div class="flex flex-col gap-2.5 text-left mt-2">
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Nama Tampilan (Username)</label>
+                        <input id="swalInputDisplayName" class="swal2-input w-full m-0" placeholder="Nama Tampilan" value="${displayName.replace(/"/g, '&quot;')}">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Nama Lengkap</label>
+                        <input id="swalInputFullName" class="swal2-input w-full m-0" placeholder="Nama Lengkap" value="${userFullName.replace(/"/g, '&quot;')}">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Alamat Email</label>
+                        <input id="swalInputEmail" type="email" class="swal2-input w-full m-0" placeholder="email@contoh.com" value="${userEmail.replace(/"/g, '&quot;')}">
+                    </div>
+                </div>
+            `,
+            showCancelButton: true,
+            confirmButtonText: 'Simpan',
+            cancelButtonText: 'Batal',
+            focusConfirm: false,
+            preConfirm: () => {
+                const nameVal = document.getElementById('swalInputDisplayName').value.trim();
+                const fullNameVal = document.getElementById('swalInputFullName').value.trim();
+                const emailVal = document.getElementById('swalInputEmail').value.trim();
+
+                if (!nameVal) {
+                    Swal.showValidationMessage('Nama tampilan tidak boleh kosong!');
+                    return false;
+                }
+                if (!fullNameVal) {
+                    Swal.showValidationMessage('Nama lengkap tidak boleh kosong!');
+                    return false;
+                }
+                if (!emailVal || !emailVal.includes('@')) {
+                    Swal.showValidationMessage('Masukkan alamat email yang valid!');
+                    return false;
+                }
+
+                return { name: nameVal, fullName: fullNameVal, email: emailVal };
+            }
+        });
+
+        if (isConfirmed && formValues) {
+            try {
+                displayName = formValues.name;
+                userFullName = formValues.fullName;
+                userEmail = formValues.email;
+
+                if (myNameText) {
+                    myNameText.innerText = displayName;
+                } else if (myName) {
+                    myName.innerText = displayName;
+                }
+
+                await updateDoc(doc(db, "users", myPin), {
+                    name: displayName,
+                    fullName: userFullName,
+                    email: userEmail
+                });
+
+                toastSuccess("Profil berhasil diperbarui!");
+            } catch (err) {
+                Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Gagal Memperbarui Profil', text: err.message });
+            }
+        }
+    });
+
+    // ========== GLOBAL MESSAGE LISTENER ==========
+    let unsubscribeGlobal = null;
+    let globalListenerInitialized = false;
+    function startGlobalMessageListener() {
+        if (unsubscribeGlobal) return;
+        const q = query(collection(db, "chats"), orderBy("createdAt", "asc"));
+        const userRef = doc(db, "users", myPin);
+        let myGroups = new Set();
+
+        onSnapshot(userRef, () => { /* keep user active */ });
+
+        onSnapshot(collection(db, "groups"), (snap) => {
+            myGroups.clear();
+            snap.forEach(d => {
+                const g = d.data();
+                if ((g.members || []).includes(myPin)) myGroups.add(d.id);
+            });
+        });
+
+        unsubscribeGlobal = onSnapshot(q, (snapshot) => {
+            snapshot.docChanges().forEach(change => {
+                if (change.type !== 'added') return;
+                const data = change.doc.data();
+                const docId = change.doc.id;
+
+                if (!globalListenerInitialized) {
+                    return;
+                }
+
+                const isForMe = (data.chatType === 'private' && data.targetId === myPin) ||
+                                (data.chatType === 'group' && myGroups.has(data.targetId));
+                if (!isForMe) return;
+
+                handleNewMessage(data, docId);
+            });
+            globalListenerInitialized = true;
+        });
+    }
+
+    function initBbmApp(userRef) {
+        addContactBtn.onclick = async () => {
+            const targetPin = await inputDialog('Tambah Kontak', 'Masukkan PIN Messenger teman...');
+            if (!targetPin) return;
+            const cleanPin = targetPin.toUpperCase();
+            if (cleanPin === myPin) { toastError("Kamu tidak bisa memasukkan PIN kamu sendiri!"); return; }
+            try {
+                const targetRef = doc(db, "users", cleanPin);
+                const targetSnap = await getDoc(targetRef);
+                if (!targetSnap.exists()) {
+                    Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'PIN Tidak Ditemukan', text: 'PIN Messenger tersebut tidak ditemukan!' });
+                    return;
+                }
+                const mySnap = await getDoc(userRef);
+                const myCurrentContacts = (mySnap.exists() ? mySnap.data().contacts : []) || [];
+                const targetData = targetSnap.data();
+                const targetContacts = targetData.contacts || [];
+                if (myCurrentContacts.includes(cleanPin)) {
+                    toastInfo(`${targetData.name} sudah ada di daftar kontak kamu.`);
+                    return;
+                }
+                await updateDoc(userRef, { contacts: arrayUnion(cleanPin) });
+                if (!targetContacts.includes(myPin)) {
+                    await updateDoc(targetRef, { contacts: arrayUnion(myPin) });
+                    toastSuccess(`Berhasil! ${targetData.name} juga otomatis mendapat kontak kamu.`);
+                } else {
+                    toastSuccess(`Berhasil meng-add ${targetData.name} ke daftar kontak!`);
+                }
+            } catch (err) {
+                Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Gagal Menambahkan Kontak', text: err.message });
+            }
+        };
+
+        createGroupBtn.onclick = async () => {
+            const groupName = await inputDialog('Buat Grup Baru', 'Masukkan nama grup...');
+            if (!groupName) return;
+            try {
+                await addDoc(collection(db, "groups"), {
+                    groupName, createdBy: displayName, createdByPin: myPin,
+                    members: [myPin], createdAt: serverTimestamp()
+                });
+                toastSuccess(`Grup "${groupName}" berhasil dibuat!`);
+            } catch (err) {
+                Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Gagal Membuat Grup', text: err.message });
+            }
+        };
+
+        inviteMemberBtn.onclick = async () => {
+            if (!activeChatId || activeChatType !== "group") return;
+            const memberPin = await inputDialog('Invite ke Grup', 'Masukkan PIN kontak yang ingin di-invite...');
+            if (!memberPin) return;
+            try {
+                const groupRef = doc(db, "groups", activeChatId);
+                await updateDoc(groupRef, { members: arrayUnion(memberPin.toUpperCase()) });
+                toastSuccess(`PIN ${memberPin.toUpperCase()} berhasil di-invite!`);
+            } catch (err) {
+                Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Gagal Invite', text: err.message });
+            }
+        };
+
+        onSnapshot(userRef, (docSnap) => {
+            if (!docSnap.exists()) return;
+            const myData = docSnap.data();
+            const myContactsPins = myData.contacts || [];
+
+            onSnapshot(collection(db, "users"), (usersSnapshot) => {
+                contactList.innerHTML = "";
+                if (myContactsPins.length === 0) {
+                    contactList.innerHTML = `<div class="p-4 text-center text-slate-500 text-xs">Belum ada kontak. Klik "+ Invite" di atas!</div>`;
+                    return;
+                }
+                usersSnapshot.forEach((userDoc) => {
+                    const userData = userDoc.data();
+                    if (myContactsPins.includes(userData.pin)) {
+                        const chatKey = `private_${userData.pin}`;
+                        const item = document.createElement('div');
+                        item.className = 'list-item flex items-center gap-3 p-3 hover:bg-slate-800/60 transition-all cursor-pointer border-b border-slate-800/40 relative group';
+                        item.setAttribute('data-chat-key', chatKey);
+                        const musicHtml = userData.music ? `<div class="music-status text-[11px] text-emerald-400 font-medium truncate">🎵 ${userData.music}</div>` : "";
+                        item.innerHTML = `
+                            <div class="avatar-wrap">
+                                <img class="avatar w-10 h-10 rounded-full object-cover bg-slate-800 ring-1 ring-slate-700" 
+                                     src="${userData.avatar || 'https://i.pravatar.cc/150?u=' + userData.pin}" alt="DP">
+                                ${onlineDotHtml(userData, 'w-3 h-3')}
+                            </div>
+                            <div class="info flex-1 overflow-hidden">
+                                <div class="name text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                                    ${userData.name} 
+                                    <span class="text-[10px] text-slate-500 font-normal">(${userData.pin})</span>
+                                    ${isUserOnline(userData) ? '<span class="text-[9px] text-emerald-400 font-bold">● online</span>' : ''}
+                                </div>
+                                <div class="pm text-[11px] text-slate-400 truncate italic">${userData.pm || 'Available'}</div>
+                                ${musicHtml}
+                            </div>
+                            <button class="delete-btn bg-rose-600/20 hover:bg-rose-600/40 text-rose-400 border border-rose-500/30 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all" title="Hapus Kontak">🗑</button>
+                        `;
+
+                        item.addEventListener('click', (e) => {
+                            if (e.target.closest('.delete-btn') || e.target.closest('.avatar-wrap')) return;
+                            activeChatId = userData.pin;
+                            activeChatType = "private";
+                            currentTargetPin = userData.pin;
+                            chatTargetName.dataset.pin = userData.pin;
+                            currentOpenChatKey = chatKey;
+                            clearUnreadForChat(chatKey);
+                            inviteMemberBtn.classList.add('hidden');
+                            chatTargetName.innerText = userData.name;
+                            chatTargetPm.innerText = userData.pm || 'Available';
+                            chatTargetAvatar.src = userData.avatar || 'https://i.pravatar.cc/150?u=' + userData.pin;
+                            homeView.classList.add('hidden');
+                            chatView.classList.remove('hidden');
+
+                            loadChatMessages();
+                            watchChatTargetOnline(userData.pin);
+                            watchTypingStatus(userData.pin);
+
+                            chatTargetAvatar.style.cursor = 'pointer';
+                            chatTargetAvatar.onclick = () => openPhoto(chatTargetAvatar.src);
+                        });
+
+                        const avatarImg = item.querySelector('.avatar');
+                        avatarImg.style.cursor = 'pointer';
+                        avatarImg.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            openPhoto(avatarImg.src);
+                        });
+
+                        item.querySelector('.delete-btn').addEventListener('click', async (e) => {
+                            e.stopPropagation();
+                            const ok = await confirmDialog('Hapus Kontak?', `Hapus ${userData.name} (${userData.pin}) dari daftar kontak kamu?`, 'Ya, Hapus', 'warning');
+                            if (ok) {
+                                try {
+                                    await updateDoc(userRef, { contacts: arrayRemove(userData.pin) });
+                                    toastSuccess(`Kontak ${userData.name} dihapus dari daftar kamu.`);
+                                } catch (err) {
+                                    Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Gagal Menghapus', text: err.message });
+                                }
+                            }
+                        });
+                        contactList.appendChild(item);
+                    }
+                });
+                refreshContactBadges();
+            });
+        });
+
+        onSnapshot(collection(db, "groups"), (snapshot) => {
+            groupList.innerHTML = "";
+            let hasGroups = false;
+            snapshot.forEach((docSnap) => {
+                const data = docSnap.data();
+                const members = data.members || [];
+                if (members.includes(myPin)) {
+                    hasGroups = true;
+                    const chatKey = `group_${docSnap.id}`;
+                    const isCreator = data.createdByPin === myPin || data.createdBy === displayName;
+                    const item = document.createElement('div');
+                    item.className = 'list-item flex items-center gap-3 p-3 hover:bg-slate-800/60 transition-all cursor-pointer border-b border-slate-800/40 relative group';
+                    item.setAttribute('data-chat-key', chatKey);
+                    item.innerHTML = `
+                        <img class="avatar w-10 h-10 rounded-full object-cover bg-slate-800 ring-1 ring-slate-700" src="https://api.dicebear.com/7.x/identicon/svg?seed=${data.groupName}" alt="Group">
+                        <div class="info flex-1 overflow-hidden">
+                            <div class="name text-xs font-bold text-slate-200">👥 ${data.groupName}</div>
+                            <div class="pm text-[11px] text-slate-400">Anggota: ${members.length} orang ${isCreator ? '• Admin' : ''}</div>
+                        </div>
+                        <button class="delete-btn bg-rose-600/20 hover:bg-rose-600/40 text-rose-400 border border-rose-500/30 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all" title="${isCreator ? 'Hapus Grup' : 'Keluar Grup'}">${isCreator ? '🗑' : '🚪'}</button>
+                    `;
+                    item.addEventListener('click', (e) => {
+                        if (e.target.closest('.delete-btn')) return;
+                        activeChatId = docSnap.id;
+                        activeChatType = "group";
+                        currentTargetPin = null;
+                        delete chatTargetName.dataset.pin;
+                        currentOpenChatKey = chatKey;
+                        clearUnreadForChat(chatKey);
+                        inviteMemberBtn.classList.remove('hidden');
+                        chatTargetName.innerText = data.groupName;
+                        chatTargetPm.innerText = `Grup Chat (${members.length} Anggota)`;
+                        chatTargetAvatar.src = `https://api.dicebear.com/7.x/identicon/svg?seed=${data.groupName}`;
+                        homeView.classList.add('hidden');
+                        chatView.classList.remove('hidden');
+                        loadChatMessages();
+                    });
+                    item.querySelector('.delete-btn').addEventListener('click', async (e) => {
+                        e.stopPropagation();
+                        if (isCreator) {
+                            const ok = await confirmDialog('Hapus Grup?', `Hapus grup "${data.groupName}" secara permanen? Semua anggota akan dikeluarkan.`, 'Ya, Hapus', 'warning');
+                            if (ok) {
+                                try {
+                                    await deleteDoc(doc(db, "groups", docSnap.id));
+                                    toastSuccess(`Grup "${data.groupName}" berhasil dihapus.`);
+                                } catch (err) {
+                                    Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Gagal Menghapus Grup', text: err.message });
+                                }
+                            }
+                        } else {
+                            const ok = await confirmDialog('Keluar dari Grup?', `Kamu akan keluar dari grup "${data.groupName}".`, 'Ya, Keluar', 'question');
+                            if (ok) {
+                                try {
+                                    await updateDoc(doc(db, "groups", docSnap.id), { members: arrayRemove(myPin) });
+                                    toastSuccess(`Kamu telah keluar dari grup "${data.groupName}".`);
+                                } catch (err) {
+                                    Swal.fire({ ...SWAL_THEME, icon: 'error', title: 'Gagal Keluar Grup', text: err.message });
+                                }
+                            }
+                        }
+                    });
+                    groupList.appendChild(item);
+                }
+            });
+            if (!hasGroups) {
+                groupList.innerHTML = `<div class="p-4 text-center text-slate-500 text-xs">Belum ada grup. Klik "+ Buat Grup" di atas!</div>`;
+            }
+            refreshContactBadges();
+        });
+    }
+
+    backBtn?.addEventListener('click', () => {
+        chatView?.classList.add('hidden');
+        homeView?.classList.remove('hidden');
+        activeChatId = null;
+        currentTargetPin = null;
+        currentOpenChatKey = null;
+        inviteMemberBtn?.classList.add('hidden');
+        const b = document.getElementById('activeNotifBanner');
+        if (b) dismissNotifBanner(b);
+    });
+
+    let typingTimeout = null;
+    let isCurrentlyTyping = false;
+    async function setTypingFalse() {
+        isCurrentlyTyping = false;
+        if (typingTimeout) { clearTimeout(typingTimeout); typingTimeout = null; }
+        try {
+            await updateDoc(doc(db, "users", myPin), { typingTo: null, typingAt: null });
+        } catch (e) {}
+    }
+
+    messageInput?.addEventListener('input', async () => {
+        if (!activeChatId || activeChatType !== 'private') return;
+        if (!isCurrentlyTyping) {
+            isCurrentlyTyping = true;
+            try {
+                await updateDoc(doc(db, "users", myPin), {
+                    typingTo: activeChatId,
+                    typingAt: serverTimestamp()
+                });
+            } catch (e) { console.warn('Gagal set typing:', e); }
+        }
+        if (typingTimeout) clearTimeout(typingTimeout);
+        typingTimeout = setTimeout(setTypingFalse, 2000);
+    });
+
+    chatForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!activeChatId || !activeChatType) {
+            toastError("Pilih kontak atau grup dulu!");
+            return;
+        }
+        const text = messageInput.value.trim();
+        const file = imageInput.files[0];
+        if (!text && !file) return;
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = async function (event) {
+                await sendDataToFirestore({ type: "image", imageBase64: event.target.result, text: text });
+            };
+            reader.readAsDataURL(file);
+        } else {
+            await sendDataToFirestore({ type: "text", text: text, status: "S" });
+        }
+        if (isCurrentlyTyping) {
+            isCurrentlyTyping = false;
+            clearTimeout(typingTimeout);
+            await updateDoc(doc(db, "users", myPin), { typingTo: null, typingAt: null });
+        }
+        messageInput.value = "";
+        imageInput.value = "";
+    });
+
+    async function sendDataToFirestore(payload) {
+        if (!myPin) {
+            toastError("Sesi login tidak valid. Silakan login ulang.");
+            return;
+        }
+        if (!activeChatId || !activeChatType) {
+            toastError("Pilih kontak atau grup terlebih dahulu.");
+            return;
+        }
+        try {
+            await addDoc(collection(db, "chats"), {
+                senderPin: myPin, senderName: displayName,
+                senderAvatar: userAvatar,
+                chatType: activeChatType, targetId: activeChatId,
+                ...payload, createdAt: serverTimestamp()
+            });
+        } catch (err) {
+            console.error(err);
+            toastError("Gagal mengirim pesan: " + err.message);
+        }
+    }
+
+    pingBtn?.addEventListener('click', async () => {
+        await sendDataToFirestore({ type: "ping", text: "🔔 PING!!! 🔔", status: "S" });
+    });
+
+    let typingUnsub = null;
+    let typingHideTimer = null;
+
+    function watchTypingStatus(targetPin) {
+        if (typingUnsub) { typingUnsub(); typingUnsub = null; }
+        if (typingHideTimer) { clearTimeout(typingHideTimer); typingHideTimer = null; }
+
+        const typingEl = document.getElementById('typingIndicator');
+        if (!typingEl) return;
+
+        typingEl.classList.add('hidden');
+        chatTargetPm?.classList.remove('hidden');
+
+        typingUnsub = onSnapshot(doc(db, "users", targetPin), (snap) => {
+            if (!snap.exists()) return;
+            const data = snap.data();
+
+            const showTyping = () => {
+                typingEl.classList.remove('hidden');
+                chatTargetPm?.classList.add('hidden');
+                if (typingHideTimer) clearTimeout(typingHideTimer);
+                typingHideTimer = setTimeout(() => {
+                    typingEl.classList.add('hidden');
+                    chatTargetPm?.classList.remove('hidden');
+                }, 3200);
+            };
+
+            const hideTyping = () => {
+                typingEl.classList.add('hidden');
+                chatTargetPm?.classList.remove('hidden');
+                if (typingHideTimer) { clearTimeout(typingHideTimer); typingHideTimer = null; }
+            };
+
+            if (data.typingTo === myPin && data.typingAt) {
+                const typingTime = data.typingAt.toMillis ? data.typingAt.toMillis() : Number(data.typingAt);
+                const elapsed = Date.now() - typingTime;
+                if (elapsed < 3000) {
+                    showTyping();
+                    if (typingHideTimer) clearTimeout(typingHideTimer);
+                    typingHideTimer = setTimeout(hideTyping, Math.max(500, 3200 - elapsed));
+                } else {
+                    hideTyping();
+                }
+            } else {
+                hideTyping();
+            }
+        });
+    }
+
+    function triggerPingEffect() {
+        if (pingAudio) {
+            pingAudio.currentTime = 0;
+            pingAudio.play().catch(err => console.log(err));
+        }
+        appContainer?.classList.add('shake');
+        setTimeout(() => appContainer?.classList.remove('shake'), 400);
+        if ("vibrate" in navigator) navigator.vibrate([200, 100, 200]);
+    }
+
+    let unsubscribeChat = null;
+    let lastProcessedPingId = null;
+
+    function loadChatMessages() {
+        if (unsubscribeChat) unsubscribeChat();
+        const q = query(collection(db, "chats"), orderBy("createdAt", "asc"));
+        unsubscribeChat = onSnapshot(q, (snapshot) => {
+            messagesList.innerHTML = "";
+            snapshot.forEach((documentSnapshot) => {
+                const data = documentSnapshot.data();
+                const docId = documentSnapshot.id;
+                let isRelevant = false;
+                if (activeChatType === "private") {
+                    isRelevant = (data.chatType === "private" &&
+                                 ((data.senderPin === myPin && data.targetId === activeChatId) ||
+                                 (data.senderPin === activeChatId && data.targetId === myPin)));
+                } else if (activeChatType === "group") {
+                    isRelevant = (data.chatType === "group" && data.targetId === activeChatId);
+                }
+                if (!isRelevant) return;
+
+                const messageDiv = document.createElement('div');
+                const isMe = data.senderPin === myPin;
+                if (data.type === "ping") {
+                    messageDiv.className = `message ping-msg bg-rose-950/60 border border-rose-500/40 text-rose-200 font-bold text-center py-2 px-4 rounded-xl self-center max-w-[85%] shadow-md shadow-rose-950/30 text-xs my-1`;
+                    messageDiv.innerHTML = `🔔 <strong>${data.senderName}</strong> mengirim <strong>PING!!!</strong>`;
+                    if (!isMe && docId !== lastProcessedPingId) {
+                        triggerPingEffect();
+                        lastProcessedPingId = docId;
+                    }
+                } else {
+                    const bgClass = isMe ? 'bg-emerald-900 text-white self-end rounded-2xl rounded-br-none shadow-md shadow-emerald-950/30' : 'bg-slate-800 text-slate-100 self-start rounded-2xl rounded-bl-none border border-slate-700/50 shadow-md shadow-slate-950/30';
+                    messageDiv.className = `message ${bgClass} p-3 max-w-[80%] break-words text-xs relative pb-5 my-0.5`;
+                    let contentHtml = `<strong class="text-[11px] opacity-80 block mb-1">${data.senderName}</strong>`;
+                    if (isMe) {
+						contentHtml += `
+							<button type="button"
+									data-del-msg-id="${docId}"
+									title="Hapus pesan"
+									aria-label="Hapus pesan"
+									class="del-msg-btn absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-black/25 hover:bg-rose-600/80 text-white/80 hover:text-white text-[10px] flex items-center justify-center transition-all">
+								✕
+							</button>
+						`;
+					}
+					if (data.type === "image") {
+                        contentHtml += `<img src="${data.imageBase64}" class="chat-image max-w-full rounded-lg my-1 border border-black/10" alt="Gambar">`;
+                        if (data.text) contentHtml += `<div class="mt-1">${data.text}</div>`;
+                    } else {
+                        contentHtml += `<div>${data.text}</div>`;
+                    }
+                    let statusText = "";
+                    if (isMe && data.chatType === "private") {
+                        if (data.status === "S") {
+                            statusText = `<span class="text-slate-400">✓</span>`;
+                        } else if (data.status === "D") {
+                            statusText = `<span class="text-slate-400">✓✓</span>`;
+                        } else if (data.status === "R") {
+                            statusText = `<span class="text-cyan-100 bg-black/25 px-1.5 py-0.5 rounded-full">✓✓</span>`;
+                        } else {
+                            statusText = `<span class="text-slate-500">⏳</span>`;
+                        }
+                    }
+                    contentHtml += `<span class="message-status text-[9px] opacity-70 absolute bottom-1 right-2 font-mono">${statusText}</span>`;
+                    messageDiv.innerHTML = contentHtml;
+					const delBtn = messageDiv.querySelector('.del-msg-btn');
+					if (delBtn) {
+						delBtn.addEventListener('click', (e) => {
+							e.stopPropagation();
+							deleteChatMessage(docId);
+						});
+					}
+                }
+                messagesList.appendChild(messageDiv);
+                if (!isMe && data.chatType === "private" && data.status === "S") {
+                    updateDoc(doc(db, "chats", docId), { status: "D" });
+                }
+                if (!isMe && data.chatType === "private" && data.status === "D") {
+                    updateDoc(doc(db, "chats", docId), { status: "R" });
+                }
+            });
+            messagesList.scrollTop = messagesList.scrollHeight;
+        });
+    }
+
+    let onlineUnsub = null;
+    function watchChatTargetOnline(targetPin) {
+        if (onlineUnsub) onlineUnsub();
+        onlineUnsub = onSnapshot(doc(db, "users", targetPin), (snap) => {
+            if (!snap.exists()) return;
+            const data = snap.data();
+            const isOnline = isUserOnline(data);
+            const pmText = data.pm || 'Available';
+			const musicText = data.music ? `🎵 ${data.music}` : '';
+			const onlineText = isOnline ? '  • 🟢 Online' : '';
+            chatTargetPm.innerText = `${pmText}${onlineText}\n${musicText}`;
+        });
+    }
+
+    // ========== FIRESTORE WEBRTC VOICE CALL ==========
+    const vcBtn = document.getElementById("voiceCallBtn");
+    const vcModal = document.getElementById("voiceCallModal");
+    const vcTargetAvatar = document.getElementById("vcTargetAvatar");
+    const vcTargetName = document.getElementById("vcTargetName");
+    const vcStatusDot = document.getElementById("vcStatusDot");
+    const vcStatusText = document.getElementById("vcStatusText");
+    const vcTimer = document.getElementById("vcTimer");
+    const vcMuteBtn = document.getElementById("vcMuteBtn");
+    const vcSpeakerBtn = document.getElementById("vcSpeakerBtn");
+    const vcHangupBtn = document.getElementById("vcHangupBtn");
+    const vcAvatarWrap = document.getElementById("vcAvatarWrap");
+    const vcRemoteAudio = document.getElementById("vcRemoteAudio");
+
+    const rtcConfig = {
+        iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
+    };
+
+    let vcPc = null;
+    let vcStream = null;
+    let activeCallId = null;
+    let activeCallRole = null;
+    let unsubCallDoc = null;
+    let unsubRemoteCandidates = null;
+    let unsubIncomingCalls = null;
+    let vcTimerInterval = null;
+    let vcSeconds = 0;
+    let pendingCandidates = [];
+    const seenIncomingCalls = new Set();
+
+    function buildCallId(pinA, pinB) {
+        return [pinA, pinB].map(p => String(p || "").trim().toUpperCase()).filter(Boolean).sort().join("_");
+    }
+
+    function formatVcTime(sec) {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function startVcTimer() {
+        stopVcTimer();
+        vcSeconds = 0;
+        if (vcTimer) vcTimer.textContent = "00:00";
+        vcTimerInterval = setInterval(() => {
+            vcSeconds += 1;
+            if (vcTimer) vcTimer.textContent = formatVcTime(vcSeconds);
+        }, 1000);
+    }
+
+    function stopVcTimer() {
+        if (vcTimerInterval) {
+            clearInterval(vcTimerInterval);
+            vcTimerInterval = null;
+        }
+    }
+
+    function setVcStatus(text, connected) {
+        if (vcStatusText) vcStatusText.textContent = text;
+        if (vcStatusDot) vcStatusDot.classList.toggle("connected", Boolean(connected));
+        if (vcAvatarWrap) vcAvatarWrap.classList.toggle("speaking", Boolean(connected));
+    }
+
+    async function flushPendingCandidates() {
+        if (!vcPc || !vcPc.remoteDescription || !pendingCandidates.length) return;
+        const list = [...pendingCandidates];
+        pendingCandidates = [];
+        for (const c of list) {
+            try {
+                await vcPc.addIceCandidate(new RTCIceCandidate(c));
+            } catch (e) {}
+        }
+    }
+
+    function setupVcPeer(callId, role) {
+        if (vcPc) {
+            vcPc.close();
+            vcPc = null;
+        }
+        pendingCandidates = [];
+        vcPc = new RTCPeerConnection(rtcConfig);
+
+        if (vcStream) {
+            vcStream.getTracks().forEach(track => vcPc.addTrack(track, vcStream));
+        }
+
+        vcPc.ontrack = (ev) => {
+            if (ev.streams && ev.streams[0] && vcRemoteAudio) {
+                vcRemoteAudio.srcObject = ev.streams[0];
+            }
+        };
+
+        const localCol = collection(db, "voice_calls", callId, role === "caller" ? "callerCandidates" : "calleeCandidates");
+        const remoteCol = collection(db, "voice_calls", callId, role === "caller" ? "calleeCandidates" : "callerCandidates");
+
+        vcPc.onicecandidate = async (ev) => {
+            if (ev.candidate) {
+                await addDoc(localCol, ev.candidate.toJSON());
+            }
+        };
+
+        vcPc.onconnectionstatechange = () => {
+            if (!vcPc) return;
+            if (vcPc.connectionState === "connected") {
+                setVcStatus("Terhubung", true);
+                startVcTimer();
+            } else if (vcPc.connectionState === "failed" || vcPc.connectionState === "disconnected") {
+                cleanupVoiceCall(false);
+            }
+        };
+
+        if (unsubRemoteCandidates) unsubRemoteCandidates();
+        unsubRemoteCandidates = onSnapshot(remoteCol, (snap) => {
+            snap.docChanges().forEach(async (change) => {
+                if (change.type === "added") {
+                    const cand = change.doc.data();
+                    if (vcPc && vcPc.remoteDescription) {
+                        try {
+                            await vcPc.addIceCandidate(new RTCIceCandidate(cand));
+                        } catch (e) {}
+                    } else {
+                        pendingCandidates.push(cand);
+                    }
+                }
+            });
+        });
+    }
+
+    async function getMicStream() {
+        return navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+            video: false
+        });
+    }
+
+    async function startVoiceCall() {
+        const receiverPin = currentTargetPin || (activeChatType === "private" ? activeChatId : null);
+        if (!myPin || !receiverPin) {
+            toastError("Voice call tersedia untuk chat kontak personal dengan PIN valid.");
+            return;
+        }
+
+        const callId = buildCallId(myPin, receiverPin);
+        activeCallId = callId;
+        activeCallRole = "caller";
+
+        if (vcTargetName) vcTargetName.textContent = chatTargetName?.innerText || receiverPin;
+        if (vcTargetAvatar) vcTargetAvatar.src = chatTargetAvatar?.src || "fazz.png";
+        if (vcModal) vcModal.classList.remove("hidden");
+        setVcStatus("Memanggil...", false);
+
+        try {
+            vcStream = await getMicStream();
+            setupVcPeer(callId, "caller");
+
+            const offer = await vcPc.createOffer();
+            await vcPc.setLocalDescription(offer);
+
+            await setDoc(doc(db, "voice_calls", callId), {
+                callId,
+                callerPin: myPin,
+                calleePin: receiverPin,
+                callerName: displayName || myPin,
+                callerAvatar: userAvatar || "fazz.png",
+                offer: { type: offer.type, sdp: offer.sdp },
+                answer: null,
+                status: "calling",
+                updatedAt: serverTimestamp()
+            });
+
+            listenActiveCall(callId);
+        } catch (err) {
+            console.error("Error startVoiceCall:", err);
+            toastError("Gagal mengakses mikrofon atau memulai panggilan.");
+            await cleanupVoiceCall(true);
+        }
+    }
+
+    async function acceptVoiceCall(callData) {
+        const callId = callData.callId || buildCallId(callData.callerPin, myPin);
+        activeCallId = callId;
+        activeCallRole = "callee";
+
+        if (vcTargetName) vcTargetName.textContent = callData.callerName || callData.callerPin || "Panggilan Masuk";
+        if (vcTargetAvatar) vcTargetAvatar.src = callData.callerAvatar || "fazz.png";
+        if (vcModal) vcModal.classList.remove("hidden");
+        setVcStatus("Menghubungkan...", false);
+
+        try {
+            vcStream = await getMicStream();
+            setupVcPeer(callId, "callee");
+
+            await vcPc.setRemoteDescription(new RTCSessionDescription(callData.offer));
+            await flushPendingCandidates();
+
+            const answer = await vcPc.createAnswer();
+            await vcPc.setLocalDescription(answer);
+
+            await updateDoc(doc(db, "voice_calls", callId), {
+                answer: { type: answer.type, sdp: answer.sdp },
+                status: "connected",
+                updatedAt: serverTimestamp()
+            });
+
+            setVcStatus("Terhubung", true);
+            startVcTimer();
+            listenActiveCall(callId);
+        } catch (err) {
+            console.error("Error acceptVoiceCall:", err);
+            toastError("Tidak dapat menjawab panggilan.");
+            await cleanupVoiceCall(true);
+        }
+    }
+
+    function listenActiveCall(callId) {
+        if (unsubCallDoc) unsubCallDoc();
+        unsubCallDoc = onSnapshot(doc(db, "voice_calls", callId), async (snap) => {
+            if (!snap.exists()) {
+                cleanupVoiceCall(false);
+                return;
+            }
+            const data = snap.data();
+            if (data.status === "ended") {
+                cleanupVoiceCall(false);
+                return;
+            }
+            if (activeCallRole === "caller" && data.answer && vcPc && !vcPc.currentRemoteDescription) {
+                try {
+                    await vcPc.setRemoteDescription(new RTCSessionDescription(data.answer));
+                    await flushPendingCandidates();
+                    setVcStatus("Terhubung", true);
+                    startVcTimer();
+                } catch (e) {}
+            }
+        });
+    }
+
+    async function cleanupVoiceCall(updateRemote = true) {
+        stopVcTimer();
+        setVcStatus("Panggilan berakhir", false);
+
+        if (unsubCallDoc) { unsubCallDoc(); unsubCallDoc = null; }
+        if (unsubRemoteCandidates) { unsubRemoteCandidates(); unsubRemoteCandidates = null; }
+
+        if (updateRemote && activeCallId) {
+            try {
+                await updateDoc(doc(db, "voice_calls", activeCallId), {
+                    status: "ended",
+                    updatedAt: serverTimestamp()
+                });
+            } catch (e) {}
+        }
+
+        if (vcPc) {
+            vcPc.ontrack = null;
+            vcPc.onicecandidate = null;
+            vcPc.onconnectionstatechange = null;
+            vcPc.close();
+            vcPc = null;
+        }
+
+        if (vcStream) {
+            vcStream.getTracks().forEach(t => t.stop());
+            vcStream = null;
+        }
+
+        if (vcRemoteAudio) vcRemoteAudio.srcObject = null;
+        activeCallId = null;
+        activeCallRole = null;
+        pendingCandidates = [];
+        vcModal?.classList.add("hidden");
+    }
+
+    function watchIncomingCalls() {
+        if (!myPin) return;
+        if (unsubIncomingCalls) unsubIncomingCalls();
+
+        unsubIncomingCalls = onSnapshot(collection(db, "voice_calls"), (snap) => {
+            snap.docChanges().forEach(async (change) => {
+                if (change.type !== "added" && change.type !== "modified") return;
+                const data = change.doc.data();
+                const key = `${change.doc.id}_${data?.status || ""}`;
+                if (!data || activeCallId || seenIncomingCalls.has(key)) return;
+
+                if (data.calleePin === myPin && data.status === "calling" && data.offer) {
+                    seenIncomingCalls.add(key);
+					playRingtone();
+                    const res = await Swal.fire({
+                        ...SWAL_THEME,
+                        icon: "info",
+                        title: "Panggilan Suara Masuk",
+                        text: `${data.callerName || data.callerPin} memanggil Anda...`,
+                        showCancelButton: true,
+                        confirmButtonText: "Terima 📞",
+                        cancelButtonText: "Tolak ✕"
+                    });
+					stopRingtone();
+
+                    if (res.isConfirmed) {
+                        await acceptVoiceCall({ ...data, callId: change.doc.id });
+                    } else {
+                        try {
+                            await updateDoc(doc(db, "voice_calls", change.doc.id), {
+                                status: "ended",
+                                updatedAt: serverTimestamp()
+                            });
+                        } catch (e) {}
+                    }
+                }
+            });
+        });
+    }
+
+    vcBtn?.addEventListener("click", startVoiceCall);
+    vcHangupBtn?.addEventListener("click", () => cleanupVoiceCall(true));
+
+    vcMuteBtn?.addEventListener("click", () => {
+        if (!vcStream) return;
+        const track = vcStream.getAudioTracks()[0];
+        if (!track) return;
+        track.enabled = !track.enabled;
+        const muted = !track.enabled;
+        vcMuteBtn.classList.toggle("active", muted);
+        vcMuteBtn.textContent = muted ? "🔇" : "🎤";
+    });
+
+    vcSpeakerBtn?.addEventListener("click", () => {
+        if (!vcRemoteAudio) return;
+        vcRemoteAudio.muted = !vcRemoteAudio.muted;
+        vcSpeakerBtn.classList.toggle("active", vcRemoteAudio.muted);
+        vcSpeakerBtn.textContent = vcRemoteAudio.muted ? "🔈" : "🔊";
+    });
+	
+	window.fazzSyncMusicStatus = async function(musicText) {
+		if (!myPin) return;
+		try {
+			await updateDoc(doc(db, "users", myPin), { music: musicText || "" });
+		} catch (e) {}
+	};
+	
+	const ringtoneAudio = document.getElementById("ringtoneAudio");
+	function playRingtone() {
+		if (!ringtoneAudio) return;
+		try {
+			ringtoneAudio.currentTime = 0;
+			ringtoneAudio.play().catch(() => {});
+			if ("vibrate" in navigator) {
+				navigator.vibrate([400, 200, 400, 200, 400]);
+			}
+		} catch (e) {}
+	}
+
+	function stopRingtone() {
+		if (!ringtoneAudio) return;
+		try {
+			ringtoneAudio.pause();
+			ringtoneAudio.currentTime = 0;
+			if ("vibrate" in navigator) {
+				navigator.vibrate(0);
+			}
+		} catch (e) {}
+	}
+
+</script>
+
+<!-- ========== PULSEWAVE MUSIC PLAYER SCRIPT ========== -->
+<script>
+    (function initPulseWavePlayer() {
+        const pwTracks = [
+            {
+                title: "Menangis Tanpa Kata",
+                artist: "unknown",
+                duration: "2:39",
+                cover: "fazz_msg.png",
+                src: "MenangisTanpaKata.mp3",
+                liked: true
+            },
+            {
+                title: "Surah Al-Mulk",
+                artist: "Ust. Yusuf Mansyur",
+                duration: "9:36",
+                cover: "murottal.png",
+                src: "al_mulk.mp3",
+                liked: false
+            },
+			{
+                title: "Midnight - Starlight",
+                artist: "Synth Collective",
+                duration: "3:18",
+                cover: "fazz_msg.png",
+                src: "audio2026_11_29.mp3",
+                liked: true
+            }
+        ];
+
+        const audio = document.getElementById("pwAudio");
+        const shell = document.getElementById("pwShell");
+        const coverImg = document.getElementById("pwCoverImg");
+        const trackTitle = document.getElementById("pwTrackTitle");
+        const trackArtist = document.getElementById("pwTrackArtist");
+        const likeBtn = document.getElementById("pwLikeBtn");
+        const playBtn = document.getElementById("pwPlayBtn");
+        const playIcon = document.getElementById("pwPlayIcon");
+        const prevBtn = document.getElementById("pwPrevBtn");
+        const nextBtn = document.getElementById("pwNextBtn");
+        const shuffleBtn = document.getElementById("pwShuffleBtn");
+        const repeatBtn = document.getElementById("pwRepeatBtn");
+        const progressBar = document.getElementById("pwProgressBar");
+        const progressFill = document.getElementById("pwProgressFill");
+        const currentTimeEl = document.getElementById("pwCurrentTime");
+        const totalTimeEl = document.getElementById("pwTotalTime");
+        const volumeSlider = document.getElementById("pwVolumeSlider");
+        const muteBtn = document.getElementById("pwMuteBtn");
+        const playlistPanel = document.getElementById("pwPlaylistPanel");
+        const togglePlaylistBtn = document.getElementById("pwTogglePlaylistBtn");
+        const fileInput = document.getElementById("pwFileInput");
+        const canvas = document.getElementById("pwVisualizer");
+
+        if (!audio || !shell || !canvas) return;
+
+        const ctx = canvas.getContext("2d");
+        let currentIndex = 0;
+        let isPlaying = false;
+        let isShuffle = false;
+        let repeatMode = 0;
+        let isDragging = false;
+        let audioCtx, analyser, source, dataArray;
+
+        function initVisualizer() {
+            if (audioCtx) return;
+            try {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 128;
+                source = audioCtx.createMediaElementSource(audio);
+                source.connect(analyser);
+                analyser.connect(audioCtx.destination);
+                dataArray = new Uint8Array(analyser.frequencyBinCount);
+                drawVisualizer();
+            } catch (err) {}
+        }
+
+        function drawVisualizer() {
+            requestAnimationFrame(drawVisualizer);
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+
+            if (canvas.width !== rect.width * dpr || canvas.height !== rect.height * dpr) {
+                canvas.width = rect.width * dpr;
+                canvas.height = rect.height * dpr;
+            }
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (!analyser || !isPlaying) return;
+
+            analyser.getByteFrequencyData(dataArray);
+            const bars = 32;
+            const step = Math.floor(dataArray.length / bars);
+            const barWidth = (canvas.width / bars) * 0.62;
+            const gap = (canvas.width / bars) * 0.38;
+
+            for (let i = 0; i < bars; i++) {
+                const val = dataArray[i * step] / 255;
+                const barHeight = Math.max(4 * dpr, val * canvas.height * 0.85);
+                const x = i * (barWidth + gap) + gap / 2;
+                const y = canvas.height - barHeight;
+
+                const grad = ctx.createLinearGradient(0, y, 0, canvas.height);
+                grad.addColorStop(0, "#ec4899");
+                grad.addColorStop(1, "#6366f1");
+
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.roundRect(x, y, barWidth, barHeight, 4 * dpr);
+                ctx.fill();
+            }
+        }
+
+        function formatTime(sec) {
+            if (!Number.isFinite(sec) || sec < 0) return "0:00";
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            return `${m}:${s < 10 ? "0" : ""}${s}`;
+        }
+
+        function loadTrack(index, autoplay = false) {
+            currentIndex = (index + pwTracks.length) % pwTracks.length;
+            const track = pwTracks[currentIndex];
+
+            audio.src = track.src;
+            trackTitle.textContent = track.title;
+            trackArtist.textContent = track.artist;
+            coverImg.src = track.cover;
+            totalTimeEl.textContent = track.duration || "0:00";
+            likeBtn.classList.toggle("liked", Boolean(track.liked));
+
+            renderPlaylist();
+            updateMediaSession(track);
+
+            if (autoplay) {
+                playAudio();
+            }
+        }
+
+        async function playAudio() {
+			initVisualizer();
+			if (audioCtx && audioCtx.state === "suspended") {
+				await audioCtx.resume();
+			}
+			try {
+				await audio.play();
+				isPlaying = true;
+				shell.classList.add("playing");
+				playIcon.innerHTML = `<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>`;
+				
+				const currentTrack = pwTracks[currentIndex];
+				const statusLabel = currentTrack
+					? `${currentTrack.title} - ${currentTrack.artist}`
+					: "";
+				if (typeof window.fazzSyncMusicStatus === "function") {
+					window.fazzSyncMusicStatus(statusLabel);
+				}
+			} catch (e) {
+				console.warn("Playback error:", e);
+			}
+		}
+
+		function pauseAudio() {
+			audio.pause();
+			isPlaying = false;
+			shell.classList.remove("playing");
+			playIcon.innerHTML = `<path d="M8 5v14l11-7z"/>`;
+
+			if (typeof window.fazzSyncMusicStatus === "function") {
+				window.fazzSyncMusicStatus("");
+			}
+		}
+
+        function togglePlay() {
+            isPlaying ? pauseAudio() : playAudio();
+        }
+
+        function nextTrack() {
+            if (isShuffle && pwTracks.length > 1) {
+                let next;
+                do {
+                    next = Math.floor(Math.random() * pwTracks.length);
+                } while (next === currentIndex);
+                loadTrack(next, true);
+            } else {
+                loadTrack(currentIndex + 1, true);
+            }
+        }
+
+        function prevTrack() {
+            if (audio.currentTime > 3) {
+                audio.currentTime = 0;
+            } else {
+                loadTrack(currentIndex - 1, true);
+            }
+        }
+
+        function renderPlaylist() {
+            playlistPanel.innerHTML = "";
+            pwTracks.forEach((t, idx) => {
+                const item = document.createElement("div");
+                item.className = `pw-playlist-item ${idx === currentIndex ? "active" : ""}`;
+                item.innerHTML = `
+                    <img class="pw-playlist-thumb" src="${t.cover}" alt="${t.title}" />
+                    <div class="pw-playlist-info">
+                        <div class="pw-playlist-title">${t.title}</div>
+                        <div class="pw-playlist-artist">${t.artist}</div>
+                    </div>
+                    <span class="pw-playlist-duration">${t.duration}</span>
+                `;
+                item.addEventListener("click", () => loadTrack(idx, true));
+                playlistPanel.appendChild(item);
+            });
+        }
+
+        function updateMediaSession(track) {
+            if ("mediaSession" in navigator) {
+                navigator.mediaSession.metadata = new MediaMetadata({
+                    title: track.title,
+                    artist: track.artist,
+                    artwork: [{ src: track.cover, sizes: "512x512", type: "image/jpeg" }]
+                });
+                navigator.mediaSession.setActionHandler("play", playAudio);
+                navigator.mediaSession.setActionHandler("pause", pauseAudio);
+                navigator.mediaSession.setActionHandler("previoustrack", prevTrack);
+                navigator.mediaSession.setActionHandler("nexttrack", nextTrack);
+            }
+        }
+
+        function seekFromClientX(clientX) {
+            const rect = progressBar.getBoundingClientRect();
+            const ratio = Math.min(Math.max((clientX - rect.left) / rect.width, 0), 1);
+            progressFill.style.width = `${ratio * 100}%`;
+            if (Number.isFinite(audio.duration)) {
+                audio.currentTime = ratio * audio.duration;
+            }
+        }
+
+        progressBar.addEventListener("pointerdown", (e) => {
+            isDragging = true;
+            progressBar.classList.add("dragging");
+            progressBar.setPointerCapture(e.pointerId);
+            seekFromClientX(e.clientX);
+        });
+
+        progressBar.addEventListener("pointermove", (e) => {
+            if (!isDragging) return;
+            seekFromClientX(e.clientX);
+        });
+
+        progressBar.addEventListener("pointerup", () => {
+            isDragging = false;
+            progressBar.classList.remove("dragging");
+        });
+
+        audio.addEventListener("loadedmetadata", () => {
+            if (Number.isFinite(audio.duration)) {
+                totalTimeEl.textContent = formatTime(audio.duration);
+                pwTracks[currentIndex].duration = formatTime(audio.duration);
+                renderPlaylist();
+            }
+        });
+
+        audio.addEventListener("timeupdate", () => {
+            if (isDragging || !Number.isFinite(audio.duration)) return;
+            const pct = (audio.currentTime / audio.duration) * 100;
+            progressFill.style.width = `${pct}%`;
+            currentTimeEl.textContent = formatTime(audio.currentTime);
+        });
+
+        audio.addEventListener("ended", () => {
+			if (repeatMode === 2) {
+				audio.currentTime = 0;
+				playAudio();
+			} else if (repeatMode === 1 || currentIndex < pwTracks.length - 1) {
+				nextTrack();
+			} else {
+				pauseAudio();
+				progressFill.style.width = "0%";
+				audio.currentTime = 0;
+			}
+		});
+
+        playBtn.addEventListener("click", togglePlay);
+        nextBtn.addEventListener("click", nextTrack);
+        prevBtn.addEventListener("click", prevTrack);
+
+        shuffleBtn.addEventListener("click", () => {
+            isShuffle = !isShuffle;
+            shuffleBtn.classList.toggle("active", isShuffle);
+        });
+
+        repeatBtn.addEventListener("click", () => {
+            repeatMode = (repeatMode + 1) % 3;
+            repeatBtn.classList.toggle("active", repeatMode > 0);
+            repeatBtn.title = repeatMode === 2 ? "Ulangi 1 Lagu" : repeatMode === 1 ? "Ulangi Semua" : "Ulangi Mati";
+        });
+
+        likeBtn.addEventListener("click", () => {
+            pwTracks[currentIndex].liked = !pwTracks[currentIndex].liked;
+            likeBtn.classList.toggle("liked", pwTracks[currentIndex].liked);
+        });
+
+        volumeSlider.addEventListener("input", (e) => {
+            audio.volume = parseFloat(e.target.value);
+            audio.muted = audio.volume === 0;
+        });
+
+        muteBtn.addEventListener("click", () => {
+            audio.muted = !audio.muted;
+            volumeSlider.value = audio.muted ? 0 : audio.volume || 0.8;
+        });
+
+        togglePlaylistBtn.addEventListener("click", () => {
+            playlistPanel.classList.toggle("open");
+            togglePlaylistBtn.classList.toggle("active");
+        });
+
+        fileInput.addEventListener("change", (e) => {
+            const files = Array.from(e.target.files || []);
+            if (!files.length) return;
+
+            files.forEach((file) => {
+                const cleanName = file.name.replace(/\.[^/.]+$/, "");
+                pwTracks.push({
+                    title: cleanName,
+                    artist: "File Lokal",
+                    duration: "--:--",
+                    cover: "fazz_msg.png",
+                    src: URL.createObjectURL(file),
+                    liked: false
+                });
+            });
+
+            loadTrack(pwTracks.length - files.length, true);
+            playlistPanel.classList.add("open");
+            togglePlaylistBtn.classList.add("active");
+        });
+
+        audio.volume = parseFloat(volumeSlider.value);
+        loadTrack(0, false);
+    })();
+	
+	/* ========== CHAT AI (VANILLA JS) — terhubung ke API ========== */
+	(function initChatAi() {
+		const API_URL = 'https://pmd-sirampog.vercel.app/api/chatai';
+
+		const form     = document.getElementById('chatAiForm');
+		const input    = document.getElementById('chatAiInput');
+		const list     = document.getElementById('chatAiMessages');
+		const clearBtn = document.getElementById('clearChatAiBtn');
+		if (!form || !input || !list) return;
+
+		let isSending = false; // setara this.chatLoading
+
+		// ---- Scroll ke bawah ----
+		function scrollToBottom() {
+			list.scrollTop = list.scrollHeight;
+		}
+
+		// ---- Render bubble pesan ----
+		// sender: 'user' | 'fazz'
+		function appendMessage(text, sender) {
+			const wrap = document.createElement('div');
+			wrap.className = sender === 'user'
+				? 'flex flex-col items-end'
+				: 'flex flex-col items-start';
+
+			const bubble = document.createElement('div');
+			bubble.className = sender === 'user'
+				? 'max-w-[85%] rounded-2xl rounded-br-none px-3.5 py-2.5 text-sm leading-relaxed bg-emerald-600 text-white shadow-md'
+				: 'max-w-[85%] rounded-2xl rounded-bl-none px-3.5 py-2.5 text-sm leading-relaxed bg-slate-800 text-slate-200 border border-slate-700 shadow-md';
+
+			const label = document.createElement('div');
+			label.className = 'text-[10px] font-semibold mb-1 opacity-75';
+			label.textContent = sender === 'user' ? 'Anda' : 'Fazz (Fazza)';
+
+			const body = document.createElement('div');
+			body.className = 'whitespace-pre-wrap';
+			body.textContent = text;
+
+			bubble.appendChild(label);
+			bubble.appendChild(body);
+			wrap.appendChild(bubble);
+			list.appendChild(wrap);
+			scrollToBottom();
+		}
+
+		// ---- Indikator "sedang mengetik" ----
+		function showTyping() {
+			if (document.getElementById('chatAiTyping')) return;
+			const el = document.createElement('div');
+			el.id = 'chatAiTyping';
+			el.className = 'flex items-start';
+			el.innerHTML = `
+				<div class="bg-slate-800 border border-slate-700 rounded-2xl rounded-bl-none px-4 py-3 text-slate-400 text-xs flex items-center space-x-2">
+					<div class="w-2 h-2 rounded-full bg-emerald-400 animate-bounce"></div>
+					<div class="w-2 h-2 rounded-full bg-emerald-400 animate-bounce" style="animation-delay:.2s"></div>
+					<div class="w-2 h-2 rounded-full bg-emerald-400 animate-bounce" style="animation-delay:.4s"></div>
+					<span class="ml-1">Fazz sedang merespons...</span>
+				</div>`;
+			list.appendChild(el);
+			scrollToBottom();
+		}
+
+		function hideTyping() {
+			document.getElementById('chatAiTyping')?.remove();
+		}
+
+		// ---- Inti: kirim pesan (setara sendChatMessage Alpine) ----
+		async function sendChatMessage() {
+			if (isSending) return; // cegah double-submit
+
+			const question = input.value.trim();
+			if (!question) return;
+
+			// 1) Tampilkan pesan user
+			appendMessage(question, 'user');
+			input.value = '';
+
+			// 2) Set loading state
+			isSending = true;
+			showTyping();
+
+			try {
+				// 3) Panggil API
+				const response = await fetch(API_URL, {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ question })
+				});
+
+				if (!response.ok) {
+					throw new Error(`HTTP error! status: ${response.status}`);
+				}
+
+				const data = await response.json();
+				const reply = data.reply || 'Maaf, Fazz belum bisa menjawab saat ini. 🙏';
+
+				hideTyping();
+				appendMessage(reply, 'fazz');
+
+			} catch (error) {
+				console.error('Error Chat AI:', error);
+				hideTyping();
+				appendMessage('Maaf, terjadi kendala koneksi. Silakan coba sebentar lagi ya. 🙏', 'fazz');
+
+			} finally {
+				// 4) Reset loading state
+				isSending = false;
+				scrollToBottom();
+			}
+		}
+
+		// ---- Event: submit form (Enter / tombol Kirim) ----
+		form.addEventListener('submit', (e) => {
+			e.preventDefault();
+			sendChatMessage();
+		});
+
+		// ---- Event: Chat Baru ----
+		clearBtn?.addEventListener('click', () => {
+			if (isSending) return;
+			list.innerHTML = '';
+			appendMessage("Assalamu'alaikum! Ada yang bisa Fazz bantu?", 'fazz');
+		});
+
+		// ---- Sapaan awal ----
+		if (!list.children.length) {
+			appendMessage("Assalamu'alaikum! Ada yang bisa Fazz bantu?", 'fazz');
+		}
+
+		// Expose (opsional, jika ingin dipanggil dari luar)
+		window.sendChatMessage = sendChatMessage;
+	})();
+
+</script>
+<script>
+// Navigasi tab bawah: Kontak, Grup Saya, dan Music Player.
+(function initHomeTabs() {
+  const tabButtons = document.querySelectorAll('[data-home-tab]');
+  const tabPanels = {
+    contacts: document.getElementById('tabContacts'),
+    groups: document.getElementById('tabGroups'),
+    music: document.getElementById('tabMusic'),
+	chatai: document.getElementById('chatAI')
+  };
+
+  function activateHomeTab(tabName) {
+    Object.entries(tabPanels).forEach(([name, panel]) => {
+      if (!panel) return;
+      panel.classList.toggle('hidden', name !== tabName);
+    });
+
+    tabButtons.forEach(button => {
+      const active = button.dataset.homeTab === tabName;
+      button.classList.toggle('text-emerald-400', active);
+      button.classList.toggle('text-slate-500', !active);
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+  }
+
+  tabButtons.forEach(button => {
+    button.addEventListener('click', () => activateHomeTab(button.dataset.homeTab));
+  });
+
+  activateHomeTab('contacts');
+})();
+
+const photoViewer = document.getElementById('photoViewer');
+const photoViewerImg = document.getElementById('photoViewerImg');
+const closePhotoViewer = document.getElementById('closePhotoViewer');
+
+function openPhoto(src) {
+    if (!src || src.includes('pravatar.cc')) return; 
+    photoViewerImg.src = src;
+    photoViewer.classList.remove('hidden');
+    setTimeout(() => photoViewer.classList.add('show'), 10);
+}
+
+function closePhoto() {
+    photoViewer.classList.remove('show');
+    setTimeout(() => {
+        photoViewer.classList.add('hidden');
+        photoViewerImg.src = '';
+    }, 300);
+}
+
+closePhotoViewer.addEventListener('click', closePhoto);
+photoViewer.addEventListener('click', (e) => {if (e.target === photoViewer) closePhoto();});
+document.addEventListener('keydown', (e) => {if (e.key === 'Escape' && !photoViewer.classList.contains('hidden')) closePhoto();});
+
+myAvatar.style.cursor = 'pointer';
+myAvatar.addEventListener('click', (e) => {e.stopPropagation(); openPhoto(myAvatar.src);});
+
+(function initVoiceCallModule() {
+    const callBtn = document.getElementById("voiceCallBtn");
+    const modal = document.getElementById("voiceCallModal");
+    const targetAvatar = document.getElementById("vcTargetAvatar");
+    const targetName = document.getElementById("vcTargetName");
+    const statusDot = document.getElementById("vcStatusDot");
+    const statusText = document.getElementById("vcStatusText");
+    const timerEl = document.getElementById("vcTimer");
+    const muteBtn = document.getElementById("vcMuteBtn");
+    const speakerBtn = document.getElementById("vcSpeakerBtn");
+    const hangupBtn = document.getElementById("vcHangupBtn");
+    const avatarWrap = document.getElementById("vcAvatarWrap");
+    const remoteAudio = document.getElementById("vcRemoteAudio");
+
+    if (!callBtn || !modal) return;
+
+    let localStream = null;
+    let peerConnection = null;
+    let timerInterval = null;
+    let secondsElapsed = 0;
+    let isMuted = false;
+    let isSpeakerMuted = false;
+
+    const rtcConfig = {
+        iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
+    };
+
+    function formatDuration(totalSec) {
+        const mins = Math.floor(totalSec / 60);
+        const secs = totalSec % 60;
+        return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function startTimer() {
+        stopTimer();
+        secondsElapsed = 0;
+        timerEl.textContent = "00:00";
+        timerInterval = setInterval(() => {
+            secondsElapsed += 1;
+            timerEl.textContent = formatDuration(secondsElapsed);
+        }, 1000);
+    }
+
+    function stopTimer() {
+        if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+    }
+
+    function setCallState(stateLabel, connected) {
+        statusText.textContent = stateLabel;
+        statusDot.classList.toggle("connected", Boolean(connected));
+        avatarWrap.classList.toggle("speaking", Boolean(connected && !isMuted));
+    }
+
+    async function startCall() {
+        const headerName = document.getElementById("chatTargetName")?.textContent?.trim() || "Kontak";
+        const headerAvatar = document.getElementById("chatTargetAvatar")?.src || "fazz.png";
+
+        targetName.textContent = headerName;
+        targetAvatar.src = headerAvatar;
+        isMuted = false;
+        isSpeakerMuted = false;
+        muteBtn.classList.remove("active");
+        speakerBtn.classList.remove("active");
+        muteBtn.textContent = "🎤";
+        speakerBtn.textContent = "🔊";
+
+        modal.classList.remove("hidden");
+        setCallState("Meminta akses mikrofon...", false);
+
+        try {
+            localStream = await navigator.mediaDevices.getUserMedia({
+                audio: {
+                    echoCancellation: true,
+                    noiseSuppression: true,
+                    autoGainControl: true
+                },
+                video: false
+            });
+
+            peerConnection = new RTCPeerConnection(rtcConfig);
+            localStream.getTracks().forEach((track) => {
+                peerConnection.addTrack(track, localStream);
+            });
+
+            peerConnection.ontrack = (event) => {
+                if (event.streams && event.streams[0]) {
+                    remoteAudio.srcObject = event.streams[0];
+                }
+            };
+
+            peerConnection.onconnectionstatechange = () => {
+                const state = peerConnection?.connectionState;
+                if (state === "connected") {
+                    setCallState("Terhubung", true);
+                    startTimer();
+                } else if (state === "failed" || state === "disconnected") {
+                    setCallState("Koneksi terputus", false);
+                }
+            };
+
+            const offer = await peerConnection.createOffer();
+            await peerConnection.setLocalDescription(offer);
+
+            // Hubungkan event ini ke kanal signaling Anda (WebSocket / Firestore / backend)
+            window.dispatchEvent(new CustomEvent("fazz:voice-offer", {
+                detail: { targetName: headerName, offer }
+            }));
+
+            setCallState("Menunggu jawaban...", false);
+            startTimer();
+        } catch (err) {
+            endCall();
+            if (window.Swal) {
+                Swal.fire({
+                    customClass: { popup: "pmd-swal" },
+                    icon: "error",
+                    title: "Gagal Memulai Panggilan",
+                    text: "Pastikan izin mikrofon diberikan dan situs dibuka lewat HTTPS atau localhost."
+                });
+            }
+        }
+    }
+
+    function endCall() {
+        stopTimer();
+        setCallState("Panggilan berakhir", false);
+
+        if (peerConnection) {
+            peerConnection.ontrack = null;
+            peerConnection.onconnectionstatechange = null;
+            peerConnection.close();
+            peerConnection = null;
+        }
+
+        if (localStream) {
+            localStream.getTracks().forEach((track) => track.stop());
+            localStream = null;
+        }
+
+        remoteAudio.srcObject = null;
+        modal.classList.add("hidden");
+    }
+
+    muteBtn.addEventListener("click", () => {
+        if (!localStream) return;
+        isMuted = !isMuted;
+        localStream.getAudioTracks().forEach((track) => {
+            track.enabled = !isMuted;
+        });
+        muteBtn.classList.toggle("active", isMuted);
+        muteBtn.textContent = isMuted ? "🔇" : "🎤";
+        avatarWrap.classList.toggle("speaking", !isMuted);
+    });
+
+    speakerBtn.addEventListener("click", () => {
+        isSpeakerMuted = !isSpeakerMuted;
+        remoteAudio.muted = isSpeakerMuted;
+        speakerBtn.classList.toggle("active", isSpeakerMuted);
+        speakerBtn.textContent = isSpeakerMuted ? "🔈" : "🔊";
+    });
+
+    callBtn.addEventListener("click", startCall);
+    hangupBtn.addEventListener("click", endCall);
+})();
+	
+document.addEventListener('keydown', function(e) {
+  if (e.ctrlKey && (e.key === 'u' || e.key === 'U')) {e.preventDefault();return false;}
+  if (e.ctrlKey && e.shiftKey && (e.key === 'i' || e.key === 'I')) {e.preventDefault();return false;}
+  if (e.ctrlKey && e.shiftKey && (e.key === 'j' || e.key === 'J')) {e.preventDefault();return false;}
+  if (e.ctrlKey && e.shiftKey && (e.key === 'c' || e.key === 'C')) {e.preventDefault();return false;}
+  if (e.key === 'F12') {e.preventDefault();return false;}
+});
+</script>
+
+</body>
+</html>
