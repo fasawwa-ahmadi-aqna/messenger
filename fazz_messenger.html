@@ -289,6 +289,45 @@
             #appContainer { border-radius: 0; }
             .home-tab-btn { min-height: 60px; }
         }
+		.vc-card-video {
+			max-width: 360px;
+			padding: 16px;
+			gap: 10px;
+		}
+		.vc-video-stage {
+			position: relative;
+			width: 100%;
+			aspect-ratio: 4 / 3;
+			border-radius: 18px;
+			overflow: hidden;
+			background: #090d16;
+			border: 1px solid rgba(148, 163, 184, 0.2);
+		}
+		.vc-remote-video {
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+			display: block;
+		}
+		.vc-local-video {
+			position: absolute;
+			right: 10px;
+			bottom: 10px;
+			width: 88px;
+			aspect-ratio: 3 / 4;
+			border-radius: 12px;
+			object-fit: cover;
+			border: 2px solid rgba(34, 197, 94, 0.65);
+			box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+			background: #1e293b;
+		}
+		.vc-local-video.mirrored {
+			transform: scaleX(-1);
+		}
+		.vc-controls-video {
+			flex-wrap: wrap;
+			gap: 10px;
+		}
     </style>
     <style>
         @keyframes rainbow-bg-shift {0% {background-position: 0% 50%;}50% {background-position: 100% 50%;}100% {background-position: 0% 50%;}}
@@ -753,6 +792,7 @@
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
+
 .pw-playlist-del {
   flex-shrink: 0;
   width: 26px;
@@ -772,6 +812,7 @@
   color: #fff;
   transform: scale(1.08);
 }
+
 /* Item aktif — indikator now playing */
 .pw-playlist-item.active {
   background: linear-gradient(90deg, rgba(236, 72, 153, 0.14), rgba(99, 102, 241, 0.08));
@@ -1263,6 +1304,10 @@
                     <div class="pm text-[11px] text-slate-400 truncate" id="chatTargetPm">Status...</div>
                     <div id="typingIndicator" class="text-[10px] text-emerald-400 font-medium hidden animate-pulse">Sedang mengetik...</div>
                 </div>
+				<button type="button" id="videoCallBtn" title="Panggilan Video" aria-label="Panggilan Video"
+						class="bg-orange-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 w-8 h-8 rounded-lg text-sm flex items-center justify-center transition-all active:scale-95">
+					📹
+				</button>
 				<button type="button" id="voiceCallBtn" title="Panggilan Suara" aria-label="Panggilan Suara"
 						class="bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 w-8 h-8 rounded-lg text-sm flex items-center justify-center transition-all active:scale-95">
 					📞
@@ -1324,6 +1369,37 @@
 		</div>
 		<audio id="vcRemoteAudio" autoplay playsinline></audio>
 	</div>
+	
+	<!-- Panel Overlay Video Call -->
+	<div id="videoCallModal" class="vc-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="vidTargetName">
+		<div class="vc-card vc-card-video">
+			<div class="vc-top-badge">
+				<span class="vc-live-dot" id="vidStatusDot"></span>
+				<span id="vidStatusText">Menghubungkan...</span>
+			</div>
+
+			<div class="vc-video-stage">
+				<video id="vidRemoteVideo" class="vc-remote-video" autoplay playsinline></video>
+				<video id="vidLocalVideo" class="vc-local-video mirrored" autoplay playsinline muted></video>
+			</div>
+
+			<div class="flex items-center justify-between w-full px-1">
+				<div class="flex items-center gap-2 min-w-0">
+					<img id="vidTargetAvatar" src="" alt="Avatar Video" class="w-7 h-7 rounded-full object-cover bg-slate-800 shrink-0">
+					<span class="vc-name text-sm truncate" id="vidTargetName">Nama Kontak</span>
+				</div>
+				<div class="vc-timer m-0 shrink-0" id="vidTimer">00:00</div>
+			</div>
+
+			<div class="vc-controls vc-controls-video">
+				<button type="button" id="vidMuteBtn" class="vc-btn" title="Bisukan Mikrofon" aria-label="Bisukan Mikrofon">🎤</button>
+				<button type="button" id="vidCamToggleBtn" class="vc-btn" title="Kamera On/Off" aria-label="Kamera On/Off">📷</button>
+				<button type="button" id="vidSwitchCamBtn" class="vc-btn" title="Ganti Kamera" aria-label="Ganti Kamera">🔄</button>
+				<button type="button" id="vidSpeakerBtn" class="vc-btn" title="Bisukan Audio Lawan" aria-label="Bisukan Audio Lawan">🔊</button>
+				<button type="button" id="vidHangupBtn" class="vc-btn vc-btn-hangup" title="Akhiri Video Call" aria-label="Akhiri Video Call">📵</button>
+			</div>
+		</div>
+	</div>
 
     <!-- App Logic Script -->
 <script type="module">
@@ -1377,215 +1453,215 @@
     // ========== AYAT ==========
     const AYAT_LIST = [
         { arabic: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", translation: "Dengan menyebut nama Allah Yang Maha Pengasih, Maha Penyayang.", source: "QS. Al-Fatihah: 1" },
-			{ arabic: "وَمَنْ يَتَّقِ اللَّهَ يَجْعَلْ لَهُ مَخْرَجًا", translation: "Dan barangsiapa bertakwa kepada Allah, niscaya Dia akan membukakan jalan keluar baginya.", source: "QS. At-Talaq: 2" },
-			{ arabic: "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا", translation: "Maka sesungguhnya bersama kesulitan ada kemudahan.", source: "QS. Al-Insyirah: 5" },
-			{ arabic: "إِنَّ مَعَ الْعُسْرِ يُسْرًا", translation: "Sesungguhnya bersama kesulitan ada kemudahan.", source: "QS. Al-Insyirah: 6" },
-			{ arabic: "وَاصْبِرْ فَإِنَّ اللَّهَ لَا يُضِيعُ أَجْرَ الْمُحْسِنِينَ", translation: "Dan bersabarlah, sesungguhnya Allah tidak menyia-nyiakan pahala orang-orang yang berbuat baik.", source: "QS. Hud: 115" },
-			{ arabic: "إِنَّ اللَّهَ مَعَ الصَّابِرِينَ", translation: "Sesungguhnya Allah bersama orang-orang yang sabar.", source: "QS. Al-Baqarah: 153" },
-			{ arabic: "وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰ", translation: "Dan sungguh, kelak Tuhanmu pasti memberikan karunia-Nya kepadamu, sehingga engkau menjadi puas.", source: "QS. Ad-Duha: 5" },
-			{ arabic: "فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ", translation: "Maka ingatlah kepada-Ku, Aku pun akan ingat kepadamu. Bersyukurlah kepada-Ku, dan janganlah kamu mengingkari nikmat-Ku.", source: "QS. Al-Baqarah: 152" },
-			{ arabic: "وَمَنْ تَوَكَّلَ عَلَى اللَّهِ فَهُوَ حَسْبُهُ", translation: "Dan barangsiapa bertawakal kepada Allah, niscaya Allah akan mencukupkan keperluannya.", source: "QS. At-Talaq: 3" },
-			{ arabic: "لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا", translation: "Allah tidak membebani seseorang melainkan sesuai dengan kesanggupannya.", source: "QS. Al-Baqarah: 286" },
-			{ arabic: "إِنَّ الصَّلَاةَ تَنْهَىٰ عَنِ الْفَحْشَاءِ وَالْمُنكَرِ", translation: "Sesungguhnya shalat itu mencegah dari (perbuatan) keji dan mungkar.", source: "QS. Al-Ankabut: 45" },
-			{ arabic: "وَهُوَ مَعَكُمْ أَيْنَ مَا كُنتُمْ", translation: "Dan Dia bersama kamu di mana saja kamu berada.", source: "QS. Al-Hadid: 4" },
-			{ arabic: "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً", translation: "Ya Tuhan kami, berilah kami kebaikan di dunia dan kebaikan di akhirat.", source: "QS. Al-Baqarah: 201" },
-			{ arabic: "وَاعْتَصِمُوا بِحَبْلِ اللَّهِ جَمِيعًا وَلَا تَفَرَّقُوا", translation: "Dan berpegangteguhlah kamu semuanya pada tali (agama) Allah, dan janganlah kamu bercerai-berai.", source: "QS. Ali 'Imran: 103" },
-			{ arabic: "إِنَّ اللَّهَ يُحِبُّ الْمُتَوَكِّلِينَ", translation: "Sesungguhnya Allah menyukai orang-orang yang bertawakal kepada-Nya.", source: "QS. Ali 'Imran: 159" },
-			{ arabic: "وَقُل رَّبِّ زِدْنِي عِلْمًا", translation: "Dan katakanlah, 'Ya Tuhanku, tambahkanlah ilmu kepadaku.'", source: "QS. Ta-Ha: 114" },
-			{ arabic: "رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي", translation: "Ya Tuhanku, lapangkanlah dadaku, dan mudahkanlah untukku urusanku.", source: "QS. Ta-Ha: 25-26" },
-			{ arabic: "وَاللَّهُ خَيْرُ الرَّازِقِينَ", translation: "Dan Allah adalah sebaik-baik pemberi rezeki.", source: "QS. Al-Jumu'ah: 11" },
-			{ arabic: "إِنَّ اللَّهَ لَا يُغَيِّرُ مَا بِقَوْمٍ حَتَّىٰ يُغَيِّرُوا مَا بِأَنفُسِهِمْ", translation: "Sesungguhnya Allah tidak akan mengubah keadaan suatu kaum sebelum mereka mengubah keadaan diri mereka sendiri.", source: "QS. Ar-Ra'd: 11" },
-			{ arabic: "وَلَا تَيْأَسُوا مِن رَّوْحِ اللَّهِ", translation: "Dan janganlah kamu berputus asa dari rahmat Allah.", source: "QS. Yusuf: 87" },
-			{ arabic: "وَعَسَىٰ أَن تَكْرَهُوا شَيْئًا وَهُوَ خَيْرٌ لَّكُمْ", translation: "Dan boleh jadi kamu membenci sesuatu, padahal itu baik bagimu.", source: "QS. Al-Baqarah: 216" },
-			{ arabic: "إِنَّ اللَّهَ غَفُورٌ رَّحِيمٌ", translation: "Sesungguhnya Allah Maha Pengampun lagi Maha Penyayang.", source: "QS. Al-Baqarah: 173" },
-			{ arabic: "وَاللَّهُ يُحِبُّ الصَّابِرِينَ", translation: "Dan Allah mencintai orang-orang yang sabar.", source: "QS. Ali 'Imran: 146" },
-			{ arabic: "وَمَا تَوْفِيقِي إِلَّا بِاللَّهِ ۚ عَلَيْهِ تَوَكَّلْتُ وَإِلَيْهِ أُنِيبُ", translation: "Dan keberhasilanku hanya karena pertolongan Allah. Kepada-Nya aku bertawakal dan kepada-Nya aku kembali.", source: "QS. Hud: 88" },
-			{ arabic: "رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا", translation: "Ya Tuhan kami, janganlah Engkau condongkan hati kami kepada kesesatan setelah Engkau berikan petunjuk kepada kami.", source: "QS. Ali 'Imran: 8" },
-			{ arabic: "وَأَن لَّيْسَ لِلْإِنسَانِ إِلَّا مَا سَعَىٰ", translation: "Dan bahwa manusia hanya memperoleh apa yang telah diusahakannya.", source: "QS. An-Najm: 39" },
-			{ arabic: "فَاسْتَقِمْ كَمَا أُمِرْتَ", translation: "Maka tetaplah engkau di jalan yang lurus sebagaimana diperintahkan kepadamu.", source: "QS. Hud: 112" },
-			{ arabic: "يَا أَيُّهَا الَّذِينَ آمَنُوا اسْتَعِينُوا بِالصَّبْرِ وَالصَّلَاةِ", translation: "Wahai orang-orang yang beriman, mintalah pertolongan dengan sabar dan shalat.", source: "QS. Al-Baqarah: 153" },
-			{ arabic: "اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ", translation: "Allah, tidak ada tuhan selain Dia, Yang Maha Hidup, Yang terus-menerus mengurus (makhluk-Nya).", source: "QS. Al-Baqarah: 255" },
-			{ arabic: "وَمَن يُؤْمِن بِاللَّهِ يَهْدِ قَلْبَهُ", translation: "Dan barangsiapa beriman kepada Allah, niscaya Dia akan memberi petunjuk ke dalam hatinya.", source: "QS. At-Taghabun: 11" },
-			{ arabic: "إِنَّ اللَّهَ مَعَ الَّذِينَ اتَّقَوا وَّالَّذِينَ هُم مُّحْسِنُونَ", translation: "Sesungguhnya Allah bersama orang-orang yang bertakwa dan orang-orang yang berbuat kebaikan.", source: "QS. An-Nahl: 128" },
-			{ arabic: "وَلَا تَهِنُوا وَلَا تَحْزَنُوا وَأَنتُمُ الْأَعْلَوْنَ إِن كُنتُم مُّؤْمِنِينَ", translation: "Dan janganlah kamu merasa lemah dan jangan bersedih, sebab kamu paling tinggi derajatnya jika kamu beriman.", source: "QS. Ali 'Imran: 139" },
-			{ arabic: "وَمَن يَتَّقِ اللَّهَ يَجْعَل لَّهُ مِنْ أَمْرِهِ يُسْرًا", translation: "Dan barangsiapa bertakwa kepada Allah, niscaya Dia menjadikan kemudahan baginya dalam urusannya.", source: "QS. At-Talaq: 4" },
-			{ arabic: "وَمَا خَلَقْتُ الْجِنَّ وَالْإِنسَ إِلَّا لِيَعْبُدُونِ", translation: "Dan Aku tidak menciptakan jin dan manusia melainkan supaya mereka menyembah-Ku.", source: "QS. Az-Zariyat: 56" },
-			{ arabic: "كُلُّ نَفْسٍ ذَائِقَةُ الْمَوْتِ", translation: "Setiap yang bernyawa akan merasakan mati.", source: "QS. Ali 'Imran: 185" },
-			{ arabic: "وَاللَّهُ خَلَقَكُم مِّن تُرَابٍ ثُمَّ مِن نُّطْفَةٍ", translation: "Dan Allah menciptakan kamu dari tanah, kemudian dari air mani.", source: "QS. An-Najm: 32" },
-			{ arabic: "وَهُوَ الَّذِي يَبْدَأُ الْخَلْقَ ثُمَّ يُعِيدُهُ", translation: "Dan Dialah yang memulai penciptaan, kemudian mengulanginya.", source: "QS. Al-Anbiya: 104" },
-			{ arabic: "وَلَقَدْ كَرَّمْنَا بَنِي آدَمَ", translation: "Dan sungguh, Kami telah memuliakan anak cucu Adam.", source: "QS. Al-Isra: 70" },
-			{ arabic: "وَاللَّهُ أَخْرَجَكُم مِّن بُطُونِ أُمَّهَاتِكُمْ لَا تَعْلَمُونَ شَيْئًا", translation: "Dan Allah mengeluarkan kamu dari perut ibumu dalam keadaan tidak mengetahui sesuatu pun.", source: "QS. An-Nahl: 78" },
-			{ arabic: "وَاللَّهُ جَعَلَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا", translation: "Dan Allah menjadikan bagimu pasangan (suami atau istri) dari jenis kamu sendiri.", source: "QS. An-Nahl: 72" },
-			{ arabic: "وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا", translation: "Dan di antara tanda-tanda kekuasaan-Nya, Dia menciptakan untukmu pasangan dari jenismu sendiri, agar kamu merasa tenteram kepadanya.", source: "QS. Ar-Rum: 21" },
-			{ arabic: "وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً", translation: "Dan Dia menjadikan rasa kasih dan sayang di antara kamu.", source: "QS. Ar-Rum: 21" },
-			{ arabic: "وَأَطِيعُوا اللَّهَ وَرَسُولَهُ وَلَا تَنَازَعُوا فَتَفْشَلُوا", translation: "Dan taatlah kamu kepada Allah dan Rasul-Nya, dan janganlah kamu berbantah-bantahan yang menyebabkan kamu menjadi gentar.", source: "QS. Al-Anfal: 46" },
-			{ arabic: "إِنَّمَا الْمُؤْمِنُونَ إِخْوَةٌ", translation: "Sesungguhnya orang-orang mukmin itu bersaudara.", source: "QS. Al-Hujurat: 10" },
-			{ arabic: "وَتَعَاوَنُوا عَلَى الْبِرِّ وَالتَّقْوَىٰ", translation: "Dan tolong-menolonglah kamu dalam (mengerjakan) kebajikan dan takwa.", source: "QS. Al-Ma'idah: 2" },
-			{ arabic: "وَلَا تَعَاوَنُوا عَلَى الْإِثْمِ وَالْعُدْوَانِ", translation: "Dan jangan tolong-menolong dalam berbuat dosa dan permusuhan.", source: "QS. Al-Ma'idah: 2" },
-			{ arabic: "وَاتَّقُوا اللَّهَ ۖ إِنَّ اللَّهَ شَدِيدُ الْعِقَابِ", translation: "Dan bertakwalah kepada Allah. Sesungguhnya Allah sangat berat siksaan-Nya.", source: "QS. Al-Ma'idah: 2" },
-			{ arabic: "وَلَا تَقْتُلُوا أَنفُسَكُمْ ۚ إِنَّ اللَّهَ كَانَ بِكُمْ رَحِيمًا", translation: "Dan janganlah kamu membunuh dirimu. Sungguh, Allah Maha Penyayang kepadamu.", source: "QS. An-Nisa: 29" },
-			{ arabic: "وَمَن يَعْمَلْ سُوءًا أَوْ يَظْلِمْ نَفْسَهُ ثُمَّ يَسْتَغْفِرِ اللَّهَ يَجِدِ اللَّهَ غَفُورًا رَّحِيمًا", translation: "Dan barangsiapa berbuat kejahatan atau menganiaya dirinya, kemudian memohon ampunan kepada Allah, niscaya Dia akan mendapati Allah Maha Pengampun, Maha Penyayang.", source: "QS. An-Nisa: 110" },
-			{ arabic: "إِنَّ اللَّهَ لَا يَظْلِمُ مِثْقَالَ ذَرَّةٍ", translation: "Sesungguhnya Allah tidak menganiaya seseorang walau sebesar biji zarah pun.", source: "QS. An-Nisa: 40" },
-			{ arabic: "وَلَا تَقْرَبُوا الْفَوَاحِشَ مَا ظَهَرَ مِنْهَا وَمَا بَطَنَ", translation: "Dan janganlah kamu mendekati perbuatan keji, baik yang terlihat maupun yang tersembunyi.", source: "QS. Al-An'am: 151" },
-			{ arabic: "وَلَا تَقْتُلُوا أَوْلَادَكُم مِّنْ إِمْلَاقٍ", translation: "Dan janganlah kamu membunuh anak-anakmu karena takut miskin.", source: "QS. Al-An'am: 151" },
-			{ arabic: "وَلَا تَقْرَبُوا مَالَ الْيَتِيمِ إِلَّا بِالَّتِي هِيَ أَحْسَنُ", translation: "Dan janganlah kamu mendekati harta anak yatim, kecuali dengan cara yang lebih baik.", source: "QS. Al-An'am: 152" },
-			{ arabic: "وَأَوْفُوا الْكَيْلَ وَالْمِيزَانَ بِالْقِسْطِ", translation: "Dan sempurnakanlah takaran dan timbangan dengan adil.", source: "QS. Al-An'am: 152" },
-			{ arabic: "وَإِذَا قُلْتُمْ فَاعْدِلُوا وَلَوْ كَانَ ذَا قُرْبَىٰ", translation: "Dan apabila kamu berkata, maka hendaklah kamu berlaku adil, meskipun dia adalah kerabatmu.", source: "QS. Al-An'am: 152" },
-			{ arabic: "وَأَنَّ هَٰذَا صِرَاطِي مُسْتَقِيمًا فَاتَّبِعُوهُ", translation: "Dan sesungguhnya inilah jalan-Ku yang lurus, maka ikutilah dia.", source: "QS. Al-An'am: 153" },
-			{ arabic: "إِنَّ اللَّهَ يَأْمُرُ بِالْعَدْلِ وَالْإِحْسَانِ", translation: "Sesungguhnya Allah menyuruh (kamu) berlaku adil dan berbuat kebajikan.", source: "QS. An-Nahl: 90" },
-			{ arabic: "وَإِيتَاءِ ذِي الْقُرْبَىٰ وَيَنْهَىٰ عَنِ الْفَحْشَاءِ وَالْمُنكَرِ وَالْبَغْيِ", translation: "Dan memberi bantuan kepada kerabat, dan Dia melarang (melakukan) perbuatan keji, kemungkaran, dan permusuhan.", source: "QS. An-Nahl: 90" },
-			{ arabic: "وَأَوْفُوا بِعَهْدِ اللَّهِ إِذَا عَاهَدتُّمْ", translation: "Dan penuhilah janji Allah apabila kamu berjanji.", source: "QS. An-Nahl: 91" },
-			{ arabic: "وَلَا تَتَّبِعُوا خُطُوَاتِ الشَّيْطَانِ ۚ إِنَّهُ لَكُمْ عَدُوٌّ مُّبِينٌ", translation: "Dan janganlah kamu mengikuti langkah-langkah syaitan. Sungguh, dia musuh yang nyata bagimu.", source: "QS. Al-Baqarah: 168" },
-			{ arabic: "إِنَّ الشَّيْطَانَ لَكُمْ عَدُوٌّ فَاتَّخِذُوهُ عَدُوًّا", translation: "Sesungguhnya syaitan itu musuh bagimu, maka perlakukanlah ia sebagai musuh.", source: "QS. Fatir: 6" },
-			{ arabic: "وَلَا تَسْتَوِي الْحَسَنَةُ وَلَا السَّيِّئَةُ ۚ ادْفَعْ بِالَّتِي هِيَ أَحْسَنُ", translation: "Dan tidaklah sama kebaikan dan kejahatan. Tolaklah (kejahatan) dengan cara yang lebih baik.", source: "QS. Fussilat: 34" },
-			{ arabic: "فَإِذَا الَّذِي بَيْنَكَ وَبَيْنَهُ عَدَاوَةٌ كَأَنَّهُ وَلِيٌّ حَمِيمٌ", translation: "Maka tiba-tiba orang yang antaramu dan dia ada permusuhan seolah-olah telah menjadi teman yang sangat setia.", source: "QS. Fussilat: 34" },
-			{ arabic: "وَمَا يُلَقَّاهَا إِلَّا الَّذِينَ صَبَرُوا", translation: "Dan sifat yang terpuji itu tidak diberikan melainkan kepada orang-orang yang sabar.", source: "QS. Fussilat: 35" },
-			{ arabic: "وَإِمَّا يَنزَغَنَّكَ مِنَ الشَّيْطَانِ نَزْغٌ فَاسْتَعِذْ بِاللَّهِ", translation: "Dan jika setan mengganggumu dengan suatu godaan, maka mohonlah perlindungan kepada Allah.", source: "QS. Fussilat: 36" },
-			{ arabic: "إِنَّ اللَّهَ لَا يُحِبُّ مَن كَانَ مُخْتَالًا فَخُورًا", translation: "Sesungguhnya Allah tidak menyukai orang yang sombong dan membanggakan diri.", source: "QS. An-Nisa: 36" },
-			{ arabic: "إِنَّ اللَّهَ لَا يُحِبُّ مَن كَانَ خَوَّانًا أَثِيمًا", translation: "Sesungguhnya Allah tidak menyukai orang yang berkhianat lagi bergelimang dosa.", source: "QS. An-Nisa: 107" },
-			{ arabic: "وَلَا تُجَادِلْ عَنِ الَّذِينَ يَخْتَانُونَ أَنفُسَهُمْ", translation: "Dan janganlah kamu membela orang-orang yang berkhianat kepada diri mereka sendiri.", source: "QS. An-Nisa: 107" },
-			{ arabic: "وَمَن يَعْمَلْ مِنَ الصَّالِحَاتِ مِن ذَكَرٍ أَوْ أُنثَىٰ وَهُوَ مُؤْمِنٌ فَأُولَٰئِكَ يَدْخُلُونَ الْجَنَّةَ", translation: "Dan barangsiapa mengerjakan amal saleh, baik laki-laki maupun perempuan, sedang dia beriman, maka mereka akan masuk surga.", source: "QS. An-Nisa: 124" },
-			{ arabic: "وَمَنْ أَحْسَنُ قَوْلًا مِّمَّن دَعَا إِلَى اللَّهِ وَعَمِلَ صَالِحًا", translation: "Dan siapakah yang lebih baik perkataannya daripada orang yang menyeru kepada Allah dan mengerjakan amal saleh.", source: "QS. Fussilat: 33" },
-			{ arabic: "وَقُل رَّبِّ أَعُوذُ بِكَ مِنْ هَمَزَاتِ الشَّيَاطِينِ", translation: "Dan katakanlah, 'Ya Tuhanku, aku berlindung kepada Engkau dari bisikan-bisikan setan.'", source: "QS. Al-Mu'minun: 97" },
-			{ arabic: "وَأَعُوذُ بِكَ رَبِّ أَن يَحْضُرُونِ", translation: "Dan aku berlindung (pula) kepada Engkau, ya Tuhanku, dari kehadiran mereka (setan) padaku.", source: "QS. Al-Mu'minun: 98" },
-			{ arabic: "حَتَّىٰ إِذَا جَاءَ أَحَدَهُمُ الْمَوْتُ قَالَ رَبِّ ارْجِعُونِ", translation: "Hingga apabila datang kematian kepada seseorang dari mereka, dia berkata, 'Ya Tuhanku, kembalikanlah aku (ke dunia).'", source: "QS. Al-Mu'minun: 99" },
-			{ arabic: "فَإِذَا نُفِخَ فِي الصُّورِ فَلَا أَنسَابَ بَيْنَهُمْ يَوْمَئِذٍ", translation: "Maka apabila sangkakala ditiup, maka tidak ada lagi pertalian nasab di antara mereka pada hari itu.", source: "QS. Al-Mu'minun: 101" },
-			{ arabic: "وَمَنْ خَفَّتْ مَوَازِينُهُ فَأُولَٰئِكَ الَّذِينَ خَسِرُوا أَنفُسَهُمْ", translation: "Dan barangsiapa ringan timbangan (kebaikan)nya, maka mereka itulah orang-orang yang merugikan dirinya sendiri.", source: "QS. Al-Mu'minun: 103" },
-			{ arabic: "إِنَّ اللَّهَ يُدْخِلُ الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ جَنَّاتٍ تَجْرِي مِن تَحْتِهَا الْأَنْهَارُ", translation: "Sesungguhnya Allah memasukkan orang-orang yang beriman dan mengerjakan amal saleh ke dalam surga yang mengalir di bawahnya sungai-sungai.", source: "QS. Al-Hajj: 23" },
-			{ arabic: "وَالَّذِينَ كَفَرُوا يَتَمَتَّعُونَ وَيَأْكُلُونَ كَمَا تَأْكُلُ الْأَنْعَامُ", translation: "Dan orang-orang kafir itu bersenang-senang (di dunia) dan mereka makan seperti makannya binatang.", source: "QS. Muhammad: 12" },
-			{ arabic: "وَاللَّهُ يَهْدِي مَن يَشَاءُ إِلَىٰ صِرَاطٍ مُّسْتَقِيمٍ", translation: "Dan Allah memberi petunjuk kepada siapa yang Dia kehendaki ke jalan yang lurus.", source: "QS. Al-Baqarah: 213" },
-			{ arabic: "وَأَنِيبُوا إِلَىٰ رَبِّكُمْ وَأَسْلِمُوا لَهُ", translation: "Dan kembalilah kamu kepada Tuhanmu, dan berserah dirilah kepada-Nya.", source: "QS. Az-Zumar: 54" },
-			{ arabic: "وَاتَّبِعُوا أَحْسَنَ مَا أُنزِلَ إِلَيْكُم مِّن رَّبِّكُم", translation: "Dan ikutilah sebaik-baik apa yang telah diturunkan kepadamu dari Tuhanmu.", source: "QS. Az-Zumar: 55" },
-			{ arabic: "إِنَّ اللَّهَ يَعْلَمُ مَا يَفْعَلُونَ", translation: "Sesungguhnya Allah mengetahui apa yang mereka perbuat.", source: "QS. Az-Zumar: 70" },
-			{ arabic: "وَاللَّهُ يَقْضِي بِالْحَقِّ", translation: "Dan Allah menetapkan (segala sesuatu) dengan benar.", source: "QS. Ghafir: 20" },
-			{ arabic: "وَالَّذِينَ يَدْعُونَ مِن دُونِهِ لَا يَقْضُونَ بِشَيْءٍ", translation: "Dan mereka yang diseru selain Dia, tidak dapat menetapkan sesuatu pun.", source: "QS. Ghafir: 20" },
-			{ arabic: "إِنَّ اللَّهَ هُوَ السَّمِيعُ الْبَصِيرُ", translation: "Sesungguhnya Allah, Dialah Yang Maha Mendengar, Maha Melihat.", source: "QS. Ghafir: 20" },
-			{ arabic: "وَاللَّهُ يَحْكُمُ لَا مُعَقِّبَ لِحُكْمِهِ", translation: "Dan Allah menetapkan hukum, tidak ada yang dapat menolak ketetapan-Nya.", source: "QS. Ar-Ra'd: 41" },
-			{ arabic: "وَهُوَ سَرِيعُ الْحِسَابِ", translation: "Dan Dia sangat cepat perhitungan-Nya.", source: "QS. Ar-Ra'd: 41" },
-			{ arabic: "وَيَدْعُونَنَا رَغَبًا وَرَهَبًا ۖ وَكَانُوا لَنَا خَاشِعِينَ", translation: "Dan mereka menyeru Kami dengan penuh harap dan cemas, dan mereka adalah orang-orang yang khusyuk kepada Kami.", source: "QS. Al-Anbiya: 90" },
-			{ arabic: "فَاسْتَجَبْنَا لَهُ وَوَهَبْنَا لَهُ يَحْيَىٰ", translation: "Maka Kami memperkenankan (doa)nya, dan Kami anugerahkan kepadanya Yahya.", source: "QS. Al-Anbiya: 90" },
-			{ arabic: "وَكَانَتِ امْرَأَتُهُ قَانِتَةً", translation: "Dan istrinya adalah perempuan yang taat.", source: "QS. Al-Anbiya: 90" },
-			{ arabic: "وَالَّتِي أَحْصَنَتْ فَرْجَهَا فَنَفَخْنَا فِيهَا مِن رُّوحِنَا", translation: "Dan (ingatlah kisah) Maryam yang telah memelihara kehormatannya, lalu Kami tiupkan ke dalam (tubuh)nya ruh dari Kami.", source: "QS. Al-Anbiya: 91" },
-			{ arabic: "إِنَّ هَٰذِهِ أُمَّتُكُمْ أُمَّةً وَاحِدَةً وَأَنَا رَبُّكُمْ فَاعْبُدُونِ", translation: "Sungguh, (agama) kamu ini adalah satu agama. Dan Aku adalah Tuhanmu, maka sembahlah Aku.", source: "QS. Al-Anbiya: 92" },
-			{ arabic: "وَلَقَدْ آتَيْنَا مُوسَىٰ وَهَارُونَ الْفُرْقَانَ", translation: "Dan sungguh, Kami telah memberikan kepada Musa dan Harun Kitab (Taurat) sebagai pembeda (antara yang benar dan yang batil).", source: "QS. Al-Anbiya: 48" },
-			{ arabic: "وَالَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ فِي رَوْضَاتِ الْجَنَّاتِ", translation: "Dan orang-orang yang beriman dan mengerjakan amal saleh, mereka berada di taman-taman surga.", source: "QS. Asy-Syura: 22" },
-			{ arabic: "وَمَا أُوتِيتُم مِّن شَيْءٍ فَمَتَاعُ الْحَيَاةِ الدُّنْيَا", translation: "Dan apa saja yang diberikan kepadamu, maka itu adalah kesenangan hidup di dunia.", source: "QS. Asy-Syura: 36" },
-			{ arabic: "وَمَا عِندَ اللَّهِ خَيْرٌ وَأَبْقَىٰ لِلَّذِينَ آمَنُوا", translation: "Dan apa yang ada di sisi Allah lebih baik dan lebih kekal bagi orang-orang yang beriman.", source: "QS. Asy-Syura: 36" },
-			{ arabic: "وَالَّذِينَ يَجْتَنِبُونَ كَبَائِرَ الْإِثْمِ وَالْفَوَاحِشَ", translation: "Dan orang-orang yang menjauhi dosa-dosa besar dan perbuatan-perbuatan keji.", source: "QS. Asy-Syura: 37" },
-			{ arabic: "وَإِذَا مَا غَضِبُوا هُمْ يَغْفِرُونَ", translation: "Dan apabila mereka marah, mereka memberi ampunan.", source: "QS. Asy-Syura: 37" },
-			{ arabic: "فَأَمَّا مَنْ أُوتِيَ كِتَابَهُ بِيَمِينِهِ فَهُوَ فِي عِيشَةٍ رَّاضِيَةٍ", translation: "Maka adapun orang yang diberikan kitabnya dari sebelah kanannya, maka dia akan berada dalam kehidupan yang menyenangkan.", source: "QS. Al-Haqqah: 19" },
-			{ arabic: "وَأَمَّا مَنْ أُوتِيَ كِتَابَهُ بِشِمَالِهِ فَيَقُولُ يَا لَيْتَنِي لَمْ أُوتَ كِتَابِيَهْ", translation: "Dan adapun orang yang diberikan kitabnya dari sebelah kirinya, maka dia berkata, 'Wahai, alangkah baiknya jika aku tidak diberikan kitabku.'", source: "QS. Al-Haqqah: 25" },
-			{ arabic: "إِنَّا أَنزَلْنَاهُ فِي لَيْلَةِ الْقَدْرِ", translation: "Sesungguhnya Kami telah menurunkannya (Al-Qur'an) pada malam kemuliaan.", source: "QS. Al-Qadr: 1" },
-			{ arabic: "لَيْلَةُ الْقَدْرِ خَيْرٌ مِّنْ أَلْفِ شَهْرٍ", translation: "Malam kemuliaan itu lebih baik daripada seribu bulan.", source: "QS. Al-Qadr: 3" },
-			{ arabic: "تَنَزَّلُ الْمَلَائِكَةُ وَالرُّوحُ فِيهَا بِإِذْنِ رَبِّهِم", translation: "Pada malam itu turun para malaikat dan ruh (Jibril) dengan izin Tuhannya.", source: "QS. Al-Qadr: 4" },
-			{ arabic: "سَلَامٌ هِيَ حَتَّىٰ مَطْلَعِ الْفَجْرِ", translation: "Sejahteralah (malam itu) sampai terbit fajar.", source: "QS. Al-Qadr: 5" },
-			{ arabic: "وَالْعَصْرِ إِنَّ الْإِنسَانَ لَفِي خُسْرٍ", translation: "Demi waktu, sesungguhnya manusia itu benar-benar dalam kerugian.", source: "QS. Al-Asr: 1-2" },
-			{ arabic: "وَيْلٌ لِّكُلِّ هُمَزَةٍ لُّمَزَةٍ", translation: "Celakalah bagi setiap pengumpat dan pencela.", source: "QS. Al-Humazah: 1" },
-			{ arabic: "الَّذِي جَمَعَ مَالًا وَعَدَّدَهُ", translation: "Yang mengumpulkan harta dan menghitung-hitungnya.", source: "QS. Al-Humazah: 2" },
-			{ arabic: "يَحْسَبُ أَنَّ مَالَهُ أَخْلَدَهُ", translation: "Dia (manusia) mengira bahwa hartanya itu dapat mengekalkannya.", source: "QS. Al-Humazah: 3" },
-			{ arabic: "كَلَّا ۖ لَيُنبَذَنَّ فِي الْحُطَمَةِ", translation: "Sekali-kali tidak! Pasti dia akan dilemparkan ke dalam (neraka) Hutamah.", source: "QS. Al-Humazah: 4" },
-			{ arabic: "أَلَمْ تَرَ كَيْفَ فَعَلَ رَبُّكَ بِأَصْحَابِ الْفِيلِ", translation: "Tidakkah engkau (Muhammad) perhatikan bagaimana Tuhanmu telah bertindak terhadap pasukan bergajah?", source: "QS. Al-Fil: 1" },
-			{ arabic: "فَجَعَلَهُمْ كَعَصْفٍ مَّأْكُولٍ", translation: "Sehingga mereka dijadikan-Nya seperti daun-daun yang dimakan (ulat).", source: "QS. Al-Fil: 5" },
-			{ arabic: "لِإِيلَافِ قُرَيْشٍ إِيلَافِهِمْ رِحْلَةَ الشِّتَاءِ وَالصَّيْفِ", translation: "Karena kebiasaan orang-orang Quraisy, (yaitu) kebiasaan mereka bepergian pada musim dingin dan musim panas.", source: "QS. Quraisy: 1-2" },
-			{ arabic: "فَلْيَعْبُدُوا رَبَّ هَٰذَا الْبَيْتِ", translation: "Maka hendaklah mereka menyembah Tuhan (pemilik) rumah ini (Ka'bah).", source: "QS. Quraisy: 3" },
-			{ arabic: "الَّذِي أَطْعَمَهُم مِّن جُوعٍ وَآمَنَهُم مِّنْ خَوْفٍ", translation: "Yang telah memberi makanan kepada mereka untuk menghilangkan lapar dan mengamankan mereka dari rasa ketakutan.", source: "QS. Quraisy: 4" },
-			{ arabic: "أَرَأَيْتَ الَّذِي يُكَذِّبُ بِالدِّينِ", translation: "Tahukah kamu (orang) yang mendustakan agama?", source: "QS. Al-Ma'un: 1" },
-			{ arabic: "فَذَٰلِكَ الَّذِي يَدُعُّ الْيَتِيمَ", translation: "Maka itulah orang yang menghardik anak yatim.", source: "QS. Al-Ma'un: 2" },
-			{ arabic: "وَلَا يَحُضُّ عَلَىٰ طَعَامِ الْمِسْكِينِ", translation: "Dan tidak mendorong memberi makan orang miskin.", source: "QS. Al-Ma'un: 3" },
-			{ arabic: "فَوَيْلٌ لِّلْمُصَلِّينَ الَّذِينَ هُمْ عَن صَلَاتِهِمْ سَاهُونَ", translation: "Maka celakalah orang yang shalat, (yaitu) orang-orang yang lalai terhadap shalatnya.", source: "QS. Al-Ma'un: 4-5" },
-			{ arabic: "الَّذِينَ هُمْ يُرَاءُونَ وَيَمْنَعُونَ الْمَاعُونَ", translation: "Yang berbuat riya (pamer) dan enggan (memberikan) bantuan.", source: "QS. Al-Ma'un: 6-7" },
-			{ arabic: "إِنَّا أَعْطَيْنَاكَ الْكَوْثَرَ", translation: "Sungguh, Kami telah memberimu (Muhammad) nikmat yang banyak.", source: "QS. Al-Kausar: 1" },
-			{ arabic: "فَصَلِّ لِرَبِّكَ وَانْحَرْ", translation: "Maka laksanakanlah shalat karena Tuhanmu, dan berkurbanlah.", source: "QS. Al-Kausar: 2" },
-			{ arabic: "إِنَّ شَانِئَكَ هُوَ الْأَبْتَرُ", translation: "Sungguh, orang-orang yang membencimu dialah yang terputus (dari rahmat Allah).", source: "QS. Al-Kausar: 3" },
-			{ arabic: "قُلْ يَا أَيُّهَا الْكَافِرُونَ", translation: "Katakanlah (Muhammad), 'Wahai orang-orang kafir!'", source: "QS. Al-Kafirun: 1" },
-			{ arabic: "لَكُمْ دِينُكُمْ وَلِيَ دِينِ", translation: "Untukmu agamamu, dan untukku agamaku.", source: "QS. Al-Kafirun: 6" },
-			{ arabic: "إِذَا جَاءَ نَصْرُ اللَّهِ وَالْفَتْحُ", translation: "Apabila telah datang pertolongan Allah dan kemenangan.", source: "QS. An-Nasr: 1" },
-			{ arabic: "وَرَأَيْتَ النَّاسَ يَدْخُلُونَ فِي دِينِ اللَّهِ أَفْوَاجًا", translation: "Dan engkau melihat manusia berbondong-bondong masuk agama Allah.", source: "QS. An-Nasr: 2" },
-			{ arabic: "فَسَبِّحْ بِحَمْدِ رَبِّكَ وَاسْتَغْفِرْهُ ۚ إِنَّهُ كَانَ تَوَّابًا", translation: "Maka bertasbihlah dengan memuji Tuhanmu dan mohonlah ampunan kepada-Nya. Sungguh, Dia Maha Penerima tobat.", source: "QS. An-Nasr: 3" },
-			{ arabic: "قُلْ هُوَ اللَّهُ أَحَدٌ", translation: "Katakanlah (Muhammad), 'Dialah Allah, Yang Maha Esa.'", source: "QS. Al-Ikhlas: 1" },
-			{ arabic: "اللَّهُ الصَّمَدُ", translation: "Allah yang menjadi tumpuan segala sesuatu.", source: "QS. Al-Ikhlas: 2" },
-			{ arabic: "لَمْ يَلِدْ وَلَمْ يُولَدْ", translation: "Dia tidak melahirkan dan tidak dilahirkan.", source: "QS. Al-Ikhlas: 3" },
-			{ arabic: "وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ", translation: "Dan tidak ada sesuatu yang setara dengan Dia.", source: "QS. Al-Ikhlas: 4" },
-			{ arabic: "قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ", translation: "Katakanlah, 'Aku berlindung kepada Tuhan yang menguasai subuh (fajar).'", source: "QS. Al-Falaq: 1" },
-			{ arabic: "مِن شَرِّ مَا خَلَقَ", translation: "Dari kejahatan (makhluk yang) Dia ciptakan.", source: "QS. Al-Falaq: 2" },
-			{ arabic: "وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ", translation: "Dan dari kejahatan malam apabila telah gelap gulita.", source: "QS. Al-Falaq: 3" },
-			{ arabic: "وَمِن شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ", translation: "Dan dari kejahatan (perempuan-perempuan) penyihir yang meniup pada buhul-buhul (talinya).", source: "QS. Al-Falaq: 4" },
-			{ arabic: "وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ", translation: "Dan dari kejahatan orang yang dengki apabila dia dengki.", source: "QS. Al-Falaq: 5" },
-			{ arabic: "قُلْ أَعُوذُ بِرَبِّ النَّاسِ", translation: "Katakanlah, 'Aku berlindung kepada Tuhannya manusia.'", source: "QS. An-Nas: 1" },
-			{ arabic: "مَلِكِ النَّاسِ إِلَٰهِ النَّاسِ", translation: "Raja manusia, sembahan manusia.", source: "QS. An-Nas: 2-3" },
-			{ arabic: "مِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ", translation: "Dari (kejahatan) bisikan setan yang bersembunyi.", source: "QS. An-Nas: 4" },
-			{ arabic: "الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ", translation: "Yang membisikkan (kejahatan) ke dalam dada manusia.", source: "QS. An-Nas: 5" },
-			{ arabic: "مِنَ الْجِنَّةِ وَالنَّاسِ", translation: "Dari (golongan) jin dan manusia.", source: "QS. An-Nas: 6" },
-			{ arabic: "وَاللَّهُ مَعَ الصَّابِرِينَ", translation: "Dan Allah bersama orang-orang yang sabar.", source: "QS. Al-Baqarah: 249" },
-			{ arabic: "وَاصْبِرْ وَمَا صَبْرُكَ إِلَّا بِاللَّهِ", translation: "Dan bersabarlah, dan kesabaranmu itu semata-mata karena pertolongan Allah.", source: "QS. An-Nahl: 127" },
-			{ arabic: "وَلَنَبْلُوَنَّكُم بِشَيْءٍ مِّنَ الْخَوْفِ وَالْجُوعِ", translation: "Dan Kami pasti akan menguji kamu dengan sedikit ketakutan dan kelaparan.", source: "QS. Al-Baqarah: 155" },
-			{ arabic: "وَبَشِّرِ الصَّابِرِينَ", translation: "Dan berikanlah kabar gembira kepada orang-orang yang sabar.", source: "QS. Al-Baqarah: 155" },
-			{ arabic: "الَّذِينَ إِذَا أَصَابَتْهُم مُّصِيبَةٌ قَالُوا إِنَّا لِلَّهِ وَإِنَّا إِلَيْهِ رَاجِعُونَ", translation: "(Yaitu) orang-orang yang apabila ditimpa musibah, mereka berkata, 'Inna lillahi wa inna ilaihi raji'un.'", source: "QS. Al-Baqarah: 156" },
-			{ arabic: "إِنَّمَا يُوَفَّى الصَّابِرُونَ أَجْرَهُم بِغَيْرِ حِسَابٍ", translation: "Sesungguhnya hanya orang-orang yang bersabarlah yang dicukupkan pahala mereka tanpa batas.", source: "QS. Az-Zumar: 10" },
-			{ arabic: "وَجَزَاءُ سَيِّئَةٍ سَيِّئَةٌ مِّثْلُهَا ۖ فَمَنْ عَفَا وَأَصْلَحَ فَأَجْرُهُ عَلَى اللَّهِ", translation: "Dan balasan suatu kejahatan adalah kejahatan yang setimpal, tetapi barangsiapa memaafkan dan berbuat baik, maka pahalanya dari Allah.", source: "QS. Asy-Syura: 40" },
-			{ arabic: "وَإِذْ تَأَذَّنَ رَبُّكُمْ لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ", translation: "Dan (ingatlah) ketika Tuhanmu memaklumkan, 'Sesungguhnya jika kamu bersyukur, niscaya Aku akan menambah (nikmat) kepadamu.'", source: "QS. Ibrahim: 7" },
-			{ arabic: "وَاشْكُرُوا نِعْمَتَ اللَّهِ إِن كُنتُمْ إِيَّاهُ تَعْبُدُونَ", translation: "Dan syukurilah nikmat Allah jika kamu hanya menyembah kepada-Nya.", source: "QS. An-Nahl: 114" },
-			{ arabic: "لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ ۖ وَلَئِن كَفَرْتُمْ إِنَّ عَذَابِي لَشَدِيدٌ", translation: "Jika kamu bersyukur, niscaya Aku akan menambah (nikmat) kepadamu, tetapi jika kamu mengingkari (nikmat-Ku), maka pasti azab-Ku sangat berat.", source: "QS. Ibrahim: 7" },
-			{ arabic: "وَقَلِيلٌ مِّنْ عِبَادِيَ الشَّكُورُ", translation: "Dan sedikit sekali dari hamba-hamba-Ku yang bersyukur.", source: "QS. Saba': 13" },
-			{ arabic: "فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ", translation: "Maka ingatlah kepada-Ku, Aku pun akan ingat kepadamu. Bersyukurlah kepada-Ku, dan janganlah kamu mengingkari nikmat-Ku.", source: "QS. Al-Baqarah: 152" },
-			{ arabic: "وَمَا مِن دَابَّةٍ فِي الْأَرْضِ إِلَّا عَلَى اللَّهِ رِزْقُهَا", translation: "Dan tidak ada satu pun makhluk bergerak (bernyawa) di bumi melainkan semuanya dijamin Allah rezekinya.", source: "QS. Hud: 6" },
-			{ arabic: "وَمَن يَتَّقِ اللَّهَ يَجْعَل لَّهُ مَخْرَجًا وَيَرْزُقْهُ مِنْ حَيْثُ لَا يَحْتَسِبُ", translation: "Dan barangsiapa bertakwa kepada Allah, niscaya Dia akan membukakan jalan keluar baginya, dan Dia memberinya rezeki dari arah yang tidak disangka-sangkanya.", source: "QS. At-Talaq: 2-3" },
-			{ arabic: "إِنَّ اللَّهَ هُوَ الرَّزَّاقُ ذُو الْقُوَّةِ الْمَتِينُ", translation: "Sesungguhnya Allah Dialah Maha Pemberi rezeki yang mempunyai kekuatan lagi sangat kokoh.", source: "QS. Az-Zariyat: 58" },
-			{ arabic: "وَفِي السَّمَاءِ رِزْقُكُمْ وَمَا تُوعَدُونَ", translation: "Dan di langit terdapat (sebab-sebab) rezekimu dan apa yang dijanjikan kepadamu.", source: "QS. Az-Zariyat: 22" },
-			{ arabic: "اللَّهُ يَبْسُطُ الرِّزْقَ لِمَن يَشَاءُ وَيَقْدِرُ", translation: "Allah melapangkan rezeki bagi siapa yang Dia kehendaki dan Dia (pula) yang menyempitkannya.", source: "QS. Ar-Ra'd: 26" },
-			{ arabic: "وَلَا تَقْتُلُوا أَوْلَادَكُم مِّنْ إِمْلَاقٍ ۖ نَّحْنُ نَرْزُقُكُمْ وَإِيَّاهُمْ", translation: "Dan janganlah kamu membunuh anak-anakmu karena takut miskin. Kamilah yang memberi rezeki kepada mereka dan kepadamu.", source: "QS. Al-An'am: 151" },
-			{ arabic: "إِنَّ اللَّهَ يَرْزُقُ مَن يَشَاءُ بِغَيْرِ حِسَابٍ", translation: "Sesungguhnya Allah memberi rezeki kepada siapa yang Dia kehendaki tanpa perhitungan.", source: "QS. Ali 'Imran: 37" },
-			{ arabic: "وَقُل رَّبِّ زِدْنِي عِلْمًا", translation: "Dan katakanlah, 'Ya Tuhanku, tambahkanlah ilmu kepadaku.'", source: "QS. Ta-Ha: 114" },
-			{ arabic: "يَرْفَعِ اللَّهُ الَّذِينَ آمَنُوا مِنكُمْ وَالَّذِينَ أُوتُوا الْعِلْمَ دَرَجَاتٍ", translation: "Allah akan mengangkat (derajat) orang-orang yang beriman di antara kamu dan orang-orang yang berilmu beberapa derajat.", source: "QS. Al-Mujadalah: 11" },
-			{ arabic: "قُلْ هَلْ يَسْتَوِي الَّذِينَ يَعْلَمُونَ وَالَّذِينَ لَا يَعْلَمُونَ", translation: "Katakanlah, 'Apakah sama orang-orang yang mengetahui dengan orang-orang yang tidak mengetahui?'", source: "QS. Az-Zumar: 9" },
-			{ arabic: "إِنَّمَا يَخْشَى اللَّهَ مِنْ عِبَادِهِ الْعُلَمَاءُ", translation: "Sesungguhnya yang takut kepada Allah di antara hamba-hamba-Nya hanyalah ulama.", source: "QS. Fatir: 28" },
-			{ arabic: "وَعَلَّمَكَ مَا لَمْ تَكُن تَعْلَمُ", translation: "Dan Dia mengajarkan kepadamu apa yang belum engkau ketahui.", source: "QS. An-Nisa: 113" },
-			{ arabic: "اقْرَأْ بِاسْمِ رَبِّكَ الَّذِي خَلَقَ", translation: "Bacalah dengan (menyebut) nama Tuhanmu yang menciptakan.", source: "QS. Al-'Alaq: 1" },
-			{ arabic: "عَلَّمَ الْإِنسَانَ مَا لَمْ يَعْلَمْ", translation: "Dia mengajarkan kepada manusia apa yang tidak diketahuinya.", source: "QS. Al-'Alaq: 5" },
-			{ arabic: "وَتُوبُوا إِلَى اللَّهِ جَمِيعًا أَيُّهَ الْمُؤْمِنُونَ لَعَلَّكُمْ تُفْلِحُونَ", translation: "Dan bertaubatlah kamu sekalian kepada Allah, wahai orang-orang yang beriman, agar kamu beruntung.", source: "QS. An-Nur: 31" },
-			{ arabic: "إِنَّ اللَّهَ يُحِبُّ التَّوَّابِينَ وَيُحِبُّ الْمُتَطَهِّرِينَ", translation: "Sesungguhnya Allah menyukai orang-orang yang bertaubat dan menyukai orang-orang yang menyucikan diri.", source: "QS. Al-Baqarah: 222" },
-			{ arabic: "قُلْ يَا عِبَادِيَ الَّذِينَ أَسْرَفُوا عَلَىٰ أَنفُسِهِمْ لَا تَقْنَطُوا مِن رَّحْمَةِ اللَّهِ", translation: "Katakanlah, 'Wahai hamba-hamba-Ku yang melampaui batas terhadap diri mereka sendiri! Janganlah kamu berputus asa dari rahmat Allah.'", source: "QS. Az-Zumar: 53" },
-			{ arabic: "إِنَّ اللَّهَ يَغْفِرُ الذُّنُوبَ جَمِيعًا ۚ إِنَّهُ هُوَ الْغَفُورُ الرَّحِيمُ", translation: "Sesungguhnya Allah mengampuni dosa-dosa semuanya. Sungguh, Dialah Yang Maha Pengampun, Maha Penyayang.", source: "QS. Az-Zumar: 53" },
-			{ arabic: "وَمَن يَعْمَلْ سُوءًا أَوْ يَظْلِمْ نَفْسَهُ ثُمَّ يَسْتَغْفِرِ اللَّهَ يَجِدِ اللَّهَ غَفُورًا رَّحِيمًا", translation: "Dan barangsiapa berbuat kejahatan atau menganiaya dirinya, kemudian memohon ampunan kepada Allah, niscaya Dia akan mendapati Allah Maha Pengampun, Maha Penyayang.", source: "QS. An-Nisa: 110" },
-			{ arabic: "وَهُوَ الَّذِي يَقْبَلُ التَّوْبَةَ عَنْ عِبَادِهِ وَيَعْفُو عَنِ السَّيِّئَاتِ", translation: "Dan Dialah yang menerima taubat dari hamba-hamba-Nya dan memaafkan kesalahan-kesalahan.", source: "QS. Asy-Syura: 25" },
-			{ arabic: "إِنَّ الْحَسَنَاتِ يُذْهِبْنَ السَّيِّئَاتِ", translation: "Sesungguhnya kebaikan-kebaikan itu menghapus kesalahan-kesalahan.", source: "QS. Hud: 114" },
-			{ arabic: "وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ", translation: "Dan barangsiapa bertawakal kepada Allah, niscaya Allah akan mencukupkan (keperluan)nya.", source: "QS. At-Talaq: 3" },
-			{ arabic: "إِنَّ اللَّهَ يُحِبُّ الْمُتَوَكِّلِينَ", translation: "Sesungguhnya Allah menyukai orang-orang yang bertawakal kepada-Nya.", source: "QS. Ali 'Imran: 159" },
-			{ arabic: "وَإِذَا سَأَلَكَ عِبَادِي عَنِّي فَإِنِّي قَرِيبٌ ۖ أُجِيبُ دَعْوَةَ الدَّاعِ إِذَا دَعَانِ", translation: "Dan apabila hamba-hamba-Ku bertanya kepadamu (Muhammad) tentang Aku, maka sesungguhnya Aku dekat. Aku kabulkan permohonan orang yang berdoa apabila dia berdoa kepada-Ku.", source: "QS. Al-Baqarah: 186" },
-			{ arabic: "ادْعُونِي أَسْتَجِبْ لَكُمْ", translation: "Berdoalah kepada-Ku, niscaya akan Aku perkenankan bagimu.", source: "QS. Ghafir: 60" },
-			{ arabic: "وَقَالَ رَبُّكُمُ ادْعُونِي أَسْتَجِبْ لَكُمْ", translation: "Dan Tuhanmu berfirman, 'Berdoalah kepada-Ku, niscaya akan Aku perkenankan bagimu.'", source: "QS. Ghafir: 60" },
-			{ arabic: "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ", translation: "Ya Tuhan kami, berilah kami kebaikan di dunia dan kebaikan di akhirat, dan lindungilah kami dari azab neraka.", source: "QS. Al-Baqarah: 201" },
-			{ arabic: "رَبَّنَا لَا تُؤَاخِذْنَا إِن نَّسِينَا أَوْ أَخْطَأْنَا", translation: "Ya Tuhan kami, janganlah Engkau hukum kami jika kami lupa atau kami melakukan kesalahan.", source: "QS. Al-Baqarah: 286" },
-			{ arabic: "رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَا إِصْرًا كَمَا حَمَلْتَهُ عَلَى الَّذِينَ مِن قَبْلِنَا", translation: "Ya Tuhan kami, janganlah Engkau bebani kami dengan beban yang berat sebagaimana Engkau bebankan kepada orang-orang sebelum kami.", source: "QS. Al-Baqarah: 286" },
-			{ arabic: "وَقَضَىٰ رَبُّكَ أَلَّا تَعْبُدُوا إِلَّا إِيَّاهُ وَبِالْوَالِدَيْنِ إِحْسَانًا", translation: "Dan Tuhanmu telah memerintahkan agar kamu jangan menyembah selain Dia dan hendaklah berbuat baik kepada ibu bapak.", source: "QS. Al-Isra: 23" },
-			{ arabic: "وَقُل رَّبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا", translation: "Dan sayangilah keduanya (orang tua) sebagaimana mereka berdua telah mendidik aku pada waktu kecil.", source: "QS. Al-Isra: 24" },
-			{ arabic: "رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ", translation: "Ya Tuhan kami, anugerahkanlah kepada kami pasangan dan keturunan yang menjadi penyejuk (pandangan) mata kami.", source: "QS. Al-Furqan: 74" },
-			{ arabic: "وَوَصَّيْنَا الْإِنسَانَ بِوَالِدَيْهِ إِحْسَانًا", translation: "Dan Kami perintahkan kepada manusia agar berbuat baik kepada kedua orang tuanya.", source: "QS. Al-Ahqaf: 15" },
-			{ arabic: "رَبِّ اغْفِرْ لِي وَلِوَالِدَيَّ", translation: "Ya Tuhanku, ampunilah aku dan kedua orang tuaku.", source: "QS. Nuh: 28" },
-			{ arabic: "وَلَا تَهِنُوا وَلَا تَحْزَنُوا وَأَنتُمُ الْأَعْلَوْنَ إِن كُنتُم مُّؤْمِنِينَ", translation: "Dan janganlah kamu merasa lemah dan jangan bersedih, sebab kamu paling tinggi derajatnya jika kamu beriman.", source: "QS. Ali 'Imran: 139" },
-			{ arabic: "فَلَا تَهِنُوا وَتَدْعُوا إِلَى السَّلْمِ وَأَنتُمُ الْأَعْلَوْنَ وَاللَّهُ مَعَكُمْ", translation: "Maka janganlah kamu merasa lemah dan jangan (pula) menyeru perdamaian, padahal kamu lebih tinggi (derajatnya), dan Allah bersama kamu.", source: "QS. Muhammad: 35" },
-			{ arabic: "وَأَن لَّيْسَ لِلْإِنسَانِ إِلَّا مَا سَعَىٰ", translation: "Dan bahwa manusia hanya memperoleh apa yang telah diusahakannya.", source: "QS. An-Najm: 39" },
-			{ arabic: "وَأَنَّ سَعْيَهُ سَوْفَ يُرَىٰ", translation: "Dan sesungguhnya usahanya itu kelak akan diperlihatkan (kepadanya).", source: "QS. An-Najm: 40" },
-			{ arabic: "إِنَّ اللَّهَ لَا يُغَيِّرُ مَا بِقَوْمٍ حَتَّىٰ يُغَيِّرُوا مَا بِأَنفُسِهِمْ", translation: "Sesungguhnya Allah tidak akan mengubah keadaan suatu kaum sebelum mereka mengubah keadaan diri mereka sendiri.", source: "QS. Ar-Ra'd: 11" },
-			{ arabic: "وَالَّذِينَ جَاهَدُوا فِينَا لَنَهْدِيَنَّهُمْ سُبُلَنَا", translation: "Dan orang-orang yang berjihad (berjuang) untuk (mencari keridhaan) Kami, benar-benar akan Kami tunjukkan kepada mereka jalan-jalan Kami.", source: "QS. Al-Ankabut: 69" },
-			{ arabic: "إِنَّ اللَّهَ لَا يُضِيعُ أَجْرَ الْمُحْسِنِينَ", translation: "Sesungguhnya Allah tidak menyia-nyiakan pahala orang-orang yang berbuat baik.", source: "QS. At-Taubah: 120" },
-			{ arabic: "وَلَا تَيْأَسُوا مِن رَّوْحِ اللَّهِ ۖ إِنَّهُ لَا يَيْأَسُ مِن رَّوْحِ اللَّهِ إِلَّا الْقَوْمُ الْكَافِرُونَ", translation: "Dan janganlah kamu berputus asa dari rahmat Allah. Sesungguhnya tidak ada yang berputus asa dari rahmat Allah melainkan orang-orang yang kufur.", source: "QS. Yusuf: 87" },
-			{ arabic: "إِنَّ مَعَ الْعُسْرِ يُسْرًا", translation: "Sesungguhnya bersama kesulitan ada kemudahan.", source: "QS. Al-Insyirah: 6" },
-			{ arabic: "وَعَسَىٰ أَن تَكْرَهُوا شَيْئًا وَهُوَ خَيْرٌ لَّكُمْ", translation: "Dan boleh jadi kamu membenci sesuatu, padahal itu baik bagimu.", source: "QS. Al-Baqarah: 216" },
-			{ arabic: "وَعَسَىٰ أَن تُحِبُّوا شَيْئًا وَهُوَ شَرٌّ لَّكُمْ", translation: "Dan boleh jadi kamu menyukai sesuatu, padahal itu buruk bagimu.", source: "QS. Al-Baqarah: 216" },
-			{ arabic: "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ", translation: "Ingatlah, hanya dengan mengingat Allah hati menjadi tenteram.", source: "QS. Ar-Ra'd: 28" },
-			{ arabic: "الَّذِينَ آمَنُوا وَتَطْمَئِنُّ قُلُوبُهُم بِذِكْرِ اللَّهِ", translation: "(Yaitu) orang-orang yang beriman dan hati mereka menjadi tenteram dengan mengingat Allah.", source: "QS. Ar-Ra'd: 28" },
-			{ arabic: "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا", translation: "Maka sesungguhnya bersama kesulitan ada kemudahan.", source: "QS. Al-Insyirah: 5" },
-			{ arabic: "أَلَمْ نَشْرَحْ لَكَ صَدْرَكَ", translation: "Bukankah Kami telah melapangkan dadamu (Muhammad)?", source: "QS. Al-Insyirah: 1" },
-			{ arabic: "فَإِذَا فَرَغْتَ فَانصَبْ", translation: "Maka apabila engkau telah selesai (dari suatu urusan), tetaplah bekerja keras (untuk urusan yang lain).", source: "QS. Al-Insyirah: 7" },
-			{ arabic: "وَإِلَىٰ رَبِّكَ فَارْغَب", translation: "Dan hanya kepada Tuhanmulah engkau berharap.", source: "QS. Al-Insyirah: 8" },
-			{ arabic: "وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ ۚ إِنَّ اللَّهَ بَالِغُ أَمْرِهِ", translation: "Dan barangsiapa bertawakal kepada Allah, niscaya Allah akan mencukupkan (keperluan)nya. Sesungguhnya Allah melaksanakan urusan-Nya.", source: "QS. At-Talaq: 3" },
-			{ arabic: "مَّثَلُ الَّذِينَ يُنفِقُونَ أَمْوَالَهُمْ فِي سَبِيلِ اللَّهِ كَمَثَلِ حَبَّةٍ أَنبَتَتْ سَبْعَ سَنَابِلَ", translation: "Perumpamaan orang-orang yang menginfakkan hartanya di jalan Allah seperti sebutir biji yang menumbuhkan tujuh tangkai.", source: "QS. Al-Baqarah: 261" },
-			{ arabic: "وَمَا تُنفِقُوا مِنْ خَيْرٍ فَلِأَنفُسِكُمْ", translation: "Dan apa pun harta yang kamu infakkan, maka (kebaikannya) untuk dirimu sendiri.", source: "QS. Al-Baqarah: 272" },
-			{ arabic: "لَن تَنَالُوا الْبِرَّ حَتَّىٰ تُنفِقُوا مِمَّا تُحِبُّونَ", translation: "Kamu tidak akan memperoleh kebajikan (yang sempurna) sebelum kamu menginfakkan sebagian harta yang kamu cintai.", source: "QS. Ali 'Imran: 92" },
-			{ arabic: "إِن تُبْدُوا الصَّدَقَاتِ فَنِعِمَّا هِيَ ۖ وَإِن تُخْفُوهَا وَتُؤْتُوهَا الْفُقَرَاءَ فَهُوَ خَيْرٌ لَّكُمْ", translation: "Jika kamu menampakkan sedekah-sedekahmu, maka itu baik. Dan jika kamu menyembunyikannya dan memberikannya kepada orang-orang fakir, maka itu lebih baik bagimu.", source: "QS. Al-Baqarah: 271" },
-			{ arabic: "مَن ذَا الَّذِي يُقْرِضُ اللَّهَ قَرْضًا حَسَنًا فَيُضَاعِفَهُ لَهُ أَضْعَافًا كَثِيرَةً", translation: "Barangsiapa meminjami Allah dengan pinjaman yang baik, maka Allah akan melipatgandakan balasan untuknya dengan berlipat ganda.", source: "QS. Al-Baqarah: 245" },
-			{ arabic: "وَأَنفِقُوا مِن مَّا رَزَقْنَاكُم مِّن قَبْلِ أَن يَأْتِيَ أَحَدَكُمُ الْمَوْتُ", translation: "Dan infakkanlah sebagian dari apa yang telah Kami berikan kepadamu sebelum kematian datang kepada salah seorang di antara kamu.", source: "QS. Al-Munafiqun: 10" }
+		{ arabic: "وَمَنْ يَتَّقِ اللَّهَ يَجْعَلْ لَهُ مَخْرَجًا", translation: "Dan barangsiapa bertakwa kepada Allah, niscaya Dia akan membukakan jalan keluar baginya.", source: "QS. At-Talaq: 2" },
+		{ arabic: "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا", translation: "Maka sesungguhnya bersama kesulitan ada kemudahan.", source: "QS. Al-Insyirah: 5" },
+		{ arabic: "إِنَّ مَعَ الْعُسْرِ يُسْرًا", translation: "Sesungguhnya bersama kesulitan ada kemudahan.", source: "QS. Al-Insyirah: 6" },
+		{ arabic: "وَاصْبِرْ فَإِنَّ اللَّهَ لَا يُضِيعُ أَجْرَ الْمُحْسِنِينَ", translation: "Dan bersabarlah, sesungguhnya Allah tidak menyia-nyiakan pahala orang-orang yang berbuat baik.", source: "QS. Hud: 115" },
+		{ arabic: "إِنَّ اللَّهَ مَعَ الصَّابِرِينَ", translation: "Sesungguhnya Allah bersama orang-orang yang sabar.", source: "QS. Al-Baqarah: 153" },
+		{ arabic: "وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰ", translation: "Dan sungguh, kelak Tuhanmu pasti memberikan karunia-Nya kepadamu, sehingga engkau menjadi puas.", source: "QS. Ad-Duha: 5" },
+		{ arabic: "فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ", translation: "Maka ingatlah kepada-Ku, Aku pun akan ingat kepadamu. Bersyukurlah kepada-Ku, dan janganlah kamu mengingkari nikmat-Ku.", source: "QS. Al-Baqarah: 152" },
+		{ arabic: "وَمَنْ تَوَكَّلَ عَلَى اللَّهِ فَهُوَ حَسْبُهُ", translation: "Dan barangsiapa bertawakal kepada Allah, niscaya Allah akan mencukupkan keperluannya.", source: "QS. At-Talaq: 3" },
+		{ arabic: "لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا", translation: "Allah tidak membebani seseorang melainkan sesuai dengan kesanggupannya.", source: "QS. Al-Baqarah: 286" },
+		{ arabic: "إِنَّ الصَّلَاةَ تَنْهَىٰ عَنِ الْفَحْشَاءِ وَالْمُنكَرِ", translation: "Sesungguhnya shalat itu mencegah dari (perbuatan) keji dan mungkar.", source: "QS. Al-Ankabut: 45" },
+		{ arabic: "وَهُوَ مَعَكُمْ أَيْنَ مَا كُنتُمْ", translation: "Dan Dia bersama kamu di mana saja kamu berada.", source: "QS. Al-Hadid: 4" },
+		{ arabic: "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً", translation: "Ya Tuhan kami, berilah kami kebaikan di dunia dan kebaikan di akhirat.", source: "QS. Al-Baqarah: 201" },
+		{ arabic: "وَاعْتَصِمُوا بِحَبْلِ اللَّهِ جَمِيعًا وَلَا تَفَرَّقُوا", translation: "Dan berpegangteguhlah kamu semuanya pada tali (agama) Allah, dan janganlah kamu bercerai-berai.", source: "QS. Ali 'Imran: 103" },
+		{ arabic: "إِنَّ اللَّهَ يُحِبُّ الْمُتَوَكِّلِينَ", translation: "Sesungguhnya Allah menyukai orang-orang yang bertawakal kepada-Nya.", source: "QS. Ali 'Imran: 159" },
+		{ arabic: "وَقُل رَّبِّ زِدْنِي عِلْمًا", translation: "Dan katakanlah, 'Ya Tuhanku, tambahkanlah ilmu kepadaku.'", source: "QS. Ta-Ha: 114" },
+		{ arabic: "رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي", translation: "Ya Tuhanku, lapangkanlah dadaku, dan mudahkanlah untukku urusanku.", source: "QS. Ta-Ha: 25-26" },
+		{ arabic: "وَاللَّهُ خَيْرُ الرَّازِقِينَ", translation: "Dan Allah adalah sebaik-baik pemberi rezeki.", source: "QS. Al-Jumu'ah: 11" },
+		{ arabic: "إِنَّ اللَّهَ لَا يُغَيِّرُ مَا بِقَوْمٍ حَتَّىٰ يُغَيِّرُوا مَا بِأَنفُسِهِمْ", translation: "Sesungguhnya Allah tidak akan mengubah keadaan suatu kaum sebelum mereka mengubah keadaan diri mereka sendiri.", source: "QS. Ar-Ra'd: 11" },
+		{ arabic: "وَلَا تَيْأَسُوا مِن رَّوْحِ اللَّهِ", translation: "Dan janganlah kamu berputus asa dari rahmat Allah.", source: "QS. Yusuf: 87" },
+		{ arabic: "وَعَسَىٰ أَن تَكْرَهُوا شَيْئًا وَهُوَ خَيْرٌ لَّكُمْ", translation: "Dan boleh jadi kamu membenci sesuatu, padahal itu baik bagimu.", source: "QS. Al-Baqarah: 216" },
+		{ arabic: "إِنَّ اللَّهَ غَفُورٌ رَّحِيمٌ", translation: "Sesungguhnya Allah Maha Pengampun lagi Maha Penyayang.", source: "QS. Al-Baqarah: 173" },
+		{ arabic: "وَاللَّهُ يُحِبُّ الصَّابِرِينَ", translation: "Dan Allah mencintai orang-orang yang sabar.", source: "QS. Ali 'Imran: 146" },
+		{ arabic: "وَمَا تَوْفِيقِي إِلَّا بِاللَّهِ ۚ عَلَيْهِ تَوَكَّلْتُ وَإِلَيْهِ أُنِيبُ", translation: "Dan keberhasilanku hanya karena pertolongan Allah. Kepada-Nya aku bertawakal dan kepada-Nya aku kembali.", source: "QS. Hud: 88" },
+		{ arabic: "رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا", translation: "Ya Tuhan kami, janganlah Engkau condongkan hati kami kepada kesesatan setelah Engkau berikan petunjuk kepada kami.", source: "QS. Ali 'Imran: 8" },
+		{ arabic: "وَأَن لَّيْسَ لِلْإِنسَانِ إِلَّا مَا سَعَىٰ", translation: "Dan bahwa manusia hanya memperoleh apa yang telah diusahakannya.", source: "QS. An-Najm: 39" },
+		{ arabic: "فَاسْتَقِمْ كَمَا أُمِرْتَ", translation: "Maka tetaplah engkau di jalan yang lurus sebagaimana diperintahkan kepadamu.", source: "QS. Hud: 112" },
+		{ arabic: "يَا أَيُّهَا الَّذِينَ آمَنُوا اسْتَعِينُوا بِالصَّبْرِ وَالصَّلَاةِ", translation: "Wahai orang-orang yang beriman, mintalah pertolongan dengan sabar dan shalat.", source: "QS. Al-Baqarah: 153" },
+		{ arabic: "اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ", translation: "Allah, tidak ada tuhan selain Dia, Yang Maha Hidup, Yang terus-menerus mengurus (makhluk-Nya).", source: "QS. Al-Baqarah: 255" },
+		{ arabic: "وَمَن يُؤْمِن بِاللَّهِ يَهْدِ قَلْبَهُ", translation: "Dan barangsiapa beriman kepada Allah, niscaya Dia akan memberi petunjuk ke dalam hatinya.", source: "QS. At-Taghabun: 11" },
+		{ arabic: "إِنَّ اللَّهَ مَعَ الَّذِينَ اتَّقَوا وَّالَّذِينَ هُم مُّحْسِنُونَ", translation: "Sesungguhnya Allah bersama orang-orang yang bertakwa dan orang-orang yang berbuat kebaikan.", source: "QS. An-Nahl: 128" },
+		{ arabic: "وَلَا تَهِنُوا وَلَا تَحْزَنُوا وَأَنتُمُ الْأَعْلَوْنَ إِن كُنتُم مُّؤْمِنِينَ", translation: "Dan janganlah kamu merasa lemah dan jangan bersedih, sebab kamu paling tinggi derajatnya jika kamu beriman.", source: "QS. Ali 'Imran: 139" },
+		{ arabic: "وَمَن يَتَّقِ اللَّهَ يَجْعَل لَّهُ مِنْ أَمْرِهِ يُسْرًا", translation: "Dan barangsiapa bertakwa kepada Allah, niscaya Dia menjadikan kemudahan baginya dalam urusannya.", source: "QS. At-Talaq: 4" },
+		{ arabic: "وَمَا خَلَقْتُ الْجِنَّ وَالْإِنسَ إِلَّا لِيَعْبُدُونِ", translation: "Dan Aku tidak menciptakan jin dan manusia melainkan supaya mereka menyembah-Ku.", source: "QS. Az-Zariyat: 56" },
+		{ arabic: "كُلُّ نَفْسٍ ذَائِقَةُ الْمَوْتِ", translation: "Setiap yang bernyawa akan merasakan mati.", source: "QS. Ali 'Imran: 185" },
+		{ arabic: "وَاللَّهُ خَلَقَكُم مِّن تُرَابٍ ثُمَّ مِن نُّطْفَةٍ", translation: "Dan Allah menciptakan kamu dari tanah, kemudian dari air mani.", source: "QS. An-Najm: 32" },
+		{ arabic: "وَهُوَ الَّذِي يَبْدَأُ الْخَلْقَ ثُمَّ يُعِيدُهُ", translation: "Dan Dialah yang memulai penciptaan, kemudian mengulanginya.", source: "QS. Al-Anbiya: 104" },
+		{ arabic: "وَلَقَدْ كَرَّمْنَا بَنِي آدَمَ", translation: "Dan sungguh, Kami telah memuliakan anak cucu Adam.", source: "QS. Al-Isra: 70" },
+		{ arabic: "وَاللَّهُ أَخْرَجَكُم مِّن بُطُونِ أُمَّهَاتِكُمْ لَا تَعْلَمُونَ شَيْئًا", translation: "Dan Allah mengeluarkan kamu dari perut ibumu dalam keadaan tidak mengetahui sesuatu pun.", source: "QS. An-Nahl: 78" },
+		{ arabic: "وَاللَّهُ جَعَلَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا", translation: "Dan Allah menjadikan bagimu pasangan (suami atau istri) dari jenis kamu sendiri.", source: "QS. An-Nahl: 72" },
+		{ arabic: "وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا", translation: "Dan di antara tanda-tanda kekuasaan-Nya, Dia menciptakan untukmu pasangan dari jenismu sendiri, agar kamu merasa tenteram kepadanya.", source: "QS. Ar-Rum: 21" },
+		{ arabic: "وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً", translation: "Dan Dia menjadikan rasa kasih dan sayang di antara kamu.", source: "QS. Ar-Rum: 21" },
+		{ arabic: "وَأَطِيعُوا اللَّهَ وَرَسُولَهُ وَلَا تَنَازَعُوا فَتَفْشَلُوا", translation: "Dan taatlah kamu kepada Allah dan Rasul-Nya, dan janganlah kamu berbantah-bantahan yang menyebabkan kamu menjadi gentar.", source: "QS. Al-Anfal: 46" },
+		{ arabic: "إِنَّمَا الْمُؤْمِنُونَ إِخْوَةٌ", translation: "Sesungguhnya orang-orang mukmin itu bersaudara.", source: "QS. Al-Hujurat: 10" },
+		{ arabic: "وَتَعَاوَنُوا عَلَى الْبِرِّ وَالتَّقْوَىٰ", translation: "Dan tolong-menolonglah kamu dalam (mengerjakan) kebajikan dan takwa.", source: "QS. Al-Ma'idah: 2" },
+		{ arabic: "وَلَا تَعَاوَنُوا عَلَى الْإِثْمِ وَالْعُدْوَانِ", translation: "Dan jangan tolong-menolong dalam berbuat dosa dan permusuhan.", source: "QS. Al-Ma'idah: 2" },
+		{ arabic: "وَاتَّقُوا اللَّهَ ۖ إِنَّ اللَّهَ شَدِيدُ الْعِقَابِ", translation: "Dan bertakwalah kepada Allah. Sesungguhnya Allah sangat berat siksaan-Nya.", source: "QS. Al-Ma'idah: 2" },
+		{ arabic: "وَلَا تَقْتُلُوا أَنفُسَكُمْ ۚ إِنَّ اللَّهَ كَانَ بِكُمْ رَحِيمًا", translation: "Dan janganlah kamu membunuh dirimu. Sungguh, Allah Maha Penyayang kepadamu.", source: "QS. An-Nisa: 29" },
+		{ arabic: "وَمَن يَعْمَلْ سُوءًا أَوْ يَظْلِمْ نَفْسَهُ ثُمَّ يَسْتَغْفِرِ اللَّهَ يَجِدِ اللَّهَ غَفُورًا رَّحِيمًا", translation: "Dan barangsiapa berbuat kejahatan atau menganiaya dirinya, kemudian memohon ampunan kepada Allah, niscaya Dia akan mendapati Allah Maha Pengampun, Maha Penyayang.", source: "QS. An-Nisa: 110" },
+		{ arabic: "إِنَّ اللَّهَ لَا يَظْلِمُ مِثْقَالَ ذَرَّةٍ", translation: "Sesungguhnya Allah tidak menganiaya seseorang walau sebesar biji zarah pun.", source: "QS. An-Nisa: 40" },
+		{ arabic: "وَلَا تَقْرَبُوا الْفَوَاحِشَ مَا ظَهَرَ مِنْهَا وَمَا بَطَنَ", translation: "Dan janganlah kamu mendekati perbuatan keji, baik yang terlihat maupun yang tersembunyi.", source: "QS. Al-An'am: 151" },
+		{ arabic: "وَلَا تَقْتُلُوا أَوْلَادَكُم مِّنْ إِمْلَاقٍ", translation: "Dan janganlah kamu membunuh anak-anakmu karena takut miskin.", source: "QS. Al-An'am: 151" },
+		{ arabic: "وَلَا تَقْرَبُوا مَالَ الْيَتِيمِ إِلَّا بِالَّتِي هِيَ أَحْسَنُ", translation: "Dan janganlah kamu mendekati harta anak yatim, kecuali dengan cara yang lebih baik.", source: "QS. Al-An'am: 152" },
+		{ arabic: "وَأَوْفُوا الْكَيْلَ وَالْمِيزَانَ بِالْقِسْطِ", translation: "Dan sempurnakanlah takaran dan timbangan dengan adil.", source: "QS. Al-An'am: 152" },
+		{ arabic: "وَإِذَا قُلْتُمْ فَاعْدِلُوا وَلَوْ كَانَ ذَا قُرْبَىٰ", translation: "Dan apabila kamu berkata, maka hendaklah kamu berlaku adil, meskipun dia adalah kerabatmu.", source: "QS. Al-An'am: 152" },
+		{ arabic: "وَأَنَّ هَٰذَا صِرَاطِي مُسْتَقِيمًا فَاتَّبِعُوهُ", translation: "Dan sesungguhnya inilah jalan-Ku yang lurus, maka ikutilah dia.", source: "QS. Al-An'am: 153" },
+		{ arabic: "إِنَّ اللَّهَ يَأْمُرُ بِالْعَدْلِ وَالْإِحْسَانِ", translation: "Sesungguhnya Allah menyuruh (kamu) berlaku adil dan berbuat kebajikan.", source: "QS. An-Nahl: 90" },
+		{ arabic: "وَإِيتَاءِ ذِي الْقُرْبَىٰ وَيَنْهَىٰ عَنِ الْفَحْشَاءِ وَالْمُنكَرِ وَالْبَغْيِ", translation: "Dan memberi bantuan kepada kerabat, dan Dia melarang (melakukan) perbuatan keji, kemungkaran, dan permusuhan.", source: "QS. An-Nahl: 90" },
+		{ arabic: "وَأَوْفُوا بِعَهْدِ اللَّهِ إِذَا عَاهَدتُّمْ", translation: "Dan penuhilah janji Allah apabila kamu berjanji.", source: "QS. An-Nahl: 91" },
+		{ arabic: "وَلَا تَتَّبِعُوا خُطُوَاتِ الشَّيْطَانِ ۚ إِنَّهُ لَكُمْ عَدُوٌّ مُّبِينٌ", translation: "Dan janganlah kamu mengikuti langkah-langkah syaitan. Sungguh, dia musuh yang nyata bagimu.", source: "QS. Al-Baqarah: 168" },
+		{ arabic: "إِنَّ الشَّيْطَانَ لَكُمْ عَدُوٌّ فَاتَّخِذُوهُ عَدُوًّا", translation: "Sesungguhnya syaitan itu musuh bagimu, maka perlakukanlah ia sebagai musuh.", source: "QS. Fatir: 6" },
+		{ arabic: "وَلَا تَسْتَوِي الْحَسَنَةُ وَلَا السَّيِّئَةُ ۚ ادْفَعْ بِالَّتِي هِيَ أَحْسَنُ", translation: "Dan tidaklah sama kebaikan dan kejahatan. Tolaklah (kejahatan) dengan cara yang lebih baik.", source: "QS. Fussilat: 34" },
+		{ arabic: "فَإِذَا الَّذِي بَيْنَكَ وَبَيْنَهُ عَدَاوَةٌ كَأَنَّهُ وَلِيٌّ حَمِيمٌ", translation: "Maka tiba-tiba orang yang antaramu dan dia ada permusuhan seolah-olah telah menjadi teman yang sangat setia.", source: "QS. Fussilat: 34" },
+		{ arabic: "وَمَا يُلَقَّاهَا إِلَّا الَّذِينَ صَبَرُوا", translation: "Dan sifat yang terpuji itu tidak diberikan melainkan kepada orang-orang yang sabar.", source: "QS. Fussilat: 35" },
+		{ arabic: "وَإِمَّا يَنزَغَنَّكَ مِنَ الشَّيْطَانِ نَزْغٌ فَاسْتَعِذْ بِاللَّهِ", translation: "Dan jika setan mengganggumu dengan suatu godaan, maka mohonlah perlindungan kepada Allah.", source: "QS. Fussilat: 36" },
+		{ arabic: "إِنَّ اللَّهَ لَا يُحِبُّ مَن كَانَ مُخْتَالًا فَخُورًا", translation: "Sesungguhnya Allah tidak menyukai orang yang sombong dan membanggakan diri.", source: "QS. An-Nisa: 36" },
+		{ arabic: "إِنَّ اللَّهَ لَا يُحِبُّ مَن كَانَ خَوَّانًا أَثِيمًا", translation: "Sesungguhnya Allah tidak menyukai orang yang berkhianat lagi bergelimang dosa.", source: "QS. An-Nisa: 107" },
+		{ arabic: "وَلَا تُجَادِلْ عَنِ الَّذِينَ يَخْتَانُونَ أَنفُسَهُمْ", translation: "Dan janganlah kamu membela orang-orang yang berkhianat kepada diri mereka sendiri.", source: "QS. An-Nisa: 107" },
+		{ arabic: "وَمَن يَعْمَلْ مِنَ الصَّالِحَاتِ مِن ذَكَرٍ أَوْ أُنثَىٰ وَهُوَ مُؤْمِنٌ فَأُولَٰئِكَ يَدْخُلُونَ الْجَنَّةَ", translation: "Dan barangsiapa mengerjakan amal saleh, baik laki-laki maupun perempuan, sedang dia beriman, maka mereka akan masuk surga.", source: "QS. An-Nisa: 124" },
+		{ arabic: "وَمَنْ أَحْسَنُ قَوْلًا مِّمَّن دَعَا إِلَى اللَّهِ وَعَمِلَ صَالِحًا", translation: "Dan siapakah yang lebih baik perkataannya daripada orang yang menyeru kepada Allah dan mengerjakan amal saleh.", source: "QS. Fussilat: 33" },
+		{ arabic: "وَقُل رَّبِّ أَعُوذُ بِكَ مِنْ هَمَزَاتِ الشَّيَاطِينِ", translation: "Dan katakanlah, 'Ya Tuhanku, aku berlindung kepada Engkau dari bisikan-bisikan setan.'", source: "QS. Al-Mu'minun: 97" },
+		{ arabic: "وَأَعُوذُ بِكَ رَبِّ أَن يَحْضُرُونِ", translation: "Dan aku berlindung (pula) kepada Engkau, ya Tuhanku, dari kehadiran mereka (setan) padaku.", source: "QS. Al-Mu'minun: 98" },
+		{ arabic: "حَتَّىٰ إِذَا جَاءَ أَحَدَهُمُ الْمَوْتُ قَالَ رَبِّ ارْجِعُونِ", translation: "Hingga apabila datang kematian kepada seseorang dari mereka, dia berkata, 'Ya Tuhanku, kembalikanlah aku (ke dunia).'", source: "QS. Al-Mu'minun: 99" },
+		{ arabic: "فَإِذَا نُفِخَ فِي الصُّورِ فَلَا أَنسَابَ بَيْنَهُمْ يَوْمَئِذٍ", translation: "Maka apabila sangkakala ditiup, maka tidak ada lagi pertalian nasab di antara mereka pada hari itu.", source: "QS. Al-Mu'minun: 101" },
+		{ arabic: "وَمَنْ خَفَّتْ مَوَازِينُهُ فَأُولَٰئِكَ الَّذِينَ خَسِرُوا أَنفُسَهُمْ", translation: "Dan barangsiapa ringan timbangan (kebaikan)nya, maka mereka itulah orang-orang yang merugikan dirinya sendiri.", source: "QS. Al-Mu'minun: 103" },
+		{ arabic: "إِنَّ اللَّهَ يُدْخِلُ الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ جَنَّاتٍ تَجْرِي مِن تَحْتِهَا الْأَنْهَارُ", translation: "Sesungguhnya Allah memasukkan orang-orang yang beriman dan mengerjakan amal saleh ke dalam surga yang mengalir di bawahnya sungai-sungai.", source: "QS. Al-Hajj: 23" },
+		{ arabic: "وَالَّذِينَ كَفَرُوا يَتَمَتَّعُونَ وَيَأْكُلُونَ كَمَا تَأْكُلُ الْأَنْعَامُ", translation: "Dan orang-orang kafir itu bersenang-senang (di dunia) dan mereka makan seperti makannya binatang.", source: "QS. Muhammad: 12" },
+		{ arabic: "وَاللَّهُ يَهْدِي مَن يَشَاءُ إِلَىٰ صِرَاطٍ مُّسْتَقِيمٍ", translation: "Dan Allah memberi petunjuk kepada siapa yang Dia kehendaki ke jalan yang lurus.", source: "QS. Al-Baqarah: 213" },
+		{ arabic: "وَأَنِيبُوا إِلَىٰ رَبِّكُمْ وَأَسْلِمُوا لَهُ", translation: "Dan kembalilah kamu kepada Tuhanmu, dan berserah dirilah kepada-Nya.", source: "QS. Az-Zumar: 54" },
+		{ arabic: "وَاتَّبِعُوا أَحْسَنَ مَا أُنزِلَ إِلَيْكُم مِّن رَّبِّكُم", translation: "Dan ikutilah sebaik-baik apa yang telah diturunkan kepadamu dari Tuhanmu.", source: "QS. Az-Zumar: 55" },
+		{ arabic: "إِنَّ اللَّهَ يَعْلَمُ مَا يَفْعَلُونَ", translation: "Sesungguhnya Allah mengetahui apa yang mereka perbuat.", source: "QS. Az-Zumar: 70" },
+		{ arabic: "وَاللَّهُ يَقْضِي بِالْحَقِّ", translation: "Dan Allah menetapkan (segala sesuatu) dengan benar.", source: "QS. Ghafir: 20" },
+		{ arabic: "وَالَّذِينَ يَدْعُونَ مِن دُونِهِ لَا يَقْضُونَ بِشَيْءٍ", translation: "Dan mereka yang diseru selain Dia, tidak dapat menetapkan sesuatu pun.", source: "QS. Ghafir: 20" },
+		{ arabic: "إِنَّ اللَّهَ هُوَ السَّمِيعُ الْبَصِيرُ", translation: "Sesungguhnya Allah, Dialah Yang Maha Mendengar, Maha Melihat.", source: "QS. Ghafir: 20" },
+		{ arabic: "وَاللَّهُ يَحْكُمُ لَا مُعَقِّبَ لِحُكْمِهِ", translation: "Dan Allah menetapkan hukum, tidak ada yang dapat menolak ketetapan-Nya.", source: "QS. Ar-Ra'd: 41" },
+		{ arabic: "وَهُوَ سَرِيعُ الْحِسَابِ", translation: "Dan Dia sangat cepat perhitungan-Nya.", source: "QS. Ar-Ra'd: 41" },
+		{ arabic: "وَيَدْعُونَنَا رَغَبًا وَرَهَبًا ۖ وَكَانُوا لَنَا خَاشِعِينَ", translation: "Dan mereka menyeru Kami dengan penuh harap dan cemas, dan mereka adalah orang-orang yang khusyuk kepada Kami.", source: "QS. Al-Anbiya: 90" },
+		{ arabic: "فَاسْتَجَبْنَا لَهُ وَوَهَبْنَا لَهُ يَحْيَىٰ", translation: "Maka Kami memperkenankan (doa)nya, dan Kami anugerahkan kepadanya Yahya.", source: "QS. Al-Anbiya: 90" },
+		{ arabic: "وَكَانَتِ امْرَأَتُهُ قَانِتَةً", translation: "Dan istrinya adalah perempuan yang taat.", source: "QS. Al-Anbiya: 90" },
+		{ arabic: "وَالَّتِي أَحْصَنَتْ فَرْجَهَا فَنَفَخْنَا فِيهَا مِن رُّوحِنَا", translation: "Dan (ingatlah kisah) Maryam yang telah memelihara kehormatannya, lalu Kami tiupkan ke dalam (tubuh)nya ruh dari Kami.", source: "QS. Al-Anbiya: 91" },
+		{ arabic: "إِنَّ هَٰذِهِ أُمَّتُكُمْ أُمَّةً وَاحِدَةً وَأَنَا رَبُّكُمْ فَاعْبُدُونِ", translation: "Sungguh, (agama) kamu ini adalah satu agama. Dan Aku adalah Tuhanmu, maka sembahlah Aku.", source: "QS. Al-Anbiya: 92" },
+		{ arabic: "وَلَقَدْ آتَيْنَا مُوسَىٰ وَهَارُونَ الْفُرْقَانَ", translation: "Dan sungguh, Kami telah memberikan kepada Musa dan Harun Kitab (Taurat) sebagai pembeda (antara yang benar dan yang batil).", source: "QS. Al-Anbiya: 48" },
+		{ arabic: "وَالَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ فِي رَوْضَاتِ الْجَنَّاتِ", translation: "Dan orang-orang yang beriman dan mengerjakan amal saleh, mereka berada di taman-taman surga.", source: "QS. Asy-Syura: 22" },
+		{ arabic: "وَمَا أُوتِيتُم مِّن شَيْءٍ فَمَتَاعُ الْحَيَاةِ الدُّنْيَا", translation: "Dan apa saja yang diberikan kepadamu, maka itu adalah kesenangan hidup di dunia.", source: "QS. Asy-Syura: 36" },
+		{ arabic: "وَمَا عِندَ اللَّهِ خَيْرٌ وَأَبْقَىٰ لِلَّذِينَ آمَنُوا", translation: "Dan apa yang ada di sisi Allah lebih baik dan lebih kekal bagi orang-orang yang beriman.", source: "QS. Asy-Syura: 36" },
+		{ arabic: "وَالَّذِينَ يَجْتَنِبُونَ كَبَائِرَ الْإِثْمِ وَالْفَوَاحِشَ", translation: "Dan orang-orang yang menjauhi dosa-dosa besar dan perbuatan-perbuatan keji.", source: "QS. Asy-Syura: 37" },
+		{ arabic: "وَإِذَا مَا غَضِبُوا هُمْ يَغْفِرُونَ", translation: "Dan apabila mereka marah, mereka memberi ampunan.", source: "QS. Asy-Syura: 37" },
+		{ arabic: "فَأَمَّا مَنْ أُوتِيَ كِتَابَهُ بِيَمِينِهِ فَهُوَ فِي عِيشَةٍ رَّاضِيَةٍ", translation: "Maka adapun orang yang diberikan kitabnya dari sebelah kanannya, maka dia akan berada dalam kehidupan yang menyenangkan.", source: "QS. Al-Haqqah: 19" },
+		{ arabic: "وَأَمَّا مَنْ أُوتِيَ كِتَابَهُ بِشِمَالِهِ فَيَقُولُ يَا لَيْتَنِي لَمْ أُوتَ كِتَابِيَهْ", translation: "Dan adapun orang yang diberikan kitabnya dari sebelah kirinya, maka dia berkata, 'Wahai, alangkah baiknya jika aku tidak diberikan kitabku.'", source: "QS. Al-Haqqah: 25" },
+		{ arabic: "إِنَّا أَنزَلْنَاهُ فِي لَيْلَةِ الْقَدْرِ", translation: "Sesungguhnya Kami telah menurunkannya (Al-Qur'an) pada malam kemuliaan.", source: "QS. Al-Qadr: 1" },
+		{ arabic: "لَيْلَةُ الْقَدْرِ خَيْرٌ مِّنْ أَلْفِ شَهْرٍ", translation: "Malam kemuliaan itu lebih baik daripada seribu bulan.", source: "QS. Al-Qadr: 3" },
+		{ arabic: "تَنَزَّلُ الْمَلَائِكَةُ وَالرُّوحُ فِيهَا بِإِذْنِ رَبِّهِم", translation: "Pada malam itu turun para malaikat dan ruh (Jibril) dengan izin Tuhannya.", source: "QS. Al-Qadr: 4" },
+		{ arabic: "سَلَامٌ هِيَ حَتَّىٰ مَطْلَعِ الْفَجْرِ", translation: "Sejahteralah (malam itu) sampai terbit fajar.", source: "QS. Al-Qadr: 5" },
+		{ arabic: "وَالْعَصْرِ إِنَّ الْإِنسَانَ لَفِي خُسْرٍ", translation: "Demi waktu, sesungguhnya manusia itu benar-benar dalam kerugian.", source: "QS. Al-Asr: 1-2" },
+		{ arabic: "وَيْلٌ لِّكُلِّ هُمَزَةٍ لُّمَزَةٍ", translation: "Celakalah bagi setiap pengumpat dan pencela.", source: "QS. Al-Humazah: 1" },
+		{ arabic: "الَّذِي جَمَعَ مَالًا وَعَدَّدَهُ", translation: "Yang mengumpulkan harta dan menghitung-hitungnya.", source: "QS. Al-Humazah: 2" },
+		{ arabic: "يَحْسَبُ أَنَّ مَالَهُ أَخْلَدَهُ", translation: "Dia (manusia) mengira bahwa hartanya itu dapat mengekalkannya.", source: "QS. Al-Humazah: 3" },
+		{ arabic: "كَلَّا ۖ لَيُنبَذَنَّ فِي الْحُطَمَةِ", translation: "Sekali-kali tidak! Pasti dia akan dilemparkan ke dalam (neraka) Hutamah.", source: "QS. Al-Humazah: 4" },
+		{ arabic: "أَلَمْ تَرَ كَيْفَ فَعَلَ رَبُّكَ بِأَصْحَابِ الْفِيلِ", translation: "Tidakkah engkau (Muhammad) perhatikan bagaimana Tuhanmu telah bertindak terhadap pasukan bergajah?", source: "QS. Al-Fil: 1" },
+		{ arabic: "فَجَعَلَهُمْ كَعَصْفٍ مَّأْكُولٍ", translation: "Sehingga mereka dijadikan-Nya seperti daun-daun yang dimakan (ulat).", source: "QS. Al-Fil: 5" },
+		{ arabic: "لِإِيلَافِ قُرَيْشٍ إِيلَافِهِمْ رِحْلَةَ الشِّتَاءِ وَالصَّيْفِ", translation: "Karena kebiasaan orang-orang Quraisy, (yaitu) kebiasaan mereka bepergian pada musim dingin dan musim panas.", source: "QS. Quraisy: 1-2" },
+		{ arabic: "فَلْيَعْبُدُوا رَبَّ هَٰذَا الْبَيْتِ", translation: "Maka hendaklah mereka menyembah Tuhan (pemilik) rumah ini (Ka'bah).", source: "QS. Quraisy: 3" },
+		{ arabic: "الَّذِي أَطْعَمَهُم مِّن جُوعٍ وَآمَنَهُم مِّنْ خَوْفٍ", translation: "Yang telah memberi makanan kepada mereka untuk menghilangkan lapar dan mengamankan mereka dari rasa ketakutan.", source: "QS. Quraisy: 4" },
+		{ arabic: "أَرَأَيْتَ الَّذِي يُكَذِّبُ بِالدِّينِ", translation: "Tahukah kamu (orang) yang mendustakan agama?", source: "QS. Al-Ma'un: 1" },
+		{ arabic: "فَذَٰلِكَ الَّذِي يَدُعُّ الْيَتِيمَ", translation: "Maka itulah orang yang menghardik anak yatim.", source: "QS. Al-Ma'un: 2" },
+		{ arabic: "وَلَا يَحُضُّ عَلَىٰ طَعَامِ الْمِسْكِينِ", translation: "Dan tidak mendorong memberi makan orang miskin.", source: "QS. Al-Ma'un: 3" },
+		{ arabic: "فَوَيْلٌ لِّلْمُصَلِّينَ الَّذِينَ هُمْ عَن صَلَاتِهِمْ سَاهُونَ", translation: "Maka celakalah orang yang shalat, (yaitu) orang-orang yang lalai terhadap shalatnya.", source: "QS. Al-Ma'un: 4-5" },
+		{ arabic: "الَّذِينَ هُمْ يُرَاءُونَ وَيَمْنَعُونَ الْمَاعُونَ", translation: "Yang berbuat riya (pamer) dan enggan (memberikan) bantuan.", source: "QS. Al-Ma'un: 6-7" },
+		{ arabic: "إِنَّا أَعْطَيْنَاكَ الْكَوْثَرَ", translation: "Sungguh, Kami telah memberimu (Muhammad) nikmat yang banyak.", source: "QS. Al-Kausar: 1" },
+		{ arabic: "فَصَلِّ لِرَبِّكَ وَانْحَرْ", translation: "Maka laksanakanlah shalat karena Tuhanmu, dan berkurbanlah.", source: "QS. Al-Kausar: 2" },
+		{ arabic: "إِنَّ شَانِئَكَ هُوَ الْأَبْتَرُ", translation: "Sungguh, orang-orang yang membencimu dialah yang terputus (dari rahmat Allah).", source: "QS. Al-Kausar: 3" },
+		{ arabic: "قُلْ يَا أَيُّهَا الْكَافِرُونَ", translation: "Katakanlah (Muhammad), 'Wahai orang-orang kafir!'", source: "QS. Al-Kafirun: 1" },
+		{ arabic: "لَكُمْ دِينُكُمْ وَلِيَ دِينِ", translation: "Untukmu agamamu, dan untukku agamaku.", source: "QS. Al-Kafirun: 6" },
+		{ arabic: "إِذَا جَاءَ نَصْرُ اللَّهِ وَالْفَتْحُ", translation: "Apabila telah datang pertolongan Allah dan kemenangan.", source: "QS. An-Nasr: 1" },
+		{ arabic: "وَرَأَيْتَ النَّاسَ يَدْخُلُونَ فِي دِينِ اللَّهِ أَفْوَاجًا", translation: "Dan engkau melihat manusia berbondong-bondong masuk agama Allah.", source: "QS. An-Nasr: 2" },
+		{ arabic: "فَسَبِّحْ بِحَمْدِ رَبِّكَ وَاسْتَغْفِرْهُ ۚ إِنَّهُ كَانَ تَوَّابًا", translation: "Maka bertasbihlah dengan memuji Tuhanmu dan mohonlah ampunan kepada-Nya. Sungguh, Dia Maha Penerima tobat.", source: "QS. An-Nasr: 3" },
+		{ arabic: "قُلْ هُوَ اللَّهُ أَحَدٌ", translation: "Katakanlah (Muhammad), 'Dialah Allah, Yang Maha Esa.'", source: "QS. Al-Ikhlas: 1" },
+		{ arabic: "اللَّهُ الصَّمَدُ", translation: "Allah yang menjadi tumpuan segala sesuatu.", source: "QS. Al-Ikhlas: 2" },
+		{ arabic: "لَمْ يَلِدْ وَلَمْ يُولَدْ", translation: "Dia tidak melahirkan dan tidak dilahirkan.", source: "QS. Al-Ikhlas: 3" },
+		{ arabic: "وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ", translation: "Dan tidak ada sesuatu yang setara dengan Dia.", source: "QS. Al-Ikhlas: 4" },
+		{ arabic: "قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ", translation: "Katakanlah, 'Aku berlindung kepada Tuhan yang menguasai subuh (fajar).'", source: "QS. Al-Falaq: 1" },
+		{ arabic: "مِن شَرِّ مَا خَلَقَ", translation: "Dari kejahatan (makhluk yang) Dia ciptakan.", source: "QS. Al-Falaq: 2" },
+		{ arabic: "وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ", translation: "Dan dari kejahatan malam apabila telah gelap gulita.", source: "QS. Al-Falaq: 3" },
+		{ arabic: "وَمِن شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ", translation: "Dan dari kejahatan (perempuan-perempuan) penyihir yang meniup pada buhul-buhul (talinya).", source: "QS. Al-Falaq: 4" },
+		{ arabic: "وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ", translation: "Dan dari kejahatan orang yang dengki apabila dia dengki.", source: "QS. Al-Falaq: 5" },
+		{ arabic: "قُلْ أَعُوذُ بِرَبِّ النَّاسِ", translation: "Katakanlah, 'Aku berlindung kepada Tuhannya manusia.'", source: "QS. An-Nas: 1" },
+		{ arabic: "مَلِكِ النَّاسِ إِلَٰهِ النَّاسِ", translation: "Raja manusia, sembahan manusia.", source: "QS. An-Nas: 2-3" },
+		{ arabic: "مِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ", translation: "Dari (kejahatan) bisikan setan yang bersembunyi.", source: "QS. An-Nas: 4" },
+		{ arabic: "الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ", translation: "Yang membisikkan (kejahatan) ke dalam dada manusia.", source: "QS. An-Nas: 5" },
+		{ arabic: "مِنَ الْجِنَّةِ وَالنَّاسِ", translation: "Dari (golongan) jin dan manusia.", source: "QS. An-Nas: 6" },
+		{ arabic: "وَاللَّهُ مَعَ الصَّابِرِينَ", translation: "Dan Allah bersama orang-orang yang sabar.", source: "QS. Al-Baqarah: 249" },
+		{ arabic: "وَاصْبِرْ وَمَا صَبْرُكَ إِلَّا بِاللَّهِ", translation: "Dan bersabarlah, dan kesabaranmu itu semata-mata karena pertolongan Allah.", source: "QS. An-Nahl: 127" },
+		{ arabic: "وَلَنَبْلُوَنَّكُم بِشَيْءٍ مِّنَ الْخَوْفِ وَالْجُوعِ", translation: "Dan Kami pasti akan menguji kamu dengan sedikit ketakutan dan kelaparan.", source: "QS. Al-Baqarah: 155" },
+		{ arabic: "وَبَشِّرِ الصَّابِرِينَ", translation: "Dan berikanlah kabar gembira kepada orang-orang yang sabar.", source: "QS. Al-Baqarah: 155" },
+		{ arabic: "الَّذِينَ إِذَا أَصَابَتْهُم مُّصِيبَةٌ قَالُوا إِنَّا لِلَّهِ وَإِنَّا إِلَيْهِ رَاجِعُونَ", translation: "(Yaitu) orang-orang yang apabila ditimpa musibah, mereka berkata, 'Inna lillahi wa inna ilaihi raji'un.'", source: "QS. Al-Baqarah: 156" },
+		{ arabic: "إِنَّمَا يُوَفَّى الصَّابِرُونَ أَجْرَهُم بِغَيْرِ حِسَابٍ", translation: "Sesungguhnya hanya orang-orang yang bersabarlah yang dicukupkan pahala mereka tanpa batas.", source: "QS. Az-Zumar: 10" },
+		{ arabic: "وَجَزَاءُ سَيِّئَةٍ سَيِّئَةٌ مِّثْلُهَا ۖ فَمَنْ عَفَا وَأَصْلَحَ فَأَجْرُهُ عَلَى اللَّهِ", translation: "Dan balasan suatu kejahatan adalah kejahatan yang setimpal, tetapi barangsiapa memaafkan dan berbuat baik, maka pahalanya dari Allah.", source: "QS. Asy-Syura: 40" },
+		{ arabic: "وَإِذْ تَأَذَّنَ رَبُّكُمْ لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ", translation: "Dan (ingatlah) ketika Tuhanmu memaklumkan, 'Sesungguhnya jika kamu bersyukur, niscaya Aku akan menambah (nikmat) kepadamu.'", source: "QS. Ibrahim: 7" },
+		{ arabic: "وَاشْكُرُوا نِعْمَتَ اللَّهِ إِن كُنتُمْ إِيَّاهُ تَعْبُدُونَ", translation: "Dan syukurilah nikmat Allah jika kamu hanya menyembah kepada-Nya.", source: "QS. An-Nahl: 114" },
+		{ arabic: "لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ ۖ وَلَئِن كَفَرْتُمْ إِنَّ عَذَابِي لَشَدِيدٌ", translation: "Jika kamu bersyukur, niscaya Aku akan menambah (nikmat) kepadamu, tetapi jika kamu mengingkari (nikmat-Ku), maka pasti azab-Ku sangat berat.", source: "QS. Ibrahim: 7" },
+		{ arabic: "وَقَلِيلٌ مِّنْ عِبَادِيَ الشَّكُورُ", translation: "Dan sedikit sekali dari hamba-hamba-Ku yang bersyukur.", source: "QS. Saba': 13" },
+		{ arabic: "فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ", translation: "Maka ingatlah kepada-Ku, Aku pun akan ingat kepadamu. Bersyukurlah kepada-Ku, dan janganlah kamu mengingkari nikmat-Ku.", source: "QS. Al-Baqarah: 152" },
+		{ arabic: "وَمَا مِن دَابَّةٍ فِي الْأَرْضِ إِلَّا عَلَى اللَّهِ رِزْقُهَا", translation: "Dan tidak ada satu pun makhluk bergerak (bernyawa) di bumi melainkan semuanya dijamin Allah rezekinya.", source: "QS. Hud: 6" },
+		{ arabic: "وَمَن يَتَّقِ اللَّهَ يَجْعَل لَّهُ مَخْرَجًا وَيَرْزُقْهُ مِنْ حَيْثُ لَا يَحْتَسِبُ", translation: "Dan barangsiapa bertakwa kepada Allah, niscaya Dia akan membukakan jalan keluar baginya, dan Dia memberinya rezeki dari arah yang tidak disangka-sangkanya.", source: "QS. At-Talaq: 2-3" },
+		{ arabic: "إِنَّ اللَّهَ هُوَ الرَّزَّاقُ ذُو الْقُوَّةِ الْمَتِينُ", translation: "Sesungguhnya Allah Dialah Maha Pemberi rezeki yang mempunyai kekuatan lagi sangat kokoh.", source: "QS. Az-Zariyat: 58" },
+		{ arabic: "وَفِي السَّمَاءِ رِزْقُكُمْ وَمَا تُوعَدُونَ", translation: "Dan di langit terdapat (sebab-sebab) rezekimu dan apa yang dijanjikan kepadamu.", source: "QS. Az-Zariyat: 22" },
+		{ arabic: "اللَّهُ يَبْسُطُ الرِّزْقَ لِمَن يَشَاءُ وَيَقْدِرُ", translation: "Allah melapangkan rezeki bagi siapa yang Dia kehendaki dan Dia (pula) yang menyempitkannya.", source: "QS. Ar-Ra'd: 26" },
+		{ arabic: "وَلَا تَقْتُلُوا أَوْلَادَكُم مِّنْ إِمْلَاقٍ ۖ نَّحْنُ نَرْزُقُكُمْ وَإِيَّاهُمْ", translation: "Dan janganlah kamu membunuh anak-anakmu karena takut miskin. Kamilah yang memberi rezeki kepada mereka dan kepadamu.", source: "QS. Al-An'am: 151" },
+		{ arabic: "إِنَّ اللَّهَ يَرْزُقُ مَن يَشَاءُ بِغَيْرِ حِسَابٍ", translation: "Sesungguhnya Allah memberi rezeki kepada siapa yang Dia kehendaki tanpa perhitungan.", source: "QS. Ali 'Imran: 37" },
+		{ arabic: "وَقُل رَّبِّ زِدْنِي عِلْمًا", translation: "Dan katakanlah, 'Ya Tuhanku, tambahkanlah ilmu kepadaku.'", source: "QS. Ta-Ha: 114" },
+		{ arabic: "يَرْفَعِ اللَّهُ الَّذِينَ آمَنُوا مِنكُمْ وَالَّذِينَ أُوتُوا الْعِلْمَ دَرَجَاتٍ", translation: "Allah akan mengangkat (derajat) orang-orang yang beriman di antara kamu dan orang-orang yang berilmu beberapa derajat.", source: "QS. Al-Mujadalah: 11" },
+		{ arabic: "قُلْ هَلْ يَسْتَوِي الَّذِينَ يَعْلَمُونَ وَالَّذِينَ لَا يَعْلَمُونَ", translation: "Katakanlah, 'Apakah sama orang-orang yang mengetahui dengan orang-orang yang tidak mengetahui?'", source: "QS. Az-Zumar: 9" },
+		{ arabic: "إِنَّمَا يَخْشَى اللَّهَ مِنْ عِبَادِهِ الْعُلَمَاءُ", translation: "Sesungguhnya yang takut kepada Allah di antara hamba-hamba-Nya hanyalah ulama.", source: "QS. Fatir: 28" },
+		{ arabic: "وَعَلَّمَكَ مَا لَمْ تَكُن تَعْلَمُ", translation: "Dan Dia mengajarkan kepadamu apa yang belum engkau ketahui.", source: "QS. An-Nisa: 113" },
+		{ arabic: "اقْرَأْ بِاسْمِ رَبِّكَ الَّذِي خَلَقَ", translation: "Bacalah dengan (menyebut) nama Tuhanmu yang menciptakan.", source: "QS. Al-'Alaq: 1" },
+		{ arabic: "عَلَّمَ الْإِنسَانَ مَا لَمْ يَعْلَمْ", translation: "Dia mengajarkan kepada manusia apa yang tidak diketahuinya.", source: "QS. Al-'Alaq: 5" },
+		{ arabic: "وَتُوبُوا إِلَى اللَّهِ جَمِيعًا أَيُّهَ الْمُؤْمِنُونَ لَعَلَّكُمْ تُفْلِحُونَ", translation: "Dan bertaubatlah kamu sekalian kepada Allah, wahai orang-orang yang beriman, agar kamu beruntung.", source: "QS. An-Nur: 31" },
+		{ arabic: "إِنَّ اللَّهَ يُحِبُّ التَّوَّابِينَ وَيُحِبُّ الْمُتَطَهِّرِينَ", translation: "Sesungguhnya Allah menyukai orang-orang yang bertaubat dan menyukai orang-orang yang menyucikan diri.", source: "QS. Al-Baqarah: 222" },
+		{ arabic: "قُلْ يَا عِبَادِيَ الَّذِينَ أَسْرَفُوا عَلَىٰ أَنفُسِهِمْ لَا تَقْنَطُوا مِن رَّحْمَةِ اللَّهِ", translation: "Katakanlah, 'Wahai hamba-hamba-Ku yang melampaui batas terhadap diri mereka sendiri! Janganlah kamu berputus asa dari rahmat Allah.'", source: "QS. Az-Zumar: 53" },
+		{ arabic: "إِنَّ اللَّهَ يَغْفِرُ الذُّنُوبَ جَمِيعًا ۚ إِنَّهُ هُوَ الْغَفُورُ الرَّحِيمُ", translation: "Sesungguhnya Allah mengampuni dosa-dosa semuanya. Sungguh, Dialah Yang Maha Pengampun, Maha Penyayang.", source: "QS. Az-Zumar: 53" },
+		{ arabic: "وَمَن يَعْمَلْ سُوءًا أَوْ يَظْلِمْ نَفْسَهُ ثُمَّ يَسْتَغْفِرِ اللَّهَ يَجِدِ اللَّهَ غَفُورًا رَّحِيمًا", translation: "Dan barangsiapa berbuat kejahatan atau menganiaya dirinya, kemudian memohon ampunan kepada Allah, niscaya Dia akan mendapati Allah Maha Pengampun, Maha Penyayang.", source: "QS. An-Nisa: 110" },
+		{ arabic: "وَهُوَ الَّذِي يَقْبَلُ التَّوْبَةَ عَنْ عِبَادِهِ وَيَعْفُو عَنِ السَّيِّئَاتِ", translation: "Dan Dialah yang menerima taubat dari hamba-hamba-Nya dan memaafkan kesalahan-kesalahan.", source: "QS. Asy-Syura: 25" },
+		{ arabic: "إِنَّ الْحَسَنَاتِ يُذْهِبْنَ السَّيِّئَاتِ", translation: "Sesungguhnya kebaikan-kebaikan itu menghapus kesalahan-kesalahan.", source: "QS. Hud: 114" },
+		{ arabic: "وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ", translation: "Dan barangsiapa bertawakal kepada Allah, niscaya Allah akan mencukupkan (keperluan)nya.", source: "QS. At-Talaq: 3" },
+		{ arabic: "إِنَّ اللَّهَ يُحِبُّ الْمُتَوَكِّلِينَ", translation: "Sesungguhnya Allah menyukai orang-orang yang bertawakal kepada-Nya.", source: "QS. Ali 'Imran: 159" },
+		{ arabic: "وَإِذَا سَأَلَكَ عِبَادِي عَنِّي فَإِنِّي قَرِيبٌ ۖ أُجِيبُ دَعْوَةَ الدَّاعِ إِذَا دَعَانِ", translation: "Dan apabila hamba-hamba-Ku bertanya kepadamu (Muhammad) tentang Aku, maka sesungguhnya Aku dekat. Aku kabulkan permohonan orang yang berdoa apabila dia berdoa kepada-Ku.", source: "QS. Al-Baqarah: 186" },
+		{ arabic: "ادْعُونِي أَسْتَجِبْ لَكُمْ", translation: "Berdoalah kepada-Ku, niscaya akan Aku perkenankan bagimu.", source: "QS. Ghafir: 60" },
+		{ arabic: "وَقَالَ رَبُّكُمُ ادْعُونِي أَسْتَجِبْ لَكُمْ", translation: "Dan Tuhanmu berfirman, 'Berdoalah kepada-Ku, niscaya akan Aku perkenankan bagimu.'", source: "QS. Ghafir: 60" },
+		{ arabic: "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ", translation: "Ya Tuhan kami, berilah kami kebaikan di dunia dan kebaikan di akhirat, dan lindungilah kami dari azab neraka.", source: "QS. Al-Baqarah: 201" },
+		{ arabic: "رَبَّنَا لَا تُؤَاخِذْنَا إِن نَّسِينَا أَوْ أَخْطَأْنَا", translation: "Ya Tuhan kami, janganlah Engkau hukum kami jika kami lupa atau kami melakukan kesalahan.", source: "QS. Al-Baqarah: 286" },
+		{ arabic: "رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَا إِصْرًا كَمَا حَمَلْتَهُ عَلَى الَّذِينَ مِن قَبْلِنَا", translation: "Ya Tuhan kami, janganlah Engkau bebani kami dengan beban yang berat sebagaimana Engkau bebankan kepada orang-orang sebelum kami.", source: "QS. Al-Baqarah: 286" },
+		{ arabic: "وَقَضَىٰ رَبُّكَ أَلَّا تَعْبُدُوا إِلَّا إِيَّاهُ وَبِالْوَالِدَيْنِ إِحْسَانًا", translation: "Dan Tuhanmu telah memerintahkan agar kamu jangan menyembah selain Dia dan hendaklah berbuat baik kepada ibu bapak.", source: "QS. Al-Isra: 23" },
+		{ arabic: "وَقُل رَّبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا", translation: "Dan sayangilah keduanya (orang tua) sebagaimana mereka berdua telah mendidik aku pada waktu kecil.", source: "QS. Al-Isra: 24" },
+		{ arabic: "رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ", translation: "Ya Tuhan kami, anugerahkanlah kepada kami pasangan dan keturunan yang menjadi penyejuk (pandangan) mata kami.", source: "QS. Al-Furqan: 74" },
+		{ arabic: "وَوَصَّيْنَا الْإِنسَانَ بِوَالِدَيْهِ إِحْسَانًا", translation: "Dan Kami perintahkan kepada manusia agar berbuat baik kepada kedua orang tuanya.", source: "QS. Al-Ahqaf: 15" },
+		{ arabic: "رَبِّ اغْفِرْ لِي وَلِوَالِدَيَّ", translation: "Ya Tuhanku, ampunilah aku dan kedua orang tuaku.", source: "QS. Nuh: 28" },
+		{ arabic: "وَلَا تَهِنُوا وَلَا تَحْزَنُوا وَأَنتُمُ الْأَعْلَوْنَ إِن كُنتُم مُّؤْمِنِينَ", translation: "Dan janganlah kamu merasa lemah dan jangan bersedih, sebab kamu paling tinggi derajatnya jika kamu beriman.", source: "QS. Ali 'Imran: 139" },
+		{ arabic: "فَلَا تَهِنُوا وَتَدْعُوا إِلَى السَّلْمِ وَأَنتُمُ الْأَعْلَوْنَ وَاللَّهُ مَعَكُمْ", translation: "Maka janganlah kamu merasa lemah dan jangan (pula) menyeru perdamaian, padahal kamu lebih tinggi (derajatnya), dan Allah bersama kamu.", source: "QS. Muhammad: 35" },
+		{ arabic: "وَأَن لَّيْسَ لِلْإِنسَانِ إِلَّا مَا سَعَىٰ", translation: "Dan bahwa manusia hanya memperoleh apa yang telah diusahakannya.", source: "QS. An-Najm: 39" },
+		{ arabic: "وَأَنَّ سَعْيَهُ سَوْفَ يُرَىٰ", translation: "Dan sesungguhnya usahanya itu kelak akan diperlihatkan (kepadanya).", source: "QS. An-Najm: 40" },
+		{ arabic: "إِنَّ اللَّهَ لَا يُغَيِّرُ مَا بِقَوْمٍ حَتَّىٰ يُغَيِّرُوا مَا بِأَنفُسِهِمْ", translation: "Sesungguhnya Allah tidak akan mengubah keadaan suatu kaum sebelum mereka mengubah keadaan diri mereka sendiri.", source: "QS. Ar-Ra'd: 11" },
+		{ arabic: "وَالَّذِينَ جَاهَدُوا فِينَا لَنَهْدِيَنَّهُمْ سُبُلَنَا", translation: "Dan orang-orang yang berjihad (berjuang) untuk (mencari keridhaan) Kami, benar-benar akan Kami tunjukkan kepada mereka jalan-jalan Kami.", source: "QS. Al-Ankabut: 69" },
+		{ arabic: "إِنَّ اللَّهَ لَا يُضِيعُ أَجْرَ الْمُحْسِنِينَ", translation: "Sesungguhnya Allah tidak menyia-nyiakan pahala orang-orang yang berbuat baik.", source: "QS. At-Taubah: 120" },
+		{ arabic: "وَلَا تَيْأَسُوا مِن رَّوْحِ اللَّهِ ۖ إِنَّهُ لَا يَيْأَسُ مِن رَّوْحِ اللَّهِ إِلَّا الْقَوْمُ الْكَافِرُونَ", translation: "Dan janganlah kamu berputus asa dari rahmat Allah. Sesungguhnya tidak ada yang berputus asa dari rahmat Allah melainkan orang-orang yang kufur.", source: "QS. Yusuf: 87" },
+		{ arabic: "إِنَّ مَعَ الْعُسْرِ يُسْرًا", translation: "Sesungguhnya bersama kesulitan ada kemudahan.", source: "QS. Al-Insyirah: 6" },
+		{ arabic: "وَعَسَىٰ أَن تَكْرَهُوا شَيْئًا وَهُوَ خَيْرٌ لَّكُمْ", translation: "Dan boleh jadi kamu membenci sesuatu, padahal itu baik bagimu.", source: "QS. Al-Baqarah: 216" },
+		{ arabic: "وَعَسَىٰ أَن تُحِبُّوا شَيْئًا وَهُوَ شَرٌّ لَّكُمْ", translation: "Dan boleh jadi kamu menyukai sesuatu, padahal itu buruk bagimu.", source: "QS. Al-Baqarah: 216" },
+		{ arabic: "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ", translation: "Ingatlah, hanya dengan mengingat Allah hati menjadi tenteram.", source: "QS. Ar-Ra'd: 28" },
+		{ arabic: "الَّذِينَ آمَنُوا وَتَطْمَئِنُّ قُلُوبُهُم بِذِكْرِ اللَّهِ", translation: "(Yaitu) orang-orang yang beriman dan hati mereka menjadi tenteram dengan mengingat Allah.", source: "QS. Ar-Ra'd: 28" },
+		{ arabic: "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا", translation: "Maka sesungguhnya bersama kesulitan ada kemudahan.", source: "QS. Al-Insyirah: 5" },
+		{ arabic: "أَلَمْ نَشْرَحْ لَكَ صَدْرَكَ", translation: "Bukankah Kami telah melapangkan dadamu (Muhammad)?", source: "QS. Al-Insyirah: 1" },
+		{ arabic: "فَإِذَا فَرَغْتَ فَانصَبْ", translation: "Maka apabila engkau telah selesai (dari suatu urusan), tetaplah bekerja keras (untuk urusan yang lain).", source: "QS. Al-Insyirah: 7" },
+		{ arabic: "وَإِلَىٰ رَبِّكَ فَارْغَب", translation: "Dan hanya kepada Tuhanmulah engkau berharap.", source: "QS. Al-Insyirah: 8" },
+		{ arabic: "وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ ۚ إِنَّ اللَّهَ بَالِغُ أَمْرِهِ", translation: "Dan barangsiapa bertawakal kepada Allah, niscaya Allah akan mencukupkan (keperluan)nya. Sesungguhnya Allah melaksanakan urusan-Nya.", source: "QS. At-Talaq: 3" },
+		{ arabic: "مَّثَلُ الَّذِينَ يُنفِقُونَ أَمْوَالَهُمْ فِي سَبِيلِ اللَّهِ كَمَثَلِ حَبَّةٍ أَنبَتَتْ سَبْعَ سَنَابِلَ", translation: "Perumpamaan orang-orang yang menginfakkan hartanya di jalan Allah seperti sebutir biji yang menumbuhkan tujuh tangkai.", source: "QS. Al-Baqarah: 261" },
+		{ arabic: "وَمَا تُنفِقُوا مِنْ خَيْرٍ فَلِأَنفُسِكُمْ", translation: "Dan apa pun harta yang kamu infakkan, maka (kebaikannya) untuk dirimu sendiri.", source: "QS. Al-Baqarah: 272" },
+		{ arabic: "لَن تَنَالُوا الْبِرَّ حَتَّىٰ تُنفِقُوا مِمَّا تُحِبُّونَ", translation: "Kamu tidak akan memperoleh kebajikan (yang sempurna) sebelum kamu menginfakkan sebagian harta yang kamu cintai.", source: "QS. Ali 'Imran: 92" },
+		{ arabic: "إِن تُبْدُوا الصَّدَقَاتِ فَنِعِمَّا هِيَ ۖ وَإِن تُخْفُوهَا وَتُؤْتُوهَا الْفُقَرَاءَ فَهُوَ خَيْرٌ لَّكُمْ", translation: "Jika kamu menampakkan sedekah-sedekahmu, maka itu baik. Dan jika kamu menyembunyikannya dan memberikannya kepada orang-orang fakir, maka itu lebih baik bagimu.", source: "QS. Al-Baqarah: 271" },
+		{ arabic: "مَن ذَا الَّذِي يُقْرِضُ اللَّهَ قَرْضًا حَسَنًا فَيُضَاعِفَهُ لَهُ أَضْعَافًا كَثِيرَةً", translation: "Barangsiapa meminjami Allah dengan pinjaman yang baik, maka Allah akan melipatgandakan balasan untuknya dengan berlipat ganda.", source: "QS. Al-Baqarah: 245" },
+		{ arabic: "وَأَنفِقُوا مِن مَّا رَزَقْنَاكُم مِّن قَبْلِ أَن يَأْتِيَ أَحَدَكُمُ الْمَوْتُ", translation: "Dan infakkanlah sebagian dari apa yang telah Kami berikan kepadamu sebelum kematian datang kepada salah seorang di antara kamu.", source: "QS. Al-Munafiqun: 10" }
     ];
     let currentAyatIndex = 0;
     function displayAyat(index) {
@@ -1869,6 +1945,7 @@
         initBbmApp();
         startGlobalMessageListener();
         watchIncomingCalls();
+		watchIncomingVideoCalls();
         listenContactRequests();
     }
 
@@ -1993,103 +2070,103 @@
     }
 
     // ========== KONTAK: LISTENER REQUEST ==========
-	let inviteAudioCtx = null;
-	
+    let inviteAudioCtx = null;
+
 	function unlockInviteAudio() {
-	    try {
-	        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-	        if (!AudioCtx) return;
-	        if (!inviteAudioCtx) inviteAudioCtx = new AudioCtx();
-	        if (inviteAudioCtx.state === 'suspended') {
-	            inviteAudioCtx.resume().catch(() => {});
-	        }
-	    } catch (e) {}
+		try {
+			const AudioCtx = window.AudioContext || window.webkitAudioContext;
+			if (!AudioCtx) return;
+			if (!inviteAudioCtx) inviteAudioCtx = new AudioCtx();
+			if (inviteAudioCtx.state === 'suspended') {
+				inviteAudioCtx.resume().catch(() => {});
+			}
+		} catch (e) {}
 	}
-	
+
 	document.addEventListener('pointerdown', unlockInviteAudio, { once: true });
 	document.addEventListener('keydown', unlockInviteAudio, { once: true });
-	
+
 	function playToneFallback() {
-	    try {
-	        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-	        if (!AudioCtx) return;
-	        if (!inviteAudioCtx) inviteAudioCtx = new AudioCtx();
-	        if (inviteAudioCtx.state === 'suspended') inviteAudioCtx.resume();
-	
-	        const now = inviteAudioCtx.currentTime;
-	        const osc = inviteAudioCtx.createOscillator();
-	        const gain = inviteAudioCtx.createGain();
-	
-	        osc.type = 'sine';
-	        osc.frequency.setValueAtTime(880, now);
-	        osc.frequency.setValueAtTime(1174.66, now + 0.12);
-	
-	        gain.gain.setValueAtTime(0.001, now);
-	        gain.gain.exponentialRampToValueAtTime(0.18, now + 0.02);
-	        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
-	
-	        osc.connect(gain);
-	        gain.connect(inviteAudioCtx.destination);
-	
-	        osc.start(now);
-	        osc.stop(now + 0.36);
-	    } catch (e) {}
+		try {
+			const AudioCtx = window.AudioContext || window.webkitAudioContext;
+			if (!AudioCtx) return;
+			if (!inviteAudioCtx) inviteAudioCtx = new AudioCtx();
+			if (inviteAudioCtx.state === 'suspended') inviteAudioCtx.resume();
+
+			const now = inviteAudioCtx.currentTime;
+			const osc = inviteAudioCtx.createOscillator();
+			const gain = inviteAudioCtx.createGain();
+
+			osc.type = 'sine';
+			osc.frequency.setValueAtTime(880, now);
+			osc.frequency.setValueAtTime(1174.66, now + 0.12);
+
+			gain.gain.setValueAtTime(0.001, now);
+			gain.gain.exponentialRampToValueAtTime(0.18, now + 0.02);
+			gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+
+			osc.connect(gain);
+			gain.connect(inviteAudioCtx.destination);
+
+			osc.start(now);
+			osc.stop(now + 0.36);
+		} catch (e) {}
 	}
-	
+
 	function playInviteSound() {
-	    if (!notifSoundEnabled) return;
-	    ringBell();
-	    if ("vibrate" in navigator) {
-	        try { navigator.vibrate([180, 90, 180]); } catch (e) {}
-	    }
-	
-	    const el = notifAudio || pingAudio;
-	    if (el) {
-	        try {
-	            el.currentTime = 0;
-	            const promise = el.play();
-	            if (promise && typeof promise.catch === 'function') {
-	                promise.catch(() => playToneFallback());
-	            }
-	            return;
-	        } catch (e) {}
-	    }
-	    playToneFallback();
+		if (!notifSoundEnabled) return;
+		ringBell();
+		if ("vibrate" in navigator) {
+			try { navigator.vibrate([180, 90, 180]); } catch (e) {}
+		}
+
+		const el = notifAudio || pingAudio;
+		if (el) {
+			try {
+				el.currentTime = 0;
+				const promise = el.play();
+				if (promise && typeof promise.catch === 'function') {
+					promise.catch(() => playToneFallback());
+				}
+				return;
+			} catch (e) {}
+		}
+		playToneFallback();
 	}
-	
+
 	// ========== KONTAK: LISTENER REQUEST ==========
 	let contactReqListenerInitialized = false;
-	
+
 	function listenContactRequests() {
-	    if (!myPin) return;
-	    const q = query(
-	        collection(db, 'contactRequests'),
-	        where('to', '==', myPin),
-	        where('status', '==', 'pending')
-	    );
-	
-	    onSnapshot(q, (snap) => {
-	        snap.docChanges().forEach((change) => {
-	            if (change.type === 'added') {
-	                const req = change.doc.data();
-	                playInviteSound();
-	                showNotifBanner({
-	                    senderName: req.fromName || req.from || 'Pengguna Baru',
-	                    message: 'Mengirim permintaan pertemanan (invite kontak)',
-	                    avatar: req.fromAvatar || `https://i.pravatar.cc/150?u=${req.from}`,
-	                    chatKey: `invite_${change.doc.id}`,
-	                    chatType: 'invite',
-	                    targetId: req.from
-	                });
-	                if (contactReqListenerInitialized) {
-	                    showIncomingRequest(change.doc.id, req);
-	                } else {
-	                    showIncomingRequest(change.doc.id, req);
-	                }
-	            }
-	        });
-	        contactReqListenerInitialized = true;
-	    });
+		if (!myPin) return;
+		const q = query(
+			collection(db, 'contactRequests'),
+			where('to', '==', myPin),
+			where('status', '==', 'pending')
+		);
+
+		onSnapshot(q, (snap) => {
+			snap.docChanges().forEach((change) => {
+				if (change.type === 'added') {
+					const req = change.doc.data();
+					playInviteSound();
+					showNotifBanner({
+						senderName: req.fromName || req.from || 'Pengguna Baru',
+						message: 'Mengirim permintaan pertemanan (invite kontak)',
+						avatar: req.fromAvatar || `https://i.pravatar.cc/150?u=${req.from}`,
+						chatKey: `invite_${change.doc.id}`,
+						chatType: 'invite',
+						targetId: req.from
+					});
+					if (contactReqListenerInitialized) {
+						showIncomingRequest(change.doc.id, req);
+					} else {
+						showIncomingRequest(change.doc.id, req);
+					}
+				}
+			});
+			contactReqListenerInitialized = true;
+		});
 	}
     async function showIncomingRequest(reqId, req) {
         const res = await Swal.fire({
@@ -2613,7 +2690,6 @@
         try { ringtoneAudio.pause(); ringtoneAudio.currentTime = 0;
             if ("vibrate" in navigator) navigator.vibrate(0); } catch(e){}
     }
-
     $("voiceCallBtn")?.addEventListener("click", startVoiceCall);
     vcHangupBtn?.addEventListener("click", () => cleanupVoiceCall(true));
     vcMuteBtn?.addEventListener("click", () => {
@@ -2630,6 +2706,388 @@
         vcSpeakerBtn.classList.toggle("active", vcRemoteAudio.muted);
         vcSpeakerBtn.textContent = vcRemoteAudio.muted ? "🔈" : "🔊";
     });
+	
+	// ========== WEBRTC VIDEO CALL ==========
+	const vidModal = $("videoCallModal");
+	const vidTargetAvatar = $("vidTargetAvatar");
+	const vidTargetName = $("vidTargetName");
+	const vidStatusDot = $("vidStatusDot");
+	const vidStatusText = $("vidStatusText");
+	const vidTimer = $("vidTimer");
+	const vidLocalVideo = $("vidLocalVideo");
+	const vidRemoteVideo = $("vidRemoteVideo");
+	const vidMuteBtn = $("vidMuteBtn");
+	const vidCamToggleBtn = $("vidCamToggleBtn");
+	const vidSwitchCamBtn = $("vidSwitchCamBtn");
+	const vidSpeakerBtn = $("vidSpeakerBtn");
+	const vidHangupBtn = $("vidHangupBtn");
+
+	let vidPc = null;
+	let vidStream = null;
+	let activeVidCallId = null;
+	let activeVidCallRole = null;
+	let unsubVidCallDoc = null;
+	let unsubVidRemoteCands = null;
+	let unsubVidIncoming = null;
+	let vidTimerInterval = null;
+	let vidSeconds = 0;
+	let vidPendingCandidates = [];
+	let vidFacingMode = "user";
+	let isVidCamOff = false;
+	const seenIncomingVidCalls = new Set();
+
+	function startVidTimer() {
+		stopVidTimer();
+		vidSeconds = 0;
+		if (vidTimer) vidTimer.textContent = "00:00";
+		vidTimerInterval = setInterval(() => {
+			vidSeconds++;
+			if (vidTimer) {
+				vidTimer.textContent = `${String(Math.floor(vidSeconds / 60)).padStart(2, "0")}:${String(vidSeconds % 60).padStart(2, "0")}`;
+			}
+		}, 1000);
+	}
+
+	function stopVidTimer() {
+		if (vidTimerInterval) {
+			clearInterval(vidTimerInterval);
+			vidTimerInterval = null;
+		}
+	}
+
+	function setVidStatus(text, connected) {
+		if (vidStatusText) vidStatusText.textContent = text;
+		if (vidStatusDot) vidStatusDot.classList.toggle("connected", !!connected);
+	}
+
+	async function getVideoCallMedia(facing = "user") {
+		return navigator.mediaDevices.getUserMedia({
+			audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+			video: {
+				width: { ideal: 640 },
+				height: { ideal: 480 },
+				facingMode: { ideal: facing }
+			}
+		});
+	}
+
+	function attachLocalVideoStream(stream) {
+		vidStream = stream;
+		if (vidLocalVideo) {
+			vidLocalVideo.srcObject = stream;
+			vidLocalVideo.classList.toggle("mirrored", vidFacingMode === "user");
+		}
+		const vTrack = stream?.getVideoTracks()?.[0];
+		if (vTrack) vTrack.enabled = !isVidCamOff;
+	}
+
+	async function flushVidPendingCandidates() {
+		if (!vidPc || !vidPc.remoteDescription || !vidPendingCandidates.length) return;
+		const list = [...vidPendingCandidates];
+		vidPendingCandidates = [];
+		for (const c of list) {
+			try { await vidPc.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {}
+		}
+	}
+
+	function setupVidPeer(callId, role) {
+		if (vidPc) vidPc.close();
+		vidPendingCandidates = [];
+		vidPc = new RTCPeerConnection(rtcConfig);
+
+		if (vidStream) {
+			vidStream.getTracks().forEach(track => vidPc.addTrack(track, vidStream));
+		}
+
+		vidPc.ontrack = (ev) => {
+			if (ev.streams && ev.streams[0] && vidRemoteVideo) {
+				vidRemoteVideo.srcObject = ev.streams[0];
+			}
+		};
+
+		const localCol = collection(db, "voice_calls", callId, role === "caller" ? "callerCandidates" : "calleeCandidates");
+		const remoteCol = collection(db, "voice_calls", callId, role === "caller" ? "calleeCandidates" : "callerCandidates");
+
+		vidPc.onicecandidate = async (ev) => {
+			if (ev.candidate) {
+				try { await addDoc(localCol, ev.candidate.toJSON()); } catch (e) {}
+			}
+		};
+
+		vidPc.onconnectionstatechange = () => {
+			if (!vidPc) return;
+			if (vidPc.connectionState === "connected") {
+				setVidStatus("Terhubung", true);
+				startVidTimer();
+			} else if (vidPc.connectionState === "failed" || vidPc.connectionState === "disconnected") {
+				cleanupVideoCall(false);
+			}
+		};
+
+		if (unsubVidRemoteCands) unsubVidRemoteCands();
+		unsubVidRemoteCands = onSnapshot(remoteCol, (snap) => {
+			snap.docChanges().forEach(async (change) => {
+				if (change.type !== "added") return;
+				const cand = change.doc.data();
+				if (vidPc?.remoteDescription) {
+					try { await vidPc.addIceCandidate(new RTCIceCandidate(cand)); } catch (e) {}
+				} else {
+					vidPendingCandidates.push(cand);
+				}
+			});
+		});
+	}
+
+	function resetVidControlsUi() {
+		isVidCamOff = false;
+		vidFacingMode = "user";
+		vidMuteBtn?.classList.remove("active");
+		vidCamToggleBtn?.classList.remove("active");
+		vidSwitchCamBtn?.classList.remove("active");
+		vidSpeakerBtn?.classList.remove("active");
+		if (vidMuteBtn) vidMuteBtn.textContent = "🎤";
+		if (vidCamToggleBtn) vidCamToggleBtn.textContent = "📷";
+		if (vidSpeakerBtn) vidSpeakerBtn.textContent = "🔊";
+		if (vidRemoteVideo) vidRemoteVideo.muted = false;
+		vidLocalVideo?.classList.add("mirrored");
+	}
+
+	async function startVideoCall() {
+		const receiverPin = currentTargetPin || (activeChatType === "private" ? activeChatId : null);
+		if (!myPin || !receiverPin) return toastError("Video call hanya untuk chat personal.");
+		if (activeCallId || activeVidCallId) return toastInfo("Sedang ada panggilan aktif.");
+
+		const callId = `${buildCallId(myPin, receiverPin)}_VID`;
+		activeVidCallId = callId;
+		activeVidCallRole = "caller";
+		resetVidControlsUi();
+
+		if (vidTargetName) vidTargetName.textContent = chatTargetName?.innerText || receiverPin;
+		if (vidTargetAvatar) vidTargetAvatar.src = chatTargetAvatar?.src || "fazz.png";
+		vidModal?.classList.remove("hidden");
+		setVidStatus("Meminta izin kamera & mic...", false);
+
+		try {
+			const stream = await getVideoCallMedia(vidFacingMode);
+			attachLocalVideoStream(stream);
+			setupVidPeer(callId, "caller");
+
+			const offer = await vidPc.createOffer();
+			await vidPc.setLocalDescription(offer);
+
+			await setDoc(doc(db, "voice_calls", callId), {
+				callId,
+				callType: "video",
+				callerPin: myPin,
+				calleePin: receiverPin,
+				callerName: displayName || myPin,
+				callerAvatar: userAvatar || "fazz.png",
+				offer: { type: offer.type, sdp: offer.sdp },
+				answer: null,
+				status: "calling",
+				updatedAt: serverTimestamp()
+			});
+
+			setVidStatus("Memanggil...", false);
+			listenActiveVideoCall(callId);
+		} catch (e) {
+			console.error(e);
+			toastError("Gagal membuka kamera/mikrofon atau memulai video call.");
+			await cleanupVideoCall(true);
+		}
+	}
+
+	async function acceptVideoCall(callData) {
+		const callId = callData.callId || `${buildCallId(callData.callerPin, myPin)}_VID`;
+		activeVidCallId = callId;
+		activeVidCallRole = "callee";
+		resetVidControlsUi();
+
+		if (vidTargetName) vidTargetName.textContent = callData.callerName || callData.callerPin || "Video Call";
+		if (vidTargetAvatar) vidTargetAvatar.src = callData.callerAvatar || "fazz.png";
+		vidModal?.classList.remove("hidden");
+		setVidStatus("Menghubungkan video...", false);
+
+		try {
+			const stream = await getVideoCallMedia(vidFacingMode);
+			attachLocalVideoStream(stream);
+			setupVidPeer(callId, "callee");
+
+			await vidPc.setRemoteDescription(new RTCSessionDescription(callData.offer));
+			await flushVidPendingCandidates();
+
+			const answer = await vidPc.createAnswer();
+			await vidPc.setLocalDescription(answer);
+
+			await updateDoc(doc(db, "voice_calls", callId), {
+				answer: { type: answer.type, sdp: answer.sdp },
+				status: "connected",
+				updatedAt: serverTimestamp()
+			});
+
+			setVidStatus("Terhubung", true);
+			startVidTimer();
+			listenActiveVideoCall(callId);
+		} catch (e) {
+			console.error(e);
+			toastError("Gagal menerima video call.");
+			await cleanupVideoCall(true);
+		}
+	}
+
+	function listenActiveVideoCall(callId) {
+		if (unsubVidCallDoc) unsubVidCallDoc();
+		unsubVidCallDoc = onSnapshot(doc(db, "voice_calls", callId), async (snap) => {
+			if (!snap.exists()) return cleanupVideoCall(false);
+			const d = snap.data();
+			if (d.status === "ended") return cleanupVideoCall(false);
+			if (activeVidCallRole === "caller" && d.answer && vidPc && !vidPc.currentRemoteDescription) {
+				try {
+					await vidPc.setRemoteDescription(new RTCSessionDescription(d.answer));
+					await flushVidPendingCandidates();
+					setVidStatus("Terhubung", true);
+					startVidTimer();
+				} catch (e) {}
+			}
+		});
+	}
+
+	async function cleanupVideoCall(updateRemote = true) {
+		stopVidTimer();
+		setVidStatus("Panggilan berakhir", false);
+		if (unsubVidCallDoc) { unsubVidCallDoc(); unsubVidCallDoc = null; }
+		if (unsubVidRemoteCands) { unsubVidRemoteCands(); unsubVidRemoteCands = null; }
+		if (updateRemote && activeVidCallId) {
+			try {
+				await updateDoc(doc(db, "voice_calls", activeVidCallId), {
+					status: "ended",
+					updatedAt: serverTimestamp()
+				});
+			} catch (e) {}
+		}
+		if (vidPc) {
+			vidPc.ontrack = null;
+			vidPc.onicecandidate = null;
+			vidPc.onconnectionstatechange = null;
+			vidPc.close();
+			vidPc = null;
+		}
+		if (vidStream) {
+			vidStream.getTracks().forEach(t => t.stop());
+			vidStream = null;
+		}
+		if (vidLocalVideo) vidLocalVideo.srcObject = null;
+		if (vidRemoteVideo) vidRemoteVideo.srcObject = null;
+		activeVidCallId = null;
+		activeVidCallRole = null;
+		vidPendingCandidates = [];
+		vidModal?.classList.add("hidden");
+	}
+
+	function watchIncomingVideoCalls() {
+		if (!myPin) return;
+		if (unsubVidIncoming) unsubVidIncoming();
+		unsubVidIncoming = onSnapshot(collection(db, "voice_calls"), (snap) => {
+			snap.docChanges().forEach(async (change) => {
+				if (change.type !== "added" && change.type !== "modified") return;
+				const d = change.doc.data();
+				if (!d || d.callType !== "video") return;
+				const key = `${change.doc.id}_${d.status || ""}`;
+				if (activeCallId || activeVidCallId || seenIncomingVidCalls.has(key)) return;
+				if (d.calleePin === myPin && d.status === "calling" && d.offer) {
+					seenIncomingVidCalls.add(key);
+					playRingtone();
+					const res = await Swal.fire({
+						...SWAL_THEME,
+						icon: "info",
+						title: "Panggilan Video Masuk",
+						text: `${d.callerName || d.callerPin} melakukan panggilan video...`,
+						showCancelButton: true,
+						confirmButtonText: "Terima 📹",
+						cancelButtonText: "Tolak ✕"
+					});
+					stopRingtone();
+					if (res.isConfirmed) {
+						await acceptVideoCall({ ...d, callId: change.doc.id });
+					} else {
+						try {
+							await updateDoc(doc(db, "voice_calls", change.doc.id), {
+								status: "ended",
+								updatedAt: serverTimestamp()
+							});
+						} catch (e) {}
+					}
+				}
+			});
+		});
+	}
+
+	// Tombol kontrol Video Call
+	$("videoCallBtn")?.addEventListener("click", startVideoCall);
+	vidHangupBtn?.addEventListener("click", () => cleanupVideoCall(true));
+
+	vidMuteBtn?.addEventListener("click", () => {
+		if (!vidStream) return;
+		const audioTrack = vidStream.getAudioTracks()[0];
+		if (!audioTrack) return;
+		audioTrack.enabled = !audioTrack.enabled;
+		const muted = !audioTrack.enabled;
+		vidMuteBtn.classList.toggle("active", muted);
+		vidMuteBtn.textContent = muted ? "🔇" : "🎤";
+	});
+
+	vidCamToggleBtn?.addEventListener("click", () => {
+		if (!vidStream) return;
+		const videoTrack = vidStream.getVideoTracks()[0];
+		if (!videoTrack) return;
+		isVidCamOff = !isVidCamOff;
+		videoTrack.enabled = !isVidCamOff;
+		vidCamToggleBtn.classList.toggle("active", isVidCamOff);
+		vidCamToggleBtn.textContent = isVidCamOff ? "🚫" : "📷";
+	});
+
+	vidSwitchCamBtn?.addEventListener("click", async () => {
+		if (!vidStream || !vidPc) return;
+		const nextFacing = vidFacingMode === "user" ? "environment" : "user";
+		try {
+			const newStream = await navigator.mediaDevices.getUserMedia({
+				video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: { ideal: nextFacing } },
+				audio: false
+			});
+			const newVideoTrack = newStream.getVideoTracks()[0];
+			if (!newVideoTrack) return;
+
+			const sender = vidPc.getSenders().find(s => s.track && s.track.kind === "video");
+			if (sender) {
+				await sender.replaceTrack(newVideoTrack);
+			}
+
+			const oldVideoTrack = vidStream.getVideoTracks()[0];
+			if (oldVideoTrack) {
+				vidStream.removeTrack(oldVideoTrack);
+				oldVideoTrack.stop();
+			}
+			vidStream.addTrack(newVideoTrack);
+
+			vidFacingMode = nextFacing;
+			newVideoTrack.enabled = !isVidCamOff;
+			if (vidLocalVideo) {
+				vidLocalVideo.srcObject = vidStream;
+				vidLocalVideo.classList.toggle("mirrored", vidFacingMode === "user");
+			}
+			vidSwitchCamBtn.classList.toggle("active", vidFacingMode === "environment");
+		} catch (e) {
+			console.error(e);
+			toastError("Tidak dapat beralih kamera di perangkat ini.");
+		}
+	});
+
+	vidSpeakerBtn?.addEventListener("click", () => {
+		if (!vidRemoteVideo) return;
+		vidRemoteVideo.muted = !vidRemoteVideo.muted;
+		vidSpeakerBtn.classList.toggle("active", vidRemoteVideo.muted);
+		vidSpeakerBtn.textContent = vidRemoteVideo.muted ? "🔈" : "🔊";
+	});
 
     // ========== MUSIC STATUS SYNC ==========
     window.fazzSyncMusicStatus = async (text) => {
