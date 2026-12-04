@@ -1975,16 +1975,104 @@
     }
 
     // ========== KONTAK: LISTENER REQUEST ==========
-    function listenContactRequests() {
-        if (!myPin) return;
-        const q = query(collection(db, 'contactRequests'),
-            where('to', '==', myPin), where('status', '==', 'pending'));
-        onSnapshot(q, (snap) => {
-            snap.docChanges().forEach(change => {
-                if (change.type === 'added') showIncomingRequest(change.doc.id, change.doc.data());
-            });
-        });
-    }
+	let inviteAudioCtx = null;
+	
+	function unlockInviteAudio() {
+	    try {
+	        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+	        if (!AudioCtx) return;
+	        if (!inviteAudioCtx) inviteAudioCtx = new AudioCtx();
+	        if (inviteAudioCtx.state === 'suspended') {
+	            inviteAudioCtx.resume().catch(() => {});
+	        }
+	    } catch (e) {}
+	}
+	
+	document.addEventListener('pointerdown', unlockInviteAudio, { once: true });
+	document.addEventListener('keydown', unlockInviteAudio, { once: true });
+	
+	function playToneFallback() {
+	    try {
+	        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+	        if (!AudioCtx) return;
+	        if (!inviteAudioCtx) inviteAudioCtx = new AudioCtx();
+	        if (inviteAudioCtx.state === 'suspended') inviteAudioCtx.resume();
+	
+	        const now = inviteAudioCtx.currentTime;
+	        const osc = inviteAudioCtx.createOscillator();
+	        const gain = inviteAudioCtx.createGain();
+	
+	        osc.type = 'sine';
+	        osc.frequency.setValueAtTime(880, now);
+	        osc.frequency.setValueAtTime(1174.66, now + 0.12);
+	
+	        gain.gain.setValueAtTime(0.001, now);
+	        gain.gain.exponentialRampToValueAtTime(0.18, now + 0.02);
+	        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+	
+	        osc.connect(gain);
+	        gain.connect(inviteAudioCtx.destination);
+	
+	        osc.start(now);
+	        osc.stop(now + 0.36);
+	    } catch (e) {}
+	}
+	
+	function playInviteSound() {
+	    if (!notifSoundEnabled) return;
+	    ringBell();
+	    if ("vibrate" in navigator) {
+	        try { navigator.vibrate([180, 90, 180]); } catch (e) {}
+	    }
+	
+	    const el = notifAudio || pingAudio;
+	    if (el) {
+	        try {
+	            el.currentTime = 0;
+	            const promise = el.play();
+	            if (promise && typeof promise.catch === 'function') {
+	                promise.catch(() => playToneFallback());
+	            }
+	            return;
+	        } catch (e) {}
+	    }
+	    playToneFallback();
+	}
+	
+	// ========== KONTAK: LISTENER REQUEST ==========
+	let contactReqListenerInitialized = false;
+	
+	function listenContactRequests() {
+	    if (!myPin) return;
+	    const q = query(
+	        collection(db, 'contactRequests'),
+	        where('to', '==', myPin),
+	        where('status', '==', 'pending')
+	    );
+	
+	    onSnapshot(q, (snap) => {
+	        snap.docChanges().forEach((change) => {
+	            if (change.type === 'added') {
+	                const req = change.doc.data();
+	                playInviteSound();
+	                showNotifBanner({
+	                    senderName: req.fromName || req.from || 'Pengguna Baru',
+	                    message: 'Mengirim permintaan pertemanan (invite kontak)',
+	                    avatar: req.fromAvatar || `https://i.pravatar.cc/150?u=${req.from}`,
+	                    chatKey: `invite_${change.doc.id}`,
+	                    chatType: 'invite',
+	                    targetId: req.from
+	                });
+	                if (contactReqListenerInitialized) {
+	                    showIncomingRequest(change.doc.id, req);
+	                } else {
+	                    showIncomingRequest(change.doc.id, req);
+	                }
+	            }
+	        });
+	        contactReqListenerInitialized = true;
+	    });
+	}
     async function showIncomingRequest(reqId, req) {
         const res = await Swal.fire({
             ...SWAL_THEME, title: 'Permintaan Pertemanan',
