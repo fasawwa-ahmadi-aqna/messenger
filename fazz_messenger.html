@@ -402,6 +402,98 @@
 			margin-top: 4px;
 			font-variant-numeric: tabular-nums;
 		}
+		.reply-preview-bar {
+			display: none;
+			align-items: center;
+			justify-content: space-between;
+			gap: 10px;
+			padding: 8px 12px;
+			background: rgba(15, 23, 42, 0.96);
+			border-top: 1px solid rgba(56, 189, 248, 0.35);
+		}
+		.reply-preview-bar.active {
+			display: flex;
+		}
+		.reply-quote-box {
+			border-left: 3px solid #38bdf8;
+			background: rgba(15, 23, 42, 0.55);
+			padding: 5px 8px;
+			border-radius: 8px;
+			margin-bottom: 6px;
+			cursor: pointer;
+		}
+		.reply-quote-sender {
+			font-size: 10px;
+			font-weight: 700;
+			color: #7dd3fc;
+		}
+		.reply-quote-text {
+			font-size: 10px;
+			opacity: 0.85;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+		.message.long-pressed {
+			outline: 2px solid rgba(56, 189, 248, 0.65);
+			box-shadow: 0 10px 28px rgba(2, 6, 23, 0.65);
+			z-index: 5;
+		}
+		.msg-action-row {
+			display: none;
+			align-items: center;
+			gap: 6px;
+			margin-top: 8px;
+			padding-top: 6px;
+			border-top: 1px solid rgba(255, 255, 255, 0.08);
+		}
+		.message.menu-open .msg-action-row {
+			display: flex;
+		}
+		.emoji-picker-strip {
+			display: none;
+			align-items: center;
+			gap: 4px;
+			margin-top: 6px;
+			padding: 4px 8px;
+			border-radius: 9999px;
+			background: rgba(15, 23, 42, 0.95);
+			border: 1px solid rgba(148, 163, 184, 0.28);
+			width: fit-content;
+		}
+		.message.menu-open .emoji-picker-strip.open {
+			display: flex;
+		}
+		.reactions-row {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 4px;
+			margin-top: 6px;
+		}
+		.reaction-pill {
+			display: inline-flex;
+			align-items: center;
+			gap: 4px;
+			padding: 2px 7px;
+			border-radius: 9999px;
+			font-size: 10px;
+			font-weight: 600;
+			cursor: pointer;
+			background: rgba(15, 23, 42, 0.55);
+			border: 1px solid rgba(148, 163, 184, 0.25);
+			color: #e2e8f0;
+			transition: all 0.15s ease;
+		}
+		.reaction-pill.reacted {
+			background: rgba(34, 197, 94, 0.22);
+			border-color: rgba(34, 197, 94, 0.6);
+			color: #bbf7d0;
+		}
+		.msg-highlight {
+			outline: 2px solid #38bdf8;
+			box-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+			transition: outline 0.3s ease, box-shadow 0.3s ease;
+		}
     </style>
     <style>
         @keyframes rainbow-bg-shift {0% {background-position: 0% 50%;}50% {background-position: 100% 50%;}100% {background-position: 0% 50%;}}
@@ -1390,7 +1482,16 @@
             </div>
 
             <div id="messagesList" class="chat-messages flex-1 min-h-0 p-4 overflow-y-auto flex flex-col gap-3 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:16px_16px]"></div>
-            
+            <div id="replyPreviewBar" class="reply-preview-bar">
+				<div class="min-w-0 flex-1 border-l-2 border-sky-400 pl-2.5">
+					<div id="replyPreviewSender" class="text-[10px] font-bold text-sky-400 truncate">Membalas...</div>
+					<div id="replyPreviewText" class="text-[11px] text-slate-300 truncate"></div>
+				</div>
+				<button type="button" id="cancelReplyBtn" title="Batal balas" aria-label="Batal balas"
+						class="bg-slate-800 hover:bg-slate-700 text-slate-300 w-6 h-6 rounded-full text-xs flex items-center justify-center shrink-0">
+					✕
+				</button>
+			</div>
 			<div id="vnRecordBar" class="vn-record-bar">
 				<div class="flex items-center gap-2 min-w-0">
 					<span class="vn-rec-dot"></span>
@@ -2469,6 +2570,7 @@
 
     function loadChatMessages() {
         if (unsubscribeChat) unsubscribeChat();
+		currentOpenMsgEl = null;
         const q = query(collection(db, "chats"), orderBy("createdAt", "asc"));
         unsubscribeChat = onSnapshot(q, (snapshot) => {
             messagesList.innerHTML = "";
@@ -2495,9 +2597,22 @@
                         ? 'bg-emerald-900 text-white self-end rounded-2xl rounded-br-none shadow-md'
                         : 'bg-slate-800 text-slate-100 self-start rounded-2xl rounded-bl-none border border-slate-700/50 shadow-md';
                     div.className = `message ${bg} p-3 max-w-[80%] break-words text-xs relative pb-5 my-0.5`;
-                    let html = `<strong class="text-[11px] opacity-80 block mb-1">${data.senderName}</strong>`;
-                    if (isMe) html += `<button type="button" data-del-msg-id="${docId}" class="del-msg-btn absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-black/25 hover:bg-rose-600/80 text-white/80 text-[10px] flex items-center justify-center" title="Hapus">✕</button>`;
-                    if (data.type === "image") {
+                    
+					div.dataset.msgId = docId;
+					let html = `<strong class="text-[11px] opacity-80 block mb-1">${data.senderName}</strong>`;
+					if (isMe) {
+						html += `<button type="button" data-del-msg-id="${docId}" class="del-msg-btn absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-black/25 hover:bg-rose-600/80 text-white/80 text-[10px] flex items-center justify-center" title="Hapus">✕</button>`;
+					}
+
+					if (data.replyTo && data.replyTo.preview) {
+						html += `
+							<div class="reply-quote-box" data-reply-doc-id="${data.replyTo.id || ""}">
+								<div class="reply-quote-sender">${data.replyTo.senderName || "Pesan"}</div>
+								<div class="reply-quote-text">${data.replyTo.preview}</div>
+							</div>`;
+					}
+
+					if (data.type === "image") {
 						html += `<img src="${data.imageBase64}" class="chat-image max-w-full rounded-lg my-1 border border-black/10" alt="Gambar">`;
 						if (data.text) html += `<div class="mt-1">${data.text}</div>`;
 					} else if (data.type === "audio" && data.audioBase64) {
@@ -2516,30 +2631,82 @@
 					} else {
 						html += `<div>${data.text}</div>`;
 					}
-                    let status = "";
-                    if (isMe && data.chatType === "private") {
-                        if (data.status === "S") status = `<span class="text-slate-400">✓</span>`;
-                        else if (data.status === "D") status = `<span class="text-slate-400">✓✓</span>`;
-                        else if (data.status === "R") status = `<span class="text-cyan-100 bg-black/25 px-1.5 py-0.5 rounded-full">✓✓</span>`;
-                    }
-                    html += `<span class="message-status text-[9px] opacity-70 absolute bottom-1 right-2 font-mono">${status}</span>`;
-                    div.innerHTML = html;
-					const vnBubble = div.querySelector(".vn-bubble");
-					if (vnBubble) {
-						const vnPlay = vnBubble.querySelector(".vn-play-btn");
-						const vnFill = vnBubble.querySelector(".vn-progress-fill");
-						const vnCur = vnBubble.querySelector(".vn-cur-time");
-						const src = decodeURIComponent(vnBubble.dataset.vnSrc || "");
-						const durSec = Number(vnBubble.dataset.vnDur || 0);
-						vnPlay?.addEventListener("click", (e) => {
-							e.stopPropagation();
-							togglePlayVoiceNote(src, vnPlay, vnFill, vnCur, durSec);
+
+					const reactionsMap = data.reactions && typeof data.reactions === "object" ? data.reactions : {};
+					const reactionEntries = Object.entries(reactionsMap).filter(([, pins]) => Array.isArray(pins) && pins.length > 0);
+					if (reactionEntries.length > 0) {
+						html += `<div class="reactions-row">`;
+						reactionEntries.forEach(([emoji, pins]) => {
+							const hasMine = pins.includes(myPin);
+							html += `<button type="button" class="reaction-pill ${hasMine ? "reacted" : ""}" data-emoji="${emoji}">${emoji} <span>${pins.length}</span></button>`;
 						});
+						html += `</div>`;
 					}
-                    div.querySelector('.del-msg-btn')?.addEventListener('click', (e) => {
-                        e.stopPropagation(); deleteChatMessage(docId);
-                    });
+
+					html += `
+						<div class="msg-action-row">
+							<button type="button" class="msg-mini-btn btn-reply-msg">↩ Balas</button>
+							<button type="button" class="msg-mini-btn btn-react-toggle">+ Reaksi</button>
+						</div>
+						<div class="emoji-picker-strip">
+							${QUICK_EMOJIS.map((em) => `<button type="button" class="emoji-choice-btn" data-emoji="${em}">${em}</button>`).join("")}
+						</div>`;
+
+					let status = "";
+					if (isMe && data.chatType === "private") {
+						if (data.status === "S") status = `<span class="text-slate-400">✓</span>`;
+						else if (data.status === "D") status = `<span class="text-slate-400">✓✓</span>`;
+						else if (data.status === "R") status = `<span class="text-cyan-100 bg-black/25 px-1.5 py-0.5 rounded-full">✓✓</span>`;
+					}
+					html += `<span class="message-status text-[9px] opacity-70 bottom-1 right-2 font-mono">${status}</span>`;
+					div.innerHTML = html;
+
+					div.querySelector(".del-msg-btn")?.addEventListener("click", (e) => {
+						e.stopPropagation();
+						deleteChatMessage(docId);
+					});
+
+					const pickerStrip = div.querySelector(".emoji-picker-strip");
+					div.querySelector(".btn-react-toggle")?.addEventListener("click", (e) => {
+						e.stopPropagation();
+						pickerStrip?.classList.toggle("open");
+					});
+
+					pickerStrip?.querySelectorAll(".emoji-choice-btn").forEach((btn) => {
+						btn.addEventListener("click", async (e) => {
+							e.stopPropagation();
+							closeAllMessageMenus();
+							await toggleMessageReaction(docId, btn.dataset.emoji, reactionsMap);
+						});
+					});
+
+					div.querySelector(".btn-reply-msg")?.addEventListener("click", (e) => {
+						e.stopPropagation();
+						closeAllMessageMenus();
+						setReplyTarget(docId, data);
+					});
+
+					div.querySelector(".reply-quote-box")?.addEventListener("click", (e) => {
+						e.stopPropagation();
+						const targetId = e.currentTarget.dataset.replyDocId;
+						if (!targetId) return;
+						const targetEl = messagesList.querySelector(`[data-msg-id="${targetId}"]`);
+						if (targetEl) {
+							targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+							targetEl.classList.add("msg-highlight");
+							setTimeout(() => targetEl.classList.remove("msg-highlight"), 1200);
+						}
+					});
+
+					div.querySelectorAll(".reaction-pill").forEach((pill) => {
+						pill.addEventListener("click", async (e) => {
+							e.stopPropagation();
+							await toggleMessageReaction(docId, pill.dataset.emoji, reactionsMap);
+						});
+					});
                 }
+                messagesList.appendChild(div);
+				attachLongPressToBubble(div);
                 messagesList.appendChild(div);
                 if (!isMe && data.chatType === "private" && data.status === "S") updateDoc(doc(db, "chats", docId), { status: "D" });
                 if (!isMe && data.chatType === "private" && data.status === "D") updateDoc(doc(db, "chats", docId), { status: "R" });
@@ -2667,13 +2834,16 @@
 
 				try {
 					const audioBase64 = await blobToDataUrl(blob);
+					const replyPayload = activeReplyTarget ? { replyTo: { ...activeReplyTarget } } : {};
 					await sendDataToFirestore({
 						type: "audio",
 						audioBase64,
 						audioDuration: recordedDuration,
 						text: `🎤 Voice Note (${formatVnDuration(recordedDuration)})`,
-						status: "S"
+						status: "S",
+						...replyPayload
 					});
+					clearReplyTarget();
 					toastSuccess("Voice note terkirim!");
 				} catch (err) {
 					console.error(err);
@@ -2846,13 +3016,18 @@
         const text = messageInput.value.trim();
         const file = imageInput.files[0];
         if (!text && !file) return;
-        if (file) {
-            const reader = new FileReader();
-            reader.onload = (ev) => sendDataToFirestore({ type: "image", imageBase64: ev.target.result, text });
-            reader.readAsDataURL(file);
-        } else {
-            await sendDataToFirestore({ type: "text", text, status: "S" });
-        }
+        const replyPayload = activeReplyTarget ? { replyTo: { ...activeReplyTarget } } : {};
+		if (file) {
+			const reader = new FileReader();
+			reader.onload = async (ev) => {
+				await sendDataToFirestore({ type: "image", imageBase64: ev.target.result, text, ...replyPayload });
+				clearReplyTarget();
+			};
+			reader.readAsDataURL(file);
+		} else {
+			await sendDataToFirestore({ type: "text", text, status: "S", ...replyPayload });
+			clearReplyTarget();
+		}
         if (isCurrentlyTyping) {
             isCurrentlyTyping = false;
             clearTimeout(typingTimeout);
@@ -3542,6 +3717,173 @@
 		vidRemoteVideo.muted = !vidRemoteVideo.muted;
 		vidSpeakerBtn.classList.toggle("active", vidRemoteVideo.muted);
 		vidSpeakerBtn.textContent = vidRemoteVideo.muted ? "🔈" : "🔊";
+	});
+
+	// ========== REPLY & REAKSI EMOJI ==========
+	const QUICK_EMOJIS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
+	const replyPreviewBar = $("replyPreviewBar");
+	const replyPreviewSender = $("replyPreviewSender");
+	const replyPreviewText = $("replyPreviewText");
+	const cancelReplyBtn = $("cancelReplyBtn");
+
+	let activeReplyTarget = null;
+
+	function getMessagePreviewText(msgData) {
+		if (!msgData) return "";
+		if (msgData.type === "image") return msgData.text ? `📷 ${msgData.text}` : "📷 Gambar";
+		if (msgData.type === "audio") return `🎤 Voice Note (${formatVnDuration(msgData.audioDuration || 0)})`;
+		if (msgData.type === "ping") return "🔔 PING!!!";
+		return msgData.text || "";
+	}
+
+	function setReplyTarget(docId, msgData) {
+		activeReplyTarget = {
+			id: docId,
+			senderName: msgData.senderName || msgData.senderPin || "Pengguna",
+			preview: getMessagePreviewText(msgData)
+		};
+		if (replyPreviewSender) replyPreviewSender.textContent = `Membalas ${activeReplyTarget.senderName}`;
+		if (replyPreviewText) replyPreviewText.textContent = activeReplyTarget.preview;
+		replyPreviewBar?.classList.add("active");
+		messageInput?.focus();
+	}
+
+	function clearReplyTarget() {
+		activeReplyTarget = null;
+		replyPreviewBar?.classList.remove("active");
+		if (replyPreviewSender) replyPreviewSender.textContent = "";
+		if (replyPreviewText) replyPreviewText.textContent = "";
+	}
+
+	cancelReplyBtn?.addEventListener("click", clearReplyTarget);
+
+	async function toggleMessageReaction(docId, emoji, currentReactions = {}) {
+		if (!docId || !myPin || !emoji) return;
+		try {
+			const nextReactions = { ...(currentReactions || {}) };
+			const existingList = Array.isArray(nextReactions[emoji]) ? [...nextReactions[emoji]] : [];
+			const myIdx = existingList.indexOf(myPin);
+
+			if (myIdx >= 0) {
+				existingList.splice(myIdx, 1);
+			} else {
+				existingList.push(myPin);
+			}
+
+			if (existingList.length === 0) {
+				delete nextReactions[emoji];
+			} else {
+				nextReactions[emoji] = existingList;
+			}
+
+			await updateDoc(doc(db, "chats", docId), { reactions: nextReactions });
+		} catch (e) {
+			console.error(e);
+			toastError("Gagal memperbarui reaksi emoji.");
+		}
+	}
+
+	const LONG_PRESS_MS = 450;
+	let currentOpenMsgEl = null;
+
+	function closeAllMessageMenus(exceptEl = null) {
+		messagesList?.querySelectorAll(".message.menu-open, .message.long-pressed").forEach((el) => {
+			if (exceptEl && el === exceptEl) return;
+			el.classList.remove("menu-open", "long-pressed");
+			el.querySelector(".emoji-picker-strip")?.classList.remove("open");
+		});
+		if (!exceptEl) currentOpenMsgEl = null;
+	}
+
+	function toggleMessageActionMenu(msgEl) {
+		if (!msgEl) return;
+		const isAlreadyOpen = msgEl.classList.contains("menu-open");
+		closeAllMessageMenus(isAlreadyOpen ? null : msgEl);
+
+		if (isAlreadyOpen) {
+			msgEl.classList.remove("menu-open", "long-pressed");
+			msgEl.querySelector(".emoji-picker-strip")?.classList.remove("open");
+			currentOpenMsgEl = null;
+		} else {
+			msgEl.classList.add("menu-open", "long-pressed");
+			msgEl.querySelector(".emoji-picker-strip")?.classList.add("open");
+			currentOpenMsgEl = msgEl;
+			if ("vibrate" in navigator) {
+				try { navigator.vibrate(25); } catch (e) {}
+			}
+		}
+	}
+
+	function attachLongPressToBubble(msgEl) {
+		if (!msgEl) return;
+		let pressTimer = null;
+		let startX = 0;
+		let startY = 0;
+		let didLongPress = false;
+
+		const clearPressTimer = () => {
+			if (pressTimer) {
+				clearTimeout(pressTimer);
+				pressTimer = null;
+			}
+		};
+
+		msgEl.addEventListener("pointerdown", (e) => {
+			if (e.button !== undefined && e.button !== 0) return;
+			if (e.target.closest(".del-msg-btn, .msg-mini-btn, .emoji-choice-btn, .reaction-pill, .vn-play-btn, .reply-quote-box")) {
+				return;
+			}
+			didLongPress = false;
+			startX = e.clientX;
+			startY = e.clientY;
+			clearPressTimer();
+
+			pressTimer = setTimeout(() => {
+				didLongPress = true;
+				toggleMessageActionMenu(msgEl);
+			}, LONG_PRESS_MS);
+		});
+
+		msgEl.addEventListener("pointermove", (e) => {
+			if (!pressTimer) return;
+			const moveDist = Math.hypot(e.clientX - startX, e.clientY - startY);
+			if (moveDist > 10) {
+				clearPressTimer();
+			}
+		});
+
+		msgEl.addEventListener("pointerup", () => {
+			clearPressTimer();
+		});
+
+		msgEl.addEventListener("pointercancel", () => {
+			clearPressTimer();
+		});
+
+		msgEl.addEventListener("contextmenu", (e) => {
+			if (e.target.closest(".del-msg-btn, .msg-mini-btn, .emoji-choice-btn, .reaction-pill, .vn-play-btn, .reply-quote-box")) {
+				return;
+			}
+			e.preventDefault();
+			didLongPress = true;
+			toggleMessageActionMenu(msgEl);
+		});
+
+		msgEl.addEventListener("click", (e) => {
+			if (didLongPress) {
+				e.preventDefault();
+				e.stopPropagation();
+				didLongPress = false;
+			}
+		}, true);
+	}
+
+	// Tutup menu saat menyentuh area kosong di daftar pesan atau luar bubble
+	document.addEventListener("pointerdown", (e) => {
+		if (!currentOpenMsgEl) return;
+		if (!e.target.closest(".message")) {
+			closeAllMessageMenus();
+		}
 	});
 
     // ========== MUSIC STATUS SYNC ==========
