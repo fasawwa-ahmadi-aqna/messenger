@@ -2655,41 +2655,127 @@
         vcModal?.classList.add("hidden");
     }
     function watchIncomingCalls() {
-        if (!myPin) return;
-        if (unsubIncoming) unsubIncoming();
-        unsubIncoming = onSnapshot(collection(db, "voice_calls"), (snap) => {
-            snap.docChanges().forEach(async (change) => {
-                if (change.type !== "added" && change.type !== "modified") return;
-                const d = change.doc.data();
-                const key = `${change.doc.id}_${d?.status||""}`;
-                if (!d || activeCallId || seenIncomingCalls.has(key)) return;
-                if (d.calleePin === myPin && d.status === "calling" && d.offer) {
-                    seenIncomingCalls.add(key);
-                    playRingtone();
-                    const res = await Swal.fire({
-                        ...SWAL_THEME, icon: "info", title: "Panggilan Suara Masuk",
-                        text: `${d.callerName || d.callerPin} memanggil Anda...`,
-                        showCancelButton: true, confirmButtonText: "Terima 📞", cancelButtonText: "Tolak ✕"
-                    });
-                    stopRingtone();
-                    if (res.isConfirmed) await acceptVoiceCall({ ...d, callId: change.doc.id });
-                    else {
-                        try { await updateDoc(doc(db, "voice_calls", change.doc.id), { status: "ended", updatedAt: serverTimestamp() }); } catch(e){}
-                    }
-                }
-            });
-        });
-    }
-    function playRingtone() {
-        if (!ringtoneAudio) return;
-        try { ringtoneAudio.currentTime = 0; ringtoneAudio.play().catch(()=>{});
-            if ("vibrate" in navigator) navigator.vibrate([400,200,400,200,400]); } catch(e){}
-    }
-    function stopRingtone() {
-        if (!ringtoneAudio) return;
-        try { ringtoneAudio.pause(); ringtoneAudio.currentTime = 0;
-            if ("vibrate" in navigator) navigator.vibrate(0); } catch(e){}
-    }
+		if (!myPin) return;
+		if (unsubIncoming) unsubIncoming();
+		unsubIncoming = onSnapshot(collection(db, "voice_calls"), (snap) => {
+			snap.docChanges().forEach(async (change) => {
+				if (change.type !== "added" && change.type !== "modified") return;
+				const d = change.doc.data();
+				if (!d || d.callType === "video") return;
+				const key = `${change.doc.id}_${d.status || ""}`;
+				if (activeCallId || activeVidCallId || seenIncomingCalls.has(key)) return;
+				if (d.calleePin === myPin && d.status === "calling" && d.offer) {
+					seenIncomingCalls.add(key);
+					playRingtone();
+					const res = await Swal.fire({
+						...SWAL_THEME,
+						icon: "info",
+						title: "Panggilan Suara Masuk",
+						text: `${d.callerName || d.callerPin} memanggil Anda...`,
+						showCancelButton: true,
+						confirmButtonText: "Terima 📞",
+						cancelButtonText: "Tolak ✕"
+					});
+					stopRingtone();
+					if (res.isConfirmed) {
+						await acceptVoiceCall({ ...d, callId: change.doc.id });
+					} else {
+						try {
+							await updateDoc(doc(db, "voice_calls", change.doc.id), {
+								status: "ended",
+								updatedAt: serverTimestamp()
+							});
+						} catch (e) {}
+					}
+				}
+			});
+		});
+	}
+
+    let ringtoneCtx = null;
+	let ringtoneFallbackTimer = null;
+
+	function unlockRingtoneAudio() {
+		try {
+			const AudioCtx = window.AudioContext || window.webkitAudioContext;
+			if (!AudioCtx) return;
+			if (!ringtoneCtx) ringtoneCtx = new AudioCtx();
+			if (ringtoneCtx.state === "suspended") {
+				ringtoneCtx.resume().catch(() => {});
+			}
+		} catch (e) {}
+	}
+
+	document.addEventListener("pointerdown", unlockRingtoneAudio, { once: true });
+	document.addEventListener("keydown", unlockRingtoneAudio, { once: true });
+
+	function triggerRingtoneTone() {
+		try {
+			const AudioCtx = window.AudioContext || window.webkitAudioContext;
+			if (!AudioCtx) return;
+			if (!ringtoneCtx) ringtoneCtx = new AudioCtx();
+			if (ringtoneCtx.state === "suspended") ringtoneCtx.resume();
+
+			const now = ringtoneCtx.currentTime;
+			const notes = [783.99, 1046.5];
+			notes.forEach((freq, idx) => {
+				const osc = ringtoneCtx.createOscillator();
+				const gain = ringtoneCtx.createGain();
+				osc.type = "sine";
+				osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+
+				gain.gain.setValueAtTime(0.0001, now + idx * 0.16);
+				gain.gain.exponentialRampToValueAtTime(0.2, now + idx * 0.16 + 0.02);
+				gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.16 + 0.15);
+
+				osc.connect(gain);
+				gain.connect(ringtoneCtx.destination);
+				osc.start(now + idx * 0.16);
+				osc.stop(now + idx * 0.16 + 0.16);
+			});
+		} catch (e) {}
+	}
+
+	function playRingtone() {
+		stopRingtone();
+		if ("vibrate" in navigator) {
+			try { navigator.vibrate([400, 200, 400, 200, 400]); } catch (e) {}
+		}
+
+		if (ringtoneAudio) {
+			try {
+				ringtoneAudio.currentTime = 0;
+				const p = ringtoneAudio.play();
+				if (p && typeof p.catch === "function") {
+					p.catch(() => {
+						triggerRingtoneTone();
+						ringtoneFallbackTimer = setInterval(triggerRingtoneTone, 1100);
+					});
+				}
+				return;
+			} catch (e) {}
+		}
+
+		triggerRingtoneTone();
+		ringtoneFallbackTimer = setInterval(triggerRingtoneTone, 1100);
+	}
+
+	function stopRingtone() {
+		if (ringtoneFallbackTimer) {
+			clearInterval(ringtoneFallbackTimer);
+			ringtoneFallbackTimer = null;
+		}
+		if (ringtoneAudio) {
+			try {
+				ringtoneAudio.pause();
+				ringtoneAudio.currentTime = 0;
+			} catch (e) {}
+		}
+		if ("vibrate" in navigator) {
+			try { navigator.vibrate(0); } catch (e) {}
+		}
+	}
+	
     $("voiceCallBtn")?.addEventListener("click", startVoiceCall);
     vcHangupBtn?.addEventListener("click", () => cleanupVoiceCall(true));
     vcMuteBtn?.addEventListener("click", () => {
@@ -2938,16 +3024,28 @@
 	function listenActiveVideoCall(callId) {
 		if (unsubVidCallDoc) unsubVidCallDoc();
 		unsubVidCallDoc = onSnapshot(doc(db, "voice_calls", callId), async (snap) => {
-			if (!snap.exists()) return cleanupVideoCall(false);
+			if (!snap.exists()) return;
 			const d = snap.data();
-			if (d.status === "ended") return cleanupVideoCall(false);
+			if (!d || d.callType !== "video") return;
+
+			if (d.status === "ended") {
+				return cleanupVideoCall(false);
+			}
+
+			if (activeVidCallId === callId) {
+				vidModal?.classList.remove("hidden");
+			}
+
 			if (activeVidCallRole === "caller" && d.answer && vidPc && !vidPc.currentRemoteDescription) {
 				try {
 					await vidPc.setRemoteDescription(new RTCSessionDescription(d.answer));
 					await flushVidPendingCandidates();
+					vidModal?.classList.remove("hidden");
 					setVidStatus("Terhubung", true);
 					startVidTimer();
-				} catch (e) {}
+				} catch (e) {
+					console.warn("Gagal set remote answer video:", e);
+				}
 			}
 		});
 	}
