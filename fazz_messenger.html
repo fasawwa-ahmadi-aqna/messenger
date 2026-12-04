@@ -3893,6 +3893,139 @@
         try { await updateDoc(doc(db, "users", myPin), { music: text || "" }); } catch(e){}
     };
 
+/* ========== CHAT AI (VANILLA JS) — terhubung ke API ========== */
+	(function initChatAi() {
+		const API_URL = 'https://pmd-sirampog.vercel.app/api/chatai';
+
+		const form     = document.getElementById('chatAiForm');
+		const input    = document.getElementById('chatAiInput');
+		const list     = document.getElementById('chatAiMessages');
+		const clearBtn = document.getElementById('clearChatAiBtn');
+		if (!form || !input || !list) return;
+
+		let isSending = false; // setara this.chatLoading
+
+		// ---- Scroll ke bawah ----
+		function scrollToBottom() {
+			list.scrollTop = list.scrollHeight;
+		}
+
+		// ---- Render bubble pesan ----
+		// sender: 'user' | 'fazz'
+		function appendMessage(text, sender) {
+			const wrap = document.createElement('div');
+			wrap.className = sender === 'user'
+				? 'flex flex-col items-end'
+				: 'flex flex-col items-start';
+
+			const bubble = document.createElement('div');
+			bubble.className = sender === 'user'
+				? 'max-w-[85%] rounded-2xl rounded-br-none px-3.5 py-2.5 text-sm leading-relaxed bg-emerald-600 text-white shadow-md'
+				: 'max-w-[85%] rounded-2xl rounded-bl-none px-3.5 py-2.5 text-sm leading-relaxed bg-slate-800 text-slate-200 border border-slate-700 shadow-md';
+
+			const label = document.createElement('div');
+			label.className = 'text-[10px] font-semibold mb-1 opacity-75';
+			label.textContent = sender === 'user' ? 'Anda' : 'Fazz (Fazza)';
+
+			const body = document.createElement('div');
+			body.className = 'whitespace-pre-wrap';
+			body.textContent = text;
+
+			bubble.appendChild(label);
+			bubble.appendChild(body);
+			wrap.appendChild(bubble);
+			list.appendChild(wrap);
+			scrollToBottom();
+		}
+
+		// ---- Indikator "sedang mengetik" ----
+		function showTyping() {
+			if (document.getElementById('chatAiTyping')) return;
+			const el = document.createElement('div');
+			el.id = 'chatAiTyping';
+			el.className = 'flex items-start';
+			el.innerHTML = `
+				<div class="bg-slate-800 border border-slate-700 rounded-2xl rounded-bl-none px-4 py-3 text-slate-400 text-xs flex items-center space-x-2">
+					<div class="w-2 h-2 rounded-full bg-emerald-400 animate-bounce"></div>
+					<div class="w-2 h-2 rounded-full bg-emerald-400 animate-bounce" style="animation-delay:.2s"></div>
+					<div class="w-2 h-2 rounded-full bg-emerald-400 animate-bounce" style="animation-delay:.4s"></div>
+					<span class="ml-1">Fazz sedang merespons...</span>
+				</div>`;
+			list.appendChild(el);
+			scrollToBottom();
+		}
+
+		function hideTyping() {
+			document.getElementById('chatAiTyping')?.remove();
+		}
+
+		// ---- Inti: kirim pesan (setara sendChatMessage Alpine) ----
+		async function sendChatMessage() {
+			if (isSending) return; // cegah double-submit
+
+			const question = input.value.trim();
+			if (!question) return;
+
+			// 1) Tampilkan pesan user
+			appendMessage(question, 'user');
+			input.value = '';
+
+			// 2) Set loading state
+			isSending = true;
+			showTyping();
+
+			try {
+				// 3) Panggil API
+				const response = await fetch(API_URL, {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ question })
+				});
+
+				if (!response.ok) {
+					throw new Error(`HTTP error! status: ${response.status}`);
+				}
+
+				const data = await response.json();
+				const reply = data.reply || 'Maaf, Fazz belum bisa menjawab saat ini. 🙏';
+
+				hideTyping();
+				appendMessage(reply, 'fazz');
+
+			} catch (error) {
+				console.error('Error Chat AI:', error);
+				hideTyping();
+				appendMessage('Maaf, terjadi kendala koneksi. Silakan coba sebentar lagi ya. 🙏', 'fazz');
+
+			} finally {
+				// 4) Reset loading state
+				isSending = false;
+				scrollToBottom();
+			}
+		}
+
+		// ---- Event: submit form (Enter / tombol Kirim) ----
+		form.addEventListener('submit', (e) => {
+			e.preventDefault();
+			sendChatMessage();
+		});
+
+		// ---- Event: Chat Baru ----
+		clearBtn?.addEventListener('click', () => {
+			if (isSending) return;
+			list.innerHTML = '';
+			appendMessage("Assalamu'alaikum! Ada yang bisa Fazz bantu?", 'fazz');
+		});
+
+		// ---- Sapaan awal ----
+		if (!list.children.length) {
+			appendMessage("Assalamu'alaikum! Ada yang bisa Fazz bantu?", 'fazz');
+		}
+
+		// Expose (opsional, jika ingin dipanggil dari luar)
+		window.sendChatMessage = sendChatMessage;
+	})();
+	
     // ========== PHOTO VIEWER ==========
     window.openPhoto = function(src) {
         if (!src || src.includes('pravatar.cc')) return;
