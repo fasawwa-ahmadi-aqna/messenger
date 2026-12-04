@@ -328,6 +328,80 @@
 			flex-wrap: wrap;
 			gap: 10px;
 		}
+		.vn-record-bar {
+			display: none;
+			align-items: center;
+			justify-content: space-between;
+			gap: 10px;
+			padding: 8px 12px;
+			background: rgba(15, 23, 42, 0.96);
+			border-top: 1px solid rgba(34, 197, 94, 0.3);
+		}
+		.vn-record-bar.active {
+			display: flex;
+		}
+		.vn-rec-dot {
+			width: 10px;
+			height: 10px;
+			border-radius: 9999px;
+			background: #ef4444;
+			box-shadow: 0 0 10px rgba(239, 68, 68, 0.8);
+			animation: vnPulse 1s infinite;
+		}
+		@keyframes vnPulse {
+			0%, 100% { transform: scale(1); opacity: 1; }
+			50% { transform: scale(1.25); opacity: 0.6; }
+		}
+		.vn-bubble {
+			display: flex;
+			align-items: center;
+			gap: 10px;
+			margin-top: 4px;
+			padding: 6px 8px;
+			border-radius: 12px;
+			background: rgba(15, 23, 42, 0.45);
+			border: 1px solid rgba(255, 255, 255, 0.08);
+			min-width: 190px;
+		}
+		.vn-play-btn {
+			width: 32px;
+			height: 32px;
+			border-radius: 9999px;
+			border: none;
+			background: linear-gradient(135deg, #22c55e, #14b8a6);
+			color: #fff;
+			font-size: 12px;
+			display: grid;
+			place-items: center;
+			cursor: pointer;
+			flex-shrink: 0;
+		}
+		.vn-track-wrap {
+			flex: 1;
+			min-width: 0;
+		}
+		.vn-progress {
+			width: 100%;
+			height: 5px;
+			border-radius: 999px;
+			background: rgba(148, 163, 184, 0.25);
+			overflow: hidden;
+			cursor: pointer;
+		}
+		.vn-progress-fill {
+			height: 100%;
+			width: 0%;
+			background: linear-gradient(90deg, #22c55e, #2dd4bf);
+			transition: width 0.1s linear;
+		}
+		.vn-meta {
+			display: flex;
+			justify-content: space-between;
+			font-size: 10px;
+			opacity: 0.8;
+			margin-top: 4px;
+			font-variant-numeric: tabular-nums;
+		}
     </style>
     <style>
         @keyframes rainbow-bg-shift {0% {background-position: 0% 50%;}50% {background-position: 100% 50%;}100% {background-position: 0% 50%;}}
@@ -1317,7 +1391,28 @@
 
             <div id="messagesList" class="chat-messages flex-1 min-h-0 p-4 overflow-y-auto flex flex-col gap-3 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:16px_16px]"></div>
             
+			<div id="vnRecordBar" class="vn-record-bar">
+				<div class="flex items-center gap-2 min-w-0">
+					<span class="vn-rec-dot"></span>
+					<span class="text-xs font-bold text-rose-300">Merekam Voice Note</span>
+					<span id="vnTimer" class="text-xs font-mono text-slate-300">00:00</span>
+				</div>
+				<div class="flex items-center gap-2">
+					<button type="button" id="vnCancelBtn"
+							class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg text-xs font-semibold">
+						Batal
+					</button>
+					<button type="button" id="vnSendBtn"
+							class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1 rounded-lg text-xs font-bold">
+						Kirim 🎤
+					</button>
+				</div>
+			</div>
             <form id="chatForm" class="chat-input shrink-0 p-2.5 bg-slate-900 border-t border-slate-800 flex gap-2 items-center">
+				<button type="button" id="voiceNoteBtn" title="Rekam Voice Note" aria-label="Rekam Voice Note"
+						class="shrink-0 bg-slate-800 hover:bg-slate-700 text-emerald-400 p-2.5 rounded-xl text-sm font-bold transition-all border border-slate-700/60 active:scale-95">
+					🎤
+				</button>
                 <label for="imageInput" class="file-label bg-slate-800 hover:bg-slate-700 text-slate-300 p-2.5 rounded-xl cursor-pointer text-sm font-bold transition-all border border-slate-700/60" title="Kirim Gambar">📷</label>
                 <input type="file" id="imageInput" accept="image/*" class="hidden">
                 <input type="text" id="messageInput" placeholder="Tulis pesan..." autocomplete="off"
@@ -1822,7 +1917,11 @@
         unreadCounts[chatKey] = (unreadCounts[chatKey] || 0) + 1;
         updateGlobalBadge(); refreshContactBadges();
         playNotifSound(); ringBell();
-        const preview = data.type === 'image' ? '📷 Mengirim gambar' : (data.type === 'ping' ? '🔔 PING!' : (data.text || ''));
+		const preview = data.type === 'image'
+			? '📷 Mengirim gambar'
+			: (data.type === 'audio'
+				? `🎤 Voice Note (${formatVnDuration(data.audioDuration || 0)})`
+				: (data.type === 'ping' ? '🔔 PING!' : (data.text || '')));
         const senderDisplay = chatType === 'group' ? `${data.senderName} • 👥 Grup` : data.senderName;
         showNotifBanner({
             senderName: senderDisplay, message: preview,
@@ -2399,11 +2498,24 @@
                     let html = `<strong class="text-[11px] opacity-80 block mb-1">${data.senderName}</strong>`;
                     if (isMe) html += `<button type="button" data-del-msg-id="${docId}" class="del-msg-btn absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-black/25 hover:bg-rose-600/80 text-white/80 text-[10px] flex items-center justify-center" title="Hapus">✕</button>`;
                     if (data.type === "image") {
-                        html += `<img src="${data.imageBase64}" class="chat-image max-w-full rounded-lg my-1 border border-black/10" alt="Gambar">`;
-                        if (data.text) html += `<div class="mt-1">${data.text}</div>`;
-                    } else {
-                        html += `<div>${data.text}</div>`;
-                    }
+						html += `<img src="${data.imageBase64}" class="chat-image max-w-full rounded-lg my-1 border border-black/10" alt="Gambar">`;
+						if (data.text) html += `<div class="mt-1">${data.text}</div>`;
+					} else if (data.type === "audio" && data.audioBase64) {
+						const durLabel = formatVnDuration(data.audioDuration || 0);
+						html += `
+							<div class="vn-bubble" data-vn-src="${encodeURIComponent(data.audioBase64)}" data-vn-dur="${Number(data.audioDuration) || 0}">
+								<button type="button" class="vn-play-btn" aria-label="Putar Voice Note">▶</button>
+								<div class="vn-track-wrap">
+									<div class="vn-progress"><div class="vn-progress-fill"></div></div>
+									<div class="vn-meta">
+										<span class="vn-cur-time">00:00</span>
+										<span>${durLabel}</span>
+									</div>
+								</div>
+							</div>`;
+					} else {
+						html += `<div>${data.text}</div>`;
+					}
                     let status = "";
                     if (isMe && data.chatType === "private") {
                         if (data.status === "S") status = `<span class="text-slate-400">✓</span>`;
@@ -2412,6 +2524,18 @@
                     }
                     html += `<span class="message-status text-[9px] opacity-70 absolute bottom-1 right-2 font-mono">${status}</span>`;
                     div.innerHTML = html;
+					const vnBubble = div.querySelector(".vn-bubble");
+					if (vnBubble) {
+						const vnPlay = vnBubble.querySelector(".vn-play-btn");
+						const vnFill = vnBubble.querySelector(".vn-progress-fill");
+						const vnCur = vnBubble.querySelector(".vn-cur-time");
+						const src = decodeURIComponent(vnBubble.dataset.vnSrc || "");
+						const durSec = Number(vnBubble.dataset.vnDur || 0);
+						vnPlay?.addEventListener("click", (e) => {
+							e.stopPropagation();
+							togglePlayVoiceNote(src, vnPlay, vnFill, vnCur, durSec);
+						});
+					}
                     div.querySelector('.del-msg-btn')?.addEventListener('click', (e) => {
                         e.stopPropagation(); deleteChatMessage(docId);
                     });
@@ -2423,6 +2547,239 @@
             messagesList.scrollTop = messagesList.scrollHeight;
         });
     }
+	
+	// ========== VOICE NOTE (PESAN SUARA) ==========
+	const voiceNoteBtn = $("voiceNoteBtn");
+	const vnRecordBar = $("vnRecordBar");
+	const vnTimerEl = $("vnTimer");
+	const vnCancelBtn = $("vnCancelBtn");
+	const vnSendBtn = $("vnSendBtn");
+
+	const VN_MAX_SECONDS = 60;
+	let vnRecorder = null;
+	let vnStream = null;
+	let vnChunks = [];
+	let vnTimerId = null;
+	let vnElapsedSec = 0;
+	let vnShouldSendOnStop = false;
+	let activeVnAudio = null;
+	let activeVnBtn = null;
+	let activeVnFill = null;
+
+	function formatVnDuration(sec) {
+		const s = Math.max(0, Math.floor(Number(sec) || 0));
+		const m = Math.floor(s / 60);
+		const rem = s % 60;
+		return `${String(m).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+	}
+
+	function pickSupportedAudioMime() {
+		if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") {
+			return "";
+		}
+		const candidates = [
+			"audio/webm;codecs=opus",
+			"audio/webm",
+			"audio/mp4",
+			"audio/ogg;codecs=opus"
+		];
+		return candidates.find((type) => MediaRecorder.isTypeSupported(type)) || "";
+	}
+
+	function stopVnTimer() {
+		if (vnTimerId) {
+			clearInterval(vnTimerId);
+			vnTimerId = null;
+		}
+	}
+
+	function resetVnUi() {
+		stopVnTimer();
+		vnElapsedSec = 0;
+		if (vnTimerEl) vnTimerEl.textContent = "00:00";
+		vnRecordBar?.classList.remove("active");
+		voiceNoteBtn?.classList.remove("ring-2", "ring-rose-500", "text-rose-400");
+		if (voiceNoteBtn) voiceNoteBtn.textContent = "🎤";
+	}
+
+	function cleanupVnStream() {
+		if (vnStream) {
+			vnStream.getTracks().forEach((track) => track.stop());
+			vnStream = null;
+		}
+		vnRecorder = null;
+		vnChunks = [];
+	}
+
+	function blobToDataUrl(blob) {
+		return new Promise((resolve, reject) => {
+			const reader = new FileReader();
+			reader.onload = () => resolve(reader.result);
+			reader.onerror = reject;
+			reader.readAsDataURL(blob);
+		});
+	}
+
+	async function startVoiceNoteRecording() {
+		if (!myPin) return toastError("Sesi login tidak valid.");
+		if (!activeChatId || !activeChatType) return toastError("Pilih kontak/grup dulu!");
+		if (vnRecorder && vnRecorder.state === "recording") return;
+
+		if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+			return toastError("Perangkat/browser tidak mendukung perekaman suara.");
+		}
+
+		try {
+			vnStream = await navigator.mediaDevices.getUserMedia({
+				audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+				video: false
+			});
+
+			const mimeType = pickSupportedAudioMime();
+			vnRecorder = mimeType
+				? new MediaRecorder(vnStream, { mimeType })
+				: new MediaRecorder(vnStream);
+
+			vnChunks = [];
+			vnShouldSendOnStop = false;
+			vnElapsedSec = 0;
+
+			vnRecorder.ondataavailable = (ev) => {
+				if (ev.data && ev.data.size > 0) {
+					vnChunks.push(ev.data);
+				}
+			};
+
+			vnRecorder.onstop = async () => {
+				const shouldSend = vnShouldSendOnStop;
+				const recordedDuration = Math.max(1, vnElapsedSec);
+				const finalMime = vnRecorder?.mimeType || mimeType || "audio/webm";
+				const blob = new Blob(vnChunks, { type: finalMime });
+
+				cleanupVnStream();
+				resetVnUi();
+
+				if (!shouldSend || blob.size === 0) return;
+
+				if (blob.size > 950 * 1024) {
+					return toastError("Ukuran voice note terlalu besar. Coba rekam lebih singkat.");
+				}
+
+				try {
+					const audioBase64 = await blobToDataUrl(blob);
+					await sendDataToFirestore({
+						type: "audio",
+						audioBase64,
+						audioDuration: recordedDuration,
+						text: `🎤 Voice Note (${formatVnDuration(recordedDuration)})`,
+						status: "S"
+					});
+					toastSuccess("Voice note terkirim!");
+				} catch (err) {
+					console.error(err);
+					toastError("Gagal mengirim voice note.");
+				}
+			};
+
+			vnRecorder.start();
+			vnRecordBar?.classList.add("active");
+			voiceNoteBtn?.classList.add("ring-2", "ring-rose-500", "text-rose-400");
+			if (voiceNoteBtn) voiceNoteBtn.textContent = "⏹";
+			if (vnTimerEl) vnTimerEl.textContent = "00:00";
+
+			vnTimerId = setInterval(() => {
+				vnElapsedSec += 1;
+				if (vnTimerEl) vnTimerEl.textContent = formatVnDuration(vnElapsedSec);
+				if (vnElapsedSec >= VN_MAX_SECONDS) {
+					stopVoiceNoteRecording(true);
+				}
+			}, 1000);
+		} catch (err) {
+			console.error(err);
+			cleanupVnStream();
+			resetVnUi();
+			toastError("Izin mikrofon ditolak atau tidak tersedia.");
+		}
+	}
+
+	function stopVoiceNoteRecording(sendAfterStop) {
+		vnShouldSendOnStop = Boolean(sendAfterStop);
+		stopVnTimer();
+		if (vnRecorder && vnRecorder.state !== "inactive") {
+			try {
+				vnRecorder.stop();
+			} catch (e) {
+				cleanupVnStream();
+				resetVnUi();
+			}
+		} else {
+			cleanupVnStream();
+			resetVnUi();
+		}
+	}
+
+	function stopActiveVnPlayback() {
+		if (activeVnAudio) {
+			activeVnAudio.pause();
+			activeVnAudio.currentTime = 0;
+			activeVnAudio = null;
+		}
+		if (activeVnBtn) {
+			activeVnBtn.textContent = "▶";
+			activeVnBtn = null;
+		}
+		if (activeVnFill) {
+			activeVnFill.style.width = "0%";
+			activeVnFill = null;
+		}
+	}
+
+	function togglePlayVoiceNote(audioSrc, btnEl, fillEl, timeEl, fallbackDurationSec) {
+		if (!audioSrc) return;
+
+		if (activeVnBtn === btnEl && activeVnAudio && !activeVnAudio.paused) {
+			activeVnAudio.pause();
+			btnEl.textContent = "▶";
+			return;
+		}
+
+		stopActiveVnPlayback();
+
+		const player = new Audio(audioSrc);
+		activeVnAudio = player;
+		activeVnBtn = btnEl;
+		activeVnFill = fillEl;
+		btnEl.textContent = "⏸";
+
+		player.addEventListener("timeupdate", () => {
+			const dur = Number.isFinite(player.duration) && player.duration > 0
+				? player.duration
+				: Math.max(1, Number(fallbackDurationSec) || 1);
+			const pct = Math.min(100, (player.currentTime / dur) * 100);
+			if (fillEl) fillEl.style.width = `${pct}%`;
+			if (timeEl) timeEl.textContent = formatVnDuration(player.currentTime);
+		});
+
+		player.addEventListener("ended", () => {
+			if (timeEl) timeEl.textContent = formatVnDuration(fallbackDurationSec || player.duration || 0);
+			stopActiveVnPlayback();
+		});
+
+		player.play().catch(() => {
+			toastError("Gagal memutar voice note.");
+			stopActiveVnPlayback();
+		});
+	}
+
+	voiceNoteBtn?.addEventListener("click", () => {
+		if (vnRecorder && vnRecorder.state === "recording") {
+			stopVoiceNoteRecording(true);
+		} else {
+			startVoiceNoteRecording();
+		}
+	});
+	vnSendBtn?.addEventListener("click", () => stopVoiceNoteRecording(true));
+	vnCancelBtn?.addEventListener("click", () => stopVoiceNoteRecording(false));
 
     function watchChatTargetOnline(targetPin) {
         if (onlineUnsub) onlineUnsub();
