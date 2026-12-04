@@ -2568,153 +2568,154 @@
         catch (e) { toastError("Gagal hapus: " + e.message); }
     }
 
-    function loadChatMessages() {
-        if (unsubscribeChat) unsubscribeChat();
-		currentOpenMsgEl = null;
-        const q = query(collection(db, "chats"), orderBy("createdAt", "asc"));
-        unsubscribeChat = onSnapshot(q, (snapshot) => {
-            messagesList.innerHTML = "";
-            snapshot.forEach((ds) => {
-                const data = ds.data();
-                const docId = ds.id;
-                let relevant = false;
-                if (activeChatType === "private") {
-                    relevant = (data.chatType === "private" &&
-                        ((data.senderPin === myPin && data.targetId === activeChatId) ||
-                         (data.senderPin === activeChatId && data.targetId === myPin)));
-                } else if (activeChatType === "group") {
-                    relevant = (data.chatType === "group" && data.targetId === activeChatId);
-                }
-                if (!relevant) return;
-                const isMe = data.senderPin === myPin;
-                const div = document.createElement('div');
-                if (data.type === "ping") {
-                    div.className = `message ping-msg bg-rose-950/60 border border-rose-500/40 text-rose-200 font-bold text-center py-2 px-4 rounded-xl self-center max-w-[85%] shadow-md text-xs my-1`;
-                    div.innerHTML = `🔔 <strong>${data.senderName}</strong> mengirim <strong>PING!!!</strong>`;
-                    if (!isMe && docId !== lastProcessedPingId) { triggerPingEffect(); lastProcessedPingId = docId; }
-                } else {
-                    const bg = isMe
-                        ? 'bg-emerald-900 text-white self-end rounded-2xl rounded-br-none shadow-md'
-                        : 'bg-slate-800 text-slate-100 self-start rounded-2xl rounded-bl-none border border-slate-700/50 shadow-md';
-                    div.className = `message ${bg} p-3 max-w-[80%] break-words text-xs relative pb-5 my-0.5`;
-                    
-					div.dataset.msgId = docId;
-					let html = `<strong class="text-[11px] opacity-80 block mb-1">${data.senderName}</strong>`;
-					if (isMe) {
-						html += `<button type="button" data-del-msg-id="${docId}" class="del-msg-btn absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-black/25 hover:bg-rose-600/80 text-white/80 text-[10px] flex items-center justify-center" title="Hapus">✕</button>`;
-					}
-
-					if (data.replyTo && data.replyTo.preview) {
-						html += `
-							<div class="reply-quote-box" data-reply-doc-id="${data.replyTo.id || ""}">
-								<div class="reply-quote-sender">${data.replyTo.senderName || "Pesan"}</div>
-								<div class="reply-quote-text">${data.replyTo.preview}</div>
-							</div>`;
-					}
-
-					if (data.type === "image") {
-						html += `<img src="${data.imageBase64}" class="chat-image max-w-full rounded-lg my-1 border border-black/10" alt="Gambar">`;
-						if (data.text) html += `<div class="mt-1">${data.text}</div>`;
-					} else if (data.type === "audio" && data.audioBase64) {
-						const durLabel = formatVnDuration(data.audioDuration || 0);
-						html += `
-							<div class="vn-bubble" data-vn-src="${encodeURIComponent(data.audioBase64)}" data-vn-dur="${Number(data.audioDuration) || 0}">
-								<button type="button" class="vn-play-btn" aria-label="Putar Voice Note">▶</button>
-								<div class="vn-track-wrap">
-									<div class="vn-progress"><div class="vn-progress-fill"></div></div>
-									<div class="vn-meta">
-										<span class="vn-cur-time">00:00</span>
-										<span>${durLabel}</span>
-									</div>
-								</div>
-							</div>`;
-					} else {
-						html += `<div>${data.text}</div>`;
-					}
-
-					const reactionsMap = data.reactions && typeof data.reactions === "object" ? data.reactions : {};
-					const reactionEntries = Object.entries(reactionsMap).filter(([, pins]) => Array.isArray(pins) && pins.length > 0);
-					if (reactionEntries.length > 0) {
-						html += `<div class="reactions-row">`;
-						reactionEntries.forEach(([emoji, pins]) => {
-							const hasMine = pins.includes(myPin);
-							html += `<button type="button" class="reaction-pill ${hasMine ? "reacted" : ""}" data-emoji="${emoji}">${emoji} <span>${pins.length}</span></button>`;
-						});
-						html += `</div>`;
-					}
-
-					html += `
-						<div class="msg-action-row">
-							<button type="button" class="msg-mini-btn btn-reply-msg">↩ Balas</button>
-							<button type="button" class="msg-mini-btn btn-react-toggle">+ Reaksi</button>
-						</div>
-						<div class="emoji-picker-strip">
-							${QUICK_EMOJIS.map((em) => `<button type="button" class="emoji-choice-btn" data-emoji="${em}">${em}</button>`).join("")}
-						</div>`;
-
-					let status = "";
-					if (isMe && data.chatType === "private") {
-						if (data.status === "S") status = `<span class="text-slate-400">✓</span>`;
-						else if (data.status === "D") status = `<span class="text-slate-400">✓✓</span>`;
-						else if (data.status === "R") status = `<span class="text-cyan-100 bg-black/25 px-1.5 py-0.5 rounded-full">✓✓</span>`;
-					}
-					html += `<span class="message-status text-[9px] opacity-70 bottom-1 right-2 font-mono">${status}</span>`;
-					div.innerHTML = html;
-
-					div.querySelector(".del-msg-btn")?.addEventListener("click", (e) => {
-						e.stopPropagation();
-						deleteChatMessage(docId);
-					});
-
-					const pickerStrip = div.querySelector(".emoji-picker-strip");
-					div.querySelector(".btn-react-toggle")?.addEventListener("click", (e) => {
-						e.stopPropagation();
-						pickerStrip?.classList.toggle("open");
-					});
-
-					pickerStrip?.querySelectorAll(".emoji-choice-btn").forEach((btn) => {
-						btn.addEventListener("click", async (e) => {
-							e.stopPropagation();
-							closeAllMessageMenus();
-							await toggleMessageReaction(docId, btn.dataset.emoji, reactionsMap);
-						});
-					});
-
-					div.querySelector(".btn-reply-msg")?.addEventListener("click", (e) => {
-						e.stopPropagation();
-						closeAllMessageMenus();
-						setReplyTarget(docId, data);
-					});
-
-					div.querySelector(".reply-quote-box")?.addEventListener("click", (e) => {
-						e.stopPropagation();
-						const targetId = e.currentTarget.dataset.replyDocId;
-						if (!targetId) return;
-						const targetEl = messagesList.querySelector(`[data-msg-id="${targetId}"]`);
-						if (targetEl) {
-							targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
-							targetEl.classList.add("msg-highlight");
-							setTimeout(() => targetEl.classList.remove("msg-highlight"), 1200);
-						}
-					});
-
-					div.querySelectorAll(".reaction-pill").forEach((pill) => {
-						pill.addEventListener("click", async (e) => {
-							e.stopPropagation();
-							await toggleMessageReaction(docId, pill.dataset.emoji, reactionsMap);
-						});
-					});
-                }
-                messagesList.appendChild(div);
-				attachLongPressToBubble(div);
-                messagesList.appendChild(div);
-                if (!isMe && data.chatType === "private" && data.status === "S") updateDoc(doc(db, "chats", docId), { status: "D" });
-                if (!isMe && data.chatType === "private" && data.status === "D") updateDoc(doc(db, "chats", docId), { status: "R" });
-            });
-            messagesList.scrollTop = messagesList.scrollHeight;
-        });
-    }
-	
+	function loadChatMessages() {
+	    if (unsubscribeChat) unsubscribeChat();
+	    const q = query(collection(db, "chats"), orderBy("createdAt", "asc"));
+	    unsubscribeChat = onSnapshot(q, (snapshot) => {
+	        messagesList.innerHTML = "";
+	        currentOpenMsgEl = null;
+	        snapshot.forEach((ds) => {
+	            const data = ds.data();
+	            const docId = ds.id;
+	            let relevant = false;
+	            if (activeChatType === "private") {
+	                relevant = (data.chatType === "private" &&
+	                    ((data.senderPin === myPin && data.targetId === activeChatId) ||
+	                     (data.senderPin === activeChatId && data.targetId === myPin)));
+	            } else if (activeChatType === "group") {
+	                relevant = (data.chatType === "group" && data.targetId === activeChatId);
+	            }
+	            if (!relevant) return;
+	            const isMe = data.senderPin === myPin;
+	            const div = document.createElement('div');
+	            if (data.type === "ping") {
+	                div.className = `message ping-msg bg-rose-950/60 border border-rose-500/40 text-rose-200 font-bold text-center py-2 px-4 rounded-xl self-center max-w-[85%] shadow-md text-xs my-1`;
+	                div.innerHTML = `🔔 <strong>${data.senderName}</strong> mengirim <strong>PING!!!</strong>`;
+	                if (!isMe && docId !== lastProcessedPingId) {
+	                    triggerPingEffect();
+	                    lastProcessedPingId = docId;
+	                }
+	            } else {
+	                const bg = isMe
+	                    ? 'bg-emerald-900 text-white self-end rounded-2xl rounded-br-none shadow-md'
+	                    : 'bg-slate-800 text-slate-100 self-start rounded-2xl rounded-bl-none border border-slate-700/50 shadow-md';
+	                div.className = `message ${bg} p-3 max-w-[80%] break-words text-xs relative pb-5 my-0.5`;
+	                div.dataset.msgId = docId;
+	                let html = `<strong class="text-[11px] opacity-80 block mb-1">${data.senderName}</strong>`;
+	                if (isMe) {
+	                    html += `<button type="button" data-del-msg-id="${docId}" class="del-msg-btn absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-black/25 hover:bg-rose-600/80 text-white/80 text-[10px] flex items-center justify-center" title="Hapus">✕</button>`;
+	                }
+	                if (data.replyTo && data.replyTo.preview) {
+	                    html += `
+	                        <div class="reply-quote-box" data-reply-doc-id="${data.replyTo.id || ""}">
+	                            <div class="reply-quote-sender">${data.replyTo.senderName || "Pesan"}</div>
+	                            <div class="reply-quote-text">${data.replyTo.preview}</div>
+	                        </div>`;
+	                }
+	                if (data.type === "image") {
+	                    html += `<img src="${data.imageBase64}" class="chat-image max-w-full rounded-lg my-1 border border-black/10" alt="Gambar">`;
+	                    if (data.text) html += `<div class="mt-1">${data.text}</div>`;
+	                } else if (data.type === "audio" && data.audioBase64) {
+	                    const durLabel = formatVnDuration(data.audioDuration || 0);
+	                    html += `
+	                        <div class="vn-bubble" data-vn-src="${encodeURIComponent(data.audioBase64)}" data-vn-dur="${Number(data.audioDuration) || 0}">
+	                            <button type="button" class="vn-play-btn" aria-label="Putar Voice Note">▶</button>
+	                            <div class="vn-track-wrap">
+	                                <div class="vn-progress"><div class="vn-progress-fill"></div></div>
+	                                <div class="vn-meta">
+	                                    <span class="vn-cur-time">00:00</span>
+	                                    <span>${durLabel}</span>
+	                                </div>
+	                            </div>
+	                        </div>`;
+	                } else {
+	                    html += `<div>${data.text}</div>`;
+	                }
+	                const reactionsMap = data.reactions && typeof data.reactions === "object" ? data.reactions : {};
+	                const reactionEntries = Object.entries(reactionsMap).filter(([, pins]) => Array.isArray(pins) && pins.length > 0);
+	                if (reactionEntries.length > 0) {
+	                    html += `<div class="reactions-row">`;
+	                    reactionEntries.forEach(([emoji, pins]) => {
+	                        const hasMine = pins.includes(myPin);
+	                        html += `<button type="button" class="reaction-pill ${hasMine ? "reacted" : ""}" data-emoji="${emoji}">${emoji} <span>${pins.length}</span></button>`;
+	                    });
+	                    html += `</div>`;
+	                }
+	                html += `
+	                    <div class="msg-action-row">
+	                        <button type="button" class="msg-mini-btn btn-reply-msg">↩ Balas</button>
+	                        <button type="button" class="msg-mini-btn btn-react-toggle">+ Reaksi</button>
+	                    </div>
+	                    <div class="emoji-picker-strip">
+	                        ${QUICK_EMOJIS.map((em) => `<button type="button" class="emoji-choice-btn" data-emoji="${em}">${em}</button>`).join("")}
+	                    </div>`;
+	                let status = "";
+	                if (isMe && data.chatType === "private") {
+	                    if (data.status === "S") status = `<span class="text-slate-400">✓</span>`;
+	                    else if (data.status === "D") status = `<span class="text-slate-400">✓✓</span>`;
+	                    else if (data.status === "R") status = `<span class="text-cyan-100 bg-black/25 px-1.5 py-0.5 rounded-full">✓✓</span>`;
+	                }
+	                html += `<span class="message-status text-[9px] opacity-70 bottom-1 right-2 font-mono">${status}</span>`;
+	                div.innerHTML = html;
+	                div.querySelector(".del-msg-btn")?.addEventListener("click", (e) => {
+	                    e.stopPropagation();
+	                    deleteChatMessage(docId);
+	                });
+	                const vnBubble = div.querySelector(".vn-bubble");
+	                if (vnBubble) {
+	                    const vnPlay = vnBubble.querySelector(".vn-play-btn");
+	                    const vnFill = vnBubble.querySelector(".vn-progress-fill");
+	                    const vnCur = vnBubble.querySelector(".vn-cur-time");
+	                    const src = decodeURIComponent(vnBubble.dataset.vnSrc || "");
+	                    const durSec = Number(vnBubble.dataset.vnDur || 0);
+	                    vnPlay?.addEventListener("click", (e) => {
+	                        e.stopPropagation();
+	                        togglePlayVoiceNote(src, vnPlay, vnFill, vnCur, durSec);
+	                    });
+	                }
+	                const pickerStrip = div.querySelector(".emoji-picker-strip");
+	                div.querySelector(".btn-react-toggle")?.addEventListener("click", (e) => {
+	                    e.stopPropagation();
+	                    pickerStrip?.classList.toggle("open");
+	                });
+	                pickerStrip?.querySelectorAll(".emoji-choice-btn").forEach((btn) => {
+	                    btn.addEventListener("click", async (e) => {
+	                        e.stopPropagation();
+	                        closeAllMessageMenus();
+	                        await toggleMessageReaction(docId, btn.dataset.emoji, reactionsMap);
+	                    });
+	                });
+	                div.querySelector(".btn-reply-msg")?.addEventListener("click", (e) => {
+	                    e.stopPropagation();
+	                    closeAllMessageMenus();
+	                    setReplyTarget(docId, data);
+	                });
+	                div.querySelector(".reply-quote-box")?.addEventListener("click", (e) => {
+	                    e.stopPropagation();
+	                    const targetId = e.currentTarget.dataset.replyDocId;
+	                    if (!targetId) return;
+	                    const targetEl = messagesList.querySelector(`[data-msg-id="${targetId}"]`);
+	                    if (targetEl) {
+	                        targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+	                        targetEl.classList.add("msg-highlight");
+	                        setTimeout(() => targetEl.classList.remove("msg-highlight"), 1200);
+	                    }
+	                });
+	                div.querySelectorAll(".reaction-pill").forEach((pill) => {
+	                    pill.addEventListener("click", async (e) => {
+	                        e.stopPropagation();
+	                        await toggleMessageReaction(docId, pill.dataset.emoji, reactionsMap);
+	                    });
+	                });
+	                attachLongPressToBubble(div);
+	            }
+	            messagesList.appendChild(div);
+	            if (!isMe && data.chatType === "private" && data.status === "S") updateDoc(doc(db, "chats", docId), { status: "D" });
+	            if (!isMe && data.chatType === "private" && data.status === "D") updateDoc(doc(db, "chats", docId), { status: "R" });
+	        });
+	        messagesList.scrollTop = messagesList.scrollHeight;
+	    });
+	}	
 	// ========== VOICE NOTE (PESAN SUARA) ==========
 	const voiceNoteBtn = $("voiceNoteBtn");
 	const vnRecordBar = $("vnRecordBar");
