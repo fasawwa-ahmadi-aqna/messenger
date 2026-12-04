@@ -753,7 +753,25 @@
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
-
+.pw-playlist-del {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(239, 68, 68, 0.12);
+  color: #fca5a5;
+  font-size: 12px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: all 0.2s var(--pw-transition);
+}
+.pw-playlist-del:hover {
+  background: rgba(239, 68, 68, 0.28);
+  color: #fff;
+  transform: scale(1.08);
+}
 /* Item aktif — indikator now playing */
 .pw-playlist-item.active {
   background: linear-gradient(90deg, rgba(236, 72, 153, 0.14), rgba(99, 102, 241, 0.08));
@@ -2648,12 +2666,14 @@
 <!-- ========== PULSEWAVE MUSIC PLAYER SCRIPT ========== -->
 <script>
 (function initPulseWavePlayer() {
-    // Track default
     const DEFAULT_TRACKS = [
         { id: "t1", title: "Menangis Tanpa Kata", artist: "unknown", duration: "2:39", cover: "fazz_msg.png", src: "MenangisTanpaKata.mp3" },
         { id: "t2", title: "Surah Al-Mulk", artist: "Ust. Yusuf Mansyur", duration: "9:36", cover: "murottal.png", src: "al_mulk.mp3" },
         { id: "t3", title: "Midnight - Starlight", artist: "Synth Collective", duration: "3:18", cover: "fazz_msg.png", src: "audio2026_11_29.mp3" }
     ];
+
+    const STORAGE_PLAYLIST_KEY = "fazz_pw_playlist_v1";
+    const STORAGE_FAVORITES_KEY = "fazz_pw_favorites_v1";
 
     const audio = document.getElementById("pwAudio");
     const shell = document.getElementById("pwShell");
@@ -2687,40 +2707,107 @@
     let audioCtx, analyser, source, dataArray;
     let favorites = new Set();
 
-    // --- Helper Firestore (akses via global window jika ada) ---
+    function isPersistentSrc(src) {
+        if (!src || typeof src !== "string") return false;
+        return !src.startsWith("blob:") && !src.startsWith("data:");
+    }
+
+    function getPersistableTracks() {
+        return tracks
+            .filter(t => t && !t.local && isPersistentSrc(t.src))
+            .map(t => ({
+                id: t.id,
+                title: t.title,
+                artist: t.artist,
+                duration: t.duration || "0:00",
+                cover: t.cover || "fazz_msg.png",
+                src: t.src
+            }));
+    }
+
+    function savePlaylistToLocalStorage() {
+        try {
+            localStorage.setItem(STORAGE_PLAYLIST_KEY, JSON.stringify(getPersistableTracks()));
+            localStorage.setItem(STORAGE_FAVORITES_KEY, JSON.stringify(Array.from(favorites)));
+        } catch (e) {
+            console.warn("Gagal menyimpan ke localStorage:", e);
+        }
+    }
+
+    function loadPlaylistFromLocalStorage() {
+        try {
+            const rawFav = localStorage.getItem(STORAGE_FAVORITES_KEY);
+            if (rawFav) {
+                const parsedFav = JSON.parse(rawFav);
+                if (Array.isArray(parsedFav)) favorites = new Set(parsedFav);
+            }
+
+            const rawTracks = localStorage.getItem(STORAGE_PLAYLIST_KEY);
+            if (rawTracks) {
+                const parsedTracks = JSON.parse(rawTracks);
+                if (Array.isArray(parsedTracks) && parsedTracks.length > 0) {
+                    const validSaved = parsedTracks.filter(t => t && t.title && t.src && isPersistentSrc(t.src));
+                    const savedIds = new Set(validSaved.map(t => t.id));
+                    tracks = [
+                        ...validSaved,
+                        ...DEFAULT_TRACKS.filter(t => !savedIds.has(t.id))
+                    ];
+                }
+            }
+        } catch (e) {
+            console.warn("Gagal memuat dari localStorage:", e);
+        }
+    }
+
+    async function persistLibrary() {
+        savePlaylistToLocalStorage();
+        await saveUserLibrary();
+    }
+
+    // --- Helper Firestore ---
     async function loadUserLibrary() {
-        if (typeof window.__fazzDB === 'undefined' || !window.__fazzMyPin) return;
+        if (typeof window.__fazzDB === "undefined" || !window.__fazzMyPin) return;
         try {
             const { doc, getDoc } = window.__fazzFS;
             const snap = await getDoc(doc(window.__fazzDB, "users", window.__fazzMyPin));
             if (!snap.exists()) return;
             const d = snap.data();
-            if (d.favorites) favorites = new Set(d.favorites);
-            if (d.playlist && Array.isArray(d.playlist) && d.playlist.length) {
-                // Merge: jangan hilangkan default, tapi prioritaskan playlist user
-                const ids = new Set(d.playlist.map(t => t.id));
-                tracks = [
-                    ...d.playlist,
-                    ...DEFAULT_TRACKS.filter(t => !ids.has(t.id))
-                ];
+            if (Array.isArray(d.favorites)) {
+                d.favorites.forEach(id => favorites.add(id));
             }
+            if (Array.isArray(d.playlist) && d.playlist.length) {
+                const validRemote = d.playlist.filter(t => t && t.title && t.src && isPersistentSrc(t.src));
+                const existingIds = new Set(tracks.map(t => t.id));
+                const merged = [...tracks];
+                validRemote.forEach(t => {
+                    if (!existingIds.has(t.id)) {
+                        merged.unshift(t);
+                        existingIds.add(t.id);
+                    }
+                });
+                tracks = merged;
+            }
+            savePlaylistToLocalStorage();
             renderPlaylist();
             syncLikeButton();
-        } catch(e) { console.warn('load library fail', e); }
+        } catch (e) {
+            console.warn("load library fail", e);
+        }
     }
 
     async function saveUserLibrary() {
-        if (typeof window.__fazzDB === 'undefined' || !window.__fazzMyPin) return;
+        if (typeof window.__fazzDB === "undefined" || !window.__fazzMyPin) return;
         try {
             const { doc, updateDoc } = window.__fazzFS;
             await updateDoc(doc(window.__fazzDB, "users", window.__fazzMyPin), {
-                playlist: tracks,
+                playlist: getPersistableTracks(),
                 favorites: Array.from(favorites)
             });
-        } catch(e) { console.warn('save library fail', e); }
+        } catch (e) {
+            console.warn("save library fail", e);
+        }
     }
 
-    // Visualizer (tidak diubah)
     function initVisualizer() {
         if (audioCtx) return;
         try {
@@ -2732,15 +2819,17 @@
             analyser.connect(audioCtx.destination);
             dataArray = new Uint8Array(analyser.frequencyBinCount);
             drawVisualizer();
-        } catch(e){}
+        } catch (e) {}
     }
+
     function drawVisualizer() {
         requestAnimationFrame(drawVisualizer);
         const dpr = window.devicePixelRatio || 1;
         const rect = canvas.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
         if (canvas.width !== rect.width * dpr || canvas.height !== rect.height * dpr) {
-            canvas.width = rect.width * dpr; canvas.height = rect.height * dpr;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
         }
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         if (!analyser || !isPlaying) return;
@@ -2753,15 +2842,18 @@
             const x = i * (barW + gap) + gap / 2;
             const y = canvas.height - h;
             const g = ctx.createLinearGradient(0, y, 0, canvas.height);
-            g.addColorStop(0, "#ec4899"); g.addColorStop(1, "#6366f1");
+            g.addColorStop(0, "#ec4899");
+            g.addColorStop(1, "#6366f1");
             ctx.fillStyle = g;
-            ctx.beginPath(); ctx.roundRect(x, y, barW, h, 4 * dpr); ctx.fill();
+            ctx.beginPath();
+            ctx.roundRect(x, y, barW, h, 4 * dpr);
+            ctx.fill();
         }
     }
 
     function formatTime(s) {
         if (!Number.isFinite(s) || s < 0) return "0:00";
-        return `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
+        return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
     }
 
     function syncLikeButton() {
@@ -2796,8 +2888,11 @@
             playIcon.innerHTML = `<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>`;
             const t = tracks[currentIndex];
             if (t && window.fazzSyncMusicStatus) window.fazzSyncMusicStatus(`${t.title} - ${t.artist}`);
-        } catch(e) { console.warn(e); }
+        } catch (e) {
+            console.warn(e);
+        }
     }
+
     function pauseAudio() {
         audio.pause();
         isPlaying = false;
@@ -2805,17 +2900,64 @@
         playIcon.innerHTML = `<path d="M8 5v14l11-7z"/>`;
         if (window.fazzSyncMusicStatus) window.fazzSyncMusicStatus("");
     }
-    function togglePlay() { isPlaying ? pauseAudio() : playAudio(); }
+
+    function togglePlay() {
+        isPlaying ? pauseAudio() : playAudio();
+    }
+
     function nextTrack() {
         if (isShuffle && tracks.length > 1) {
-            let n; do { n = Math.floor(Math.random() * tracks.length); } while (n === currentIndex);
+            let n;
+            do { n = Math.floor(Math.random() * tracks.length); } while (n === currentIndex);
             loadTrack(n, true);
-        } else loadTrack(currentIndex + 1, true);
+        } else {
+            loadTrack(currentIndex + 1, true);
+        }
     }
+
     function prevTrack() {
         if (audio.currentTime > 3) audio.currentTime = 0;
         else loadTrack(currentIndex - 1, true);
     }
+
+    async function deleteTrackAt(index) {
+        if (tracks.length <= 1) {
+            if (window.Swal) {
+                Swal.fire({
+                    customClass: { popup: "pmd-swal" },
+                    icon: "info",
+                    title: "Minimal 1 Lagu",
+                    text: "Daftar putar tidak boleh kosong sepenuhnya."
+                });
+            }
+            return;
+        }
+
+        const removed = tracks[index];
+        const wasPlayingCurrent = index === currentIndex && isPlaying;
+
+        if (removed?.local && removed?.src?.startsWith("blob:")) {
+            try { URL.revokeObjectURL(removed.src); } catch (e) {}
+        }
+
+        favorites.delete(removed.id);
+        tracks.splice(index, 1);
+
+        if (index < currentIndex) {
+            currentIndex -= 1;
+            renderPlaylist();
+            syncLikeButton();
+        } else if (index === currentIndex) {
+            if (currentIndex >= tracks.length) currentIndex = 0;
+            loadTrack(currentIndex, wasPlayingCurrent);
+        } else {
+            renderPlaylist();
+            syncLikeButton();
+        }
+
+        await persistLibrary();
+    }
+
     function renderPlaylist() {
         playlistPanel.innerHTML = "";
         tracks.forEach((t, i) => {
@@ -2828,15 +2970,28 @@
                     <div class="pw-playlist-artist">${t.artist}</div>
                 </div>
                 ${favorites.has(t.id) ? '<span style="color:#ec4899;font-size:14px">♥</span>' : ''}
-                <span class="pw-playlist-duration">${t.duration}</span>`;
-            el.addEventListener("click", () => loadTrack(i, true));
+                <span class="pw-playlist-duration">${t.duration}</span>
+                <button type="button" class="pw-playlist-del" title="Hapus dari playlist" aria-label="Hapus lagu">✕</button>`;
+
+            el.addEventListener("click", (e) => {
+                if (e.target.closest(".pw-playlist-del")) return;
+                loadTrack(i, true);
+            });
+
+            el.querySelector(".pw-playlist-del").addEventListener("click", async (e) => {
+                e.stopPropagation();
+                await deleteTrackAt(i);
+            });
+
             playlistPanel.appendChild(el);
         });
     }
+
     function updateMediaSession(t) {
         if (!("mediaSession" in navigator)) return;
         navigator.mediaSession.metadata = new MediaMetadata({
-            title: t.title, artist: t.artist,
+            title: t.title,
+            artist: t.artist,
             artwork: [{ src: t.cover, sizes: "512x512", type: "image/jpeg" }]
         });
         navigator.mediaSession.setActionHandler("play", playAudio);
@@ -2844,35 +2999,57 @@
         navigator.mediaSession.setActionHandler("previoustrack", prevTrack);
         navigator.mediaSession.setActionHandler("nexttrack", nextTrack);
     }
+
     function seekFromClientX(clientX) {
         const rect = progressBar.getBoundingClientRect();
         const ratio = Math.min(Math.max((clientX - rect.left) / rect.width, 0), 1);
         progressFill.style.width = `${ratio * 100}%`;
         if (Number.isFinite(audio.duration)) audio.currentTime = ratio * audio.duration;
     }
+
     progressBar.addEventListener("pointerdown", (e) => {
-        isDragging = true; progressBar.classList.add("dragging");
-        progressBar.setPointerCapture(e.pointerId); seekFromClientX(e.clientX);
+        isDragging = true;
+        progressBar.classList.add("dragging");
+        progressBar.setPointerCapture(e.pointerId);
+        seekFromClientX(e.clientX);
     });
-    progressBar.addEventListener("pointermove", (e) => { if (isDragging) seekFromClientX(e.clientX); });
-    progressBar.addEventListener("pointerup", () => { isDragging = false; progressBar.classList.remove("dragging"); });
+    progressBar.addEventListener("pointermove", (e) => {
+        if (isDragging) seekFromClientX(e.clientX);
+    });
+    progressBar.addEventListener("pointerup", () => {
+        isDragging = false;
+        progressBar.classList.remove("dragging");
+    });
 
     audio.addEventListener("loadedmetadata", () => {
         if (Number.isFinite(audio.duration)) {
-            totalTimeEl.textContent = formatTime(audio.duration);
-            tracks[currentIndex].duration = formatTime(audio.duration);
-            renderPlaylist();
+            const formatted = formatTime(audio.duration);
+            totalTimeEl.textContent = formatted;
+            if (tracks[currentIndex]) {
+                tracks[currentIndex].duration = formatted;
+                savePlaylistToLocalStorage();
+                renderPlaylist();
+            }
         }
     });
+
     audio.addEventListener("timeupdate", () => {
         if (isDragging || !Number.isFinite(audio.duration)) return;
         progressFill.style.width = `${(audio.currentTime / audio.duration) * 100}%`;
         currentTimeEl.textContent = formatTime(audio.currentTime);
     });
+
     audio.addEventListener("ended", () => {
-        if (repeatMode === 2) { audio.currentTime = 0; playAudio(); }
-        else if (repeatMode === 1 || currentIndex < tracks.length - 1) nextTrack();
-        else { pauseAudio(); progressFill.style.width = "0%"; audio.currentTime = 0; }
+        if (repeatMode === 2) {
+            audio.currentTime = 0;
+            playAudio();
+        } else if (repeatMode === 1 || currentIndex < tracks.length - 1) {
+            nextTrack();
+        } else {
+            pauseAudio();
+            progressFill.style.width = "0%";
+            audio.currentTime = 0;
+        }
     });
 
     playBtn.addEventListener("click", togglePlay);
@@ -2888,7 +3065,6 @@
         repeatBtn.title = repeatMode === 2 ? "Ulangi 1 Lagu" : repeatMode === 1 ? "Ulangi Semua" : "Ulangi Mati";
     });
 
-    // ✅ FAVORIT PERSISTEN
     likeBtn.addEventListener("click", async () => {
         const t = tracks[currentIndex];
         if (!t) return;
@@ -2896,7 +3072,7 @@
         else favorites.add(t.id);
         likeBtn.classList.toggle("liked", favorites.has(t.id));
         renderPlaylist();
-        await saveUserLibrary();
+        await persistLibrary();
     });
 
     volumeSlider.addEventListener("input", (e) => {
@@ -2912,12 +3088,11 @@
         togglePlaylistBtn.classList.toggle("active");
     });
 
-    // ✅ TAMBAH FILE → AUTO SAVE
     fileInput.addEventListener("change", async (e) => {
         const files = Array.from(e.target.files || []);
         if (!files.length) return;
         files.forEach((f) => {
-            const id = `local_${Date.now()}_${Math.random().toString(36).slice(2,7)}`;
+            const id = `local_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
             tracks.push({
                 id,
                 title: f.name.replace(/\.[^/.]+$/, ""),
@@ -2931,14 +3106,23 @@
         loadTrack(tracks.length - files.length, true);
         playlistPanel.classList.add("open");
         togglePlaylistBtn.classList.add("active");
-        // File lokal tidak di-save ke Firestore (blob URL tidak persisten), tapi favorit tetap
-        await saveUserLibrary();
+        await persistLibrary();
+        e.target.value = "";
     });
 
+    // Helper global opsional jika ingin menambah lagu dari link URL audio agar ikut tersimpan di localStorage
+    window.fazzAddTrackToPlaylist = async ({ title, artist = "Custom Track", src, cover = "fazz_msg.png", duration = "--:--" }) => {
+        if (!title || !src || !isPersistentSrc(src)) return;
+        const id = `custom_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        tracks.push({ id, title, artist, duration, cover, src, local: false });
+        renderPlaylist();
+        await persistLibrary();
+    };
+
+    loadPlaylistFromLocalStorage();
     audio.volume = parseFloat(volumeSlider.value);
     loadTrack(0, false);
 
-    // Muat library user saat login (polling, karena module load lebih awal)
     const waitUser = setInterval(() => {
         if (window.__fazzMyPin && window.__fazzDB) {
             clearInterval(waitUser);
