@@ -2883,7 +2883,7 @@
 	    });
 	}
 	
-// ========== VOICE NOTE (PESAN SUARA) ==========
+	// ========== VOICE NOTE (PESAN SUARA) ==========
 	const voiceNoteBtn = $("voiceNoteBtn");
 	const vnRecordBar = $("vnRecordBar");
 	const vnTimerEl = $("vnTimer");
@@ -2891,7 +2891,6 @@
 	const vnSendBtn = $("vnSendBtn");
 
 	const VN_MAX_SECONDS = 60;
-	const VN_MAX_BLOB_BYTES = 450 * 1024; // ~600 KB setelah base64
 	let vnRecorder = null;
 	let vnStream = null;
 	let vnChunks = [];
@@ -2916,49 +2915,10 @@
 		const candidates = [
 			"audio/webm;codecs=opus",
 			"audio/webm",
-			"audio/mp4;codecs=mp4a.40.2",
 			"audio/mp4",
-			"audio/aac",
-			"audio/ogg;codecs=opus",
-			"audio/3gpp"
+			"audio/ogg;codecs=opus"
 		];
-		return candidates.find((type) => {
-			try {
-				return MediaRecorder.isTypeSupported(type);
-			} catch (e) {
-				return false;
-			}
-		}) || "";
-	}
-
-	async function acquireVnMicStream() {
-		if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
-			throw new Error("getUserMedia tidak tersedia di WebView ini.");
-		}
-		try {
-			return await navigator.mediaDevices.getUserMedia({
-				audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-				video: false
-			});
-		} catch (err) {
-			// Fallback sederhana untuk WebView yang menolak constraints spesifik
-			return await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-		}
-	}
-
-	function createVnMediaRecorder(stream) {
-		if (typeof MediaRecorder === "undefined") {
-			throw new Error("MediaRecorder tidak didukung di WebView ini.");
-		}
-		const preferredMime = pickSupportedAudioMime();
-		if (preferredMime) {
-			try {
-				return new MediaRecorder(stream, { mimeType: preferredMime });
-			} catch (e) {
-				// Lanjut ke fallback tanpa mimeType
-			}
-		}
-		return new MediaRecorder(stream);
+		return candidates.find((type) => MediaRecorder.isTypeSupported(type)) || "";
 	}
 
 	function stopVnTimer() {
@@ -2979,12 +2939,7 @@
 
 	function cleanupVnStream() {
 		if (vnStream) {
-			vnStream.getTracks().forEach((track) => {
-				try {
-					track.enabled = false;
-					track.stop();
-				} catch (e) {}
-			});
+			vnStream.getTracks().forEach((track) => track.stop());
 			vnStream = null;
 		}
 		vnRecorder = null;
@@ -2995,7 +2950,7 @@
 		return new Promise((resolve, reject) => {
 			const reader = new FileReader();
 			reader.onload = () => resolve(reader.result);
-			reader.onerror = () => reject(reader.error || new Error("Gagal membaca file audio."));
+			reader.onerror = reject;
 			reader.readAsDataURL(blob);
 		});
 	}
@@ -3005,19 +2960,21 @@
 		if (!activeChatId || !activeChatType) return toastError("Pilih kontak/grup dulu!");
 		if (vnRecorder && vnRecorder.state === "recording") return;
 
-		if (window.isSecureContext === false && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
-			return toastError("Akses mikrofon di WebView memerlukan HTTPS.");
-		}
-
-		if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-			return toastError("WebView ini tidak mendukung perekaman suara (MediaRecorder/getUserMedia).");
+		if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+			return toastError("Perangkat/browser tidak mendukung perekaman suara.");
 		}
 
 		try {
-			vnStream = await acquireVnMicStream();
-			vnRecorder = createVnMediaRecorder(vnStream);
+			vnStream = await navigator.mediaDevices.getUserMedia({
+				audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+				video: false
+			});
 
-			const activeMime = vnRecorder.mimeType || pickSupportedAudioMime() || "audio/webm";
+			const mimeType = pickSupportedAudioMime();
+			vnRecorder = mimeType
+				? new MediaRecorder(vnStream, { mimeType })
+				: new MediaRecorder(vnStream);
+
 			vnChunks = [];
 			vnShouldSendOnStop = false;
 			vnElapsedSec = 0;
@@ -3031,49 +2988,20 @@
 			vnRecorder.onstop = async () => {
 				const shouldSend = vnShouldSendOnStop;
 				const recordedDuration = Math.max(1, vnElapsedSec);
-				const finalMime = vnRecorder?.mimeType || activeMime;
+				const finalMime = vnRecorder?.mimeType || mimeType || "audio/webm";
 				const blob = new Blob(vnChunks, { type: finalMime });
-
-				console.log("[VN] onstop:", {
-					shouldSend,
-					recordedDuration,
-					finalMime,
-					blobSize: blob.size,
-					chunksCount: vnChunks.length
-				});
 
 				cleanupVnStream();
 				resetVnUi();
 
-				if (!shouldSend) {
-					console.log("[VN] Dibatalkan / tidak dikirim.");
-					return;
-				}
+				if (!shouldSend || blob.size === 0) return;
 
-				if (!blob || blob.size === 0) {
-					console.warn("[VN] Blob kosong (0 byte).");
-					return toastError("Rekaman suara kosong. Coba rekam lebih lama.");
-				}
-
-				const MAX_SAFE_BLOB_BYTES = 220 * 1024;
-				if (blob.size > MAX_SAFE_BLOB_BYTES) {
-					console.warn("[VN] Blob terlalu besar:", blob.size);
-					return toastError("Voice note terlalu panjang/besar untuk dikirim langsung. Coba rekam lebih singkat.");
+				if (blob.size > 650 * 1024) {
+					return toastError("Ukuran voice note terlalu besar. Coba rekam lebih singkat.");
 				}
 
 				try {
 					const audioBase64 = await blobToDataUrl(blob);
-					if (typeof audioBase64 !== "string" || !audioBase64.startsWith("data:")) {
-						throw new Error("Format audioBase64 tidak valid.");
-					}
-					
-					const base64Bytes = new Blob([audioBase64]).size;
-					console.log("[VN] audioBase64 siap, bytes:", base64Bytes);
-
-					if (base64Bytes > 750 * 1024) {
-						return toastError("Data audio melebihi batas ukuran pesan. Rekam lebih singkat.");
-					}
-
 					const replyPayload = activeReplyTarget ? { replyTo: { ...activeReplyTarget } } : {};
 					await sendDataToFirestore({
 						type: "audio",
@@ -3084,28 +3012,12 @@
 						status: "S",
 						...replyPayload
 					});
-
-					console.log("[VN] Mengirim ke Firestore...");
-					await sendDataToFirestore(payload);
-					console.log("[VN] Berhasil terkirim ke Firestore.");
-
 					clearReplyTarget();
 					toastSuccess("Voice note terkirim!");
 				} catch (err) {
-					console.error("[VN] Gagal kirim ke Firestore:", {
-						code: err?.code,
-						message: err?.message,
-						raw: err
-					});
-					toastError(`Gagal mengirim voice note: ${err?.code || err?.message || "unknown error"}`);
+					console.error(err);
+					toastError("Gagal mengirim voice note.");
 				}
-			};
-
-			vnRecorder.onerror = (ev) => {
-				console.error("MediaRecorder error:", ev?.error || ev);
-				toastError("Terjadi gangguan saat merekam suara.");
-				cleanupVnStream();
-				resetVnUi();
 			};
 
 			vnRecorder.start(250);
@@ -3122,10 +3034,10 @@
 				}
 			}, 1000);
 		} catch (err) {
-			console.error("startVoiceNoteRecording error:", err);
+			console.error(err);
 			cleanupVnStream();
 			resetVnUi();
-			toastError("Izin mikrofon ditolak atau tidak didukung WebView.");
+			toastError("Izin mikrofon ditolak atau tidak tersedia.");
 		}
 	}
 
@@ -3134,9 +3046,6 @@
 		stopVnTimer();
 		if (vnRecorder && vnRecorder.state !== "inactive") {
 			try {
-				if (vnRecorder.state === "recording" && typeof vnRecorder.requestData === "function") {
-					try { vnRecorder.requestData(); } catch (e) {}
-				}
 				vnRecorder.stop();
 			} catch (e) {
 				cleanupVnStream();
@@ -3150,10 +3059,8 @@
 
 	function stopActiveVnPlayback() {
 		if (activeVnAudio) {
-			try {
-				activeVnAudio.pause();
-				activeVnAudio.currentTime = 0;
-			} catch (e) {}
+			activeVnAudio.pause();
+			activeVnAudio.currentTime = 0;
 			activeVnAudio = null;
 		}
 		if (activeVnBtn) {
@@ -3170,7 +3077,7 @@
 		if (!audioSrc) return;
 
 		if (activeVnBtn === btnEl && activeVnAudio && !activeVnAudio.paused) {
-			try { activeVnAudio.pause(); } catch (e) {}
+			activeVnAudio.pause();
 			btnEl.textContent = "▶";
 			return;
 		}
@@ -3212,7 +3119,7 @@
 	});
 	vnSendBtn?.addEventListener("click", () => stopVoiceNoteRecording(true));
 	vnCancelBtn?.addEventListener("click", () => stopVoiceNoteRecording(false));
-	
+
 	let unsubscribeDelivered = null;
 	function startDeliveredReceiptListener() {
 		if (unsubscribeDelivered) unsubscribeDelivered();
@@ -3280,7 +3187,7 @@
         typingTimeout = setTimeout(setTypingFalse, 2000);
     });
 
-	async function sendDataToFirestore(payload = {}) {
+    async function sendDataToFirestore(payload = {}) {
 		if (!myPin) {
 			toastError("Sesi login tidak valid.");
 			throw new Error("myPin kosong");
