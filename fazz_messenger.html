@@ -2988,7 +2988,7 @@
 
 				if (!shouldSend || blob.size === 0) return;
 
-				if (blob.size > 950 * 1024) {
+				if (blob.size > 650 * 1024) {
 					return toastError("Ukuran voice note terlalu besar. Coba rekam lebih singkat.");
 				}
 
@@ -3011,7 +3011,7 @@
 				}
 			};
 
-			vnRecorder.start();
+			vnRecorder.start(250);
 			vnRecordBar?.classList.add("active");
 			voiceNoteBtn?.classList.add("ring-2", "ring-rose-500", "text-rose-400");
 			if (voiceNoteBtn) voiceNoteBtn.textContent = "⏹";
