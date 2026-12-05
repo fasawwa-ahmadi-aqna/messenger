@@ -3197,16 +3197,39 @@
     });
 
     async function sendDataToFirestore(payload) {
-        if (!myPin) return toastError("Sesi login tidak valid.");
-        if (!activeChatId || !activeChatType) return toastError("Pilih kontak/grup dulu.");
-        try {
-            await addDoc(collection(db, "chats"), {
-                senderPin: myPin, senderName: displayName, senderAvatar: userAvatar,
-                chatType: activeChatType, targetId: activeChatId,
-                ...payload, createdAt: serverTimestamp()
-            });
-        } catch (e) { toastError("Gagal kirim: " + e.message); }
-    }
+		if (!myPin) {
+			const err = new Error("Sesi login tidak valid.");
+			toastError(err.message);
+			throw err;
+		}
+		if (!activeChatId || !activeChatType) {
+			const err = new Error("Pilih kontak/grup dulu.");
+			toastError(err.message);
+			throw err;
+		}
+
+		const rawDoc = {
+			senderPin: String(myPin),
+			senderName: displayName || "User",
+			senderAvatar: userAvatar || "",
+			chatType: activeChatType,
+			targetId: String(activeChatId),
+			...payload,
+			createdAt: serverTimestamp()
+		};
+
+		const cleanDoc = Object.fromEntries(
+			Object.entries(rawDoc).filter(([, value]) => value !== undefined)
+		);
+
+		try {
+			return await addDoc(collection(db, "chats"), cleanDoc);
+		} catch (e) {
+			console.error("Firestore addDoc error:", e);
+			toastError("Gagal kirim: " + (e?.message || e));
+			throw e; 
+		}
+	}
     chatForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!activeChatId || !activeChatType) return toastError("Pilih kontak/grup dulu!");
