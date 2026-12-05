@@ -2883,6 +2883,8 @@
 	const vnSendBtn = $("vnSendBtn");
 
 	const VN_MAX_SECONDS = 60;
+	const VN_MAX_BASE64_BYTES = 750 * 1024; // Batas aman di bawah limit 1MB Firestore
+
 	let vnRecorder = null;
 	let vnStream = null;
 	let vnChunks = [];
@@ -2906,9 +2908,9 @@
 		}
 		const candidates = [
 			"audio/webm;codecs=opus",
+			"audio/ogg;codecs=opus",
 			"audio/webm",
-			"audio/mp4",
-			"audio/ogg;codecs=opus"
+			"audio/mp4"
 		];
 		return candidates.find((type) => MediaRecorder.isTypeSupported(type)) || "";
 	}
@@ -2942,7 +2944,7 @@
 		return new Promise((resolve, reject) => {
 			const reader = new FileReader();
 			reader.onload = () => resolve(reader.result);
-			reader.onerror = reject;
+			reader.onerror = (e) => reject(e);
 			reader.readAsDataURL(blob);
 		});
 	}
@@ -2953,19 +2955,38 @@
 		if (vnRecorder && vnRecorder.state === "recording") return;
 
 		if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
-			return toastError("Perangkat/browser tidak mendukung perekaman suara.");
+			return toastError("Perangkat/WebView tidak mendukung perekaman suara.");
 		}
 
 		try {
 			vnStream = await navigator.mediaDevices.getUserMedia({
-				audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+				audio: {
+					echoCancellation: true,
+					noiseSuppression: true,
+					autoGainControl: true,
+					channelCount: 1,       // Mono agar ukuran file 50% lebih kecil
+					sampleRate: 16000      // Kualitas standar suara (voice)
+				},
 				video: false
 			});
 
 			const mimeType = pickSupportedAudioMime();
-			vnRecorder = mimeType
-				? new MediaRecorder(vnStream, { mimeType })
-				: new MediaRecorder(vnStream);
+			// Paksa bitrate rendah (24 kbps) agar Android WebView tidak menghasilkan file raksasa
+			const recorderOptions = {
+				audioBitsPerSecond: 24000
+			};
+			if (mimeType) {
+				recorderOptions.mimeType = mimeType;
+			}
+
+			try {
+				vnRecorder = new MediaRecorder(vnStream, recorderOptions);
+			} catch (optErr) {
+				// Fallback jika WebView menolak opsi audioBitsPerSecond
+				vnRecorder = mimeType
+					? new MediaRecorder(vnStream, { mimeType })
+					: new MediaRecorder(vnStream);
+			}
 
 			vnChunks = [];
 			vnShouldSendOnStop = false;
@@ -2980,21 +3001,31 @@
 			vnRecorder.onstop = async () => {
 				const shouldSend = vnShouldSendOnStop;
 				const recordedDuration = Math.max(1, vnElapsedSec);
-				const finalMime = vnRecorder?.mimeType || mimeType || "audio/webm";
-				const blob = new Blob(vnChunks, { type: finalMime });
-
+				const finalMime = (vnRecorder && vnRecorder.mimeType) || mimeType || "audio/webm";
+				
+				// Salin array chunks sebelum dibersihkan
+				const recordedChunks = [...vnChunks];
 				cleanupVnStream();
 				resetVnUi();
 
-				if (!shouldSend || blob.size === 0) return;
+				if (!shouldSend || recordedChunks.length === 0) return;
 
-				if (blob.size > 650 * 1024) {
-					return toastError("Ukuran voice note terlalu besar. Coba rekam lebih singkat.");
+				const blob = new Blob(recordedChunks, { type: finalMime });
+				if (blob.size === 0) {
+					return toastError("Rekaman suara kosong, silakan coba lagi.");
 				}
 
 				try {
 					const audioBase64 = await blobToDataUrl(blob);
+
+					// Validasi ukuran string Base64 akhir agar tidak ditolak Firestore (limit 1MB)
+					if (!audioBase64 || audioBase64.length > VN_MAX_BASE64_BYTES) {
+						return toastError(`Ukuran voice note terlalu besar (${Math.round((audioBase64?.length || 0) / 1024)} KB). Rekam lebih singkat.`);
+					}
+
 					const replyPayload = activeReplyTarget ? { replyTo: { ...activeReplyTarget } } : {};
+					
+					// Pastikan sendDataToFirestore me-return Promise dan melempar error jika gagal
 					await sendDataToFirestore({
 						type: "audio",
 						audioBase64,
@@ -3003,15 +3034,17 @@
 						status: "S",
 						...replyPayload
 					});
+
 					clearReplyTarget();
 					toastSuccess("Voice note terkirim!");
 				} catch (err) {
-					console.error(err);
-					toastError("Gagal mengirim voice note.");
+					console.error("Error kirim VN:", err);
+					toastError("Gagal mengirim voice note: " + (err?.message || "Cek koneksi/Firestore"));
 				}
 			};
 
-			vnRecorder.start(250);
+			// Gunakan timeslice 500ms agar lebih stabil di Android WebView
+			vnRecorder.start(500);
 			vnRecordBar?.classList.add("active");
 			voiceNoteBtn?.classList.add("ring-2", "ring-rose-500", "text-rose-400");
 			if (voiceNoteBtn) voiceNoteBtn.textContent = "⏹";
@@ -3025,7 +3058,7 @@
 				}
 			}, 1000);
 		} catch (err) {
-			console.error(err);
+			console.error("Error start VN:", err);
 			cleanupVnStream();
 			resetVnUi();
 			toastError("Izin mikrofon ditolak atau tidak tersedia.");
@@ -3037,6 +3070,10 @@
 		stopVnTimer();
 		if (vnRecorder && vnRecorder.state !== "inactive") {
 			try {
+				// Minta sisa buffer audio terakhir sebelum stop (penting untuk WebView)
+				if (vnRecorder.state === "recording" && typeof vnRecorder.requestData === "function") {
+					vnRecorder.requestData();
+				}
 				vnRecorder.stop();
 			} catch (e) {
 				cleanupVnStream();
