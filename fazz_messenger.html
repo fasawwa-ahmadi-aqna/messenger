@@ -2155,7 +2155,11 @@
             try { await updateDoc(doc(db, "users", myPin), { lastActive: serverTimestamp() }); } catch(e){} };
         update();
         heartbeatInterval = setInterval(update, 30000);
-        document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });
+        document.addEventListener('visibilitychange', () => { 
+			if (!document.hidden && activeChatType === "private" && activeChatId && myPin) {
+				loadChatMessages();
+			}
+		});
     }
     function stopHeartbeat() { if (heartbeatInterval) { clearInterval(heartbeatInterval); heartbeatInterval = null; } }
     function isUserOnline(u) {
@@ -2256,6 +2260,7 @@
         watchIncomingCalls();
 		watchIncomingVideoCalls();
         listenContactRequests();
+		startDeliveredReceiptListener();
     }
 
     logoutBtn?.addEventListener('click', async () => {
@@ -2868,8 +2873,11 @@
 	                attachLongPressToBubble(div);
 	            }
 	            messagesList.appendChild(div);
-	            if (!isMe && data.chatType === "private" && data.status === "S") updateDoc(doc(db, "chats", docId), { status: "D" });
-	            if (!isMe && data.chatType === "private" && data.status === "D") updateDoc(doc(db, "chats", docId), { status: "R" });
+				if (!isMe && data.chatType === "private" && (data.status === "S" || data.status === "D")) {
+					if (!document.hidden) {
+						updateDoc(doc(db, "chats", docId), { status: "R" }).catch(() => {});
+					}
+				}
 	        });
 	        messagesList.scrollTop = messagesList.scrollHeight;
 	    });
@@ -3111,6 +3119,25 @@
 	vnSendBtn?.addEventListener("click", () => stopVoiceNoteRecording(true));
 	vnCancelBtn?.addEventListener("click", () => stopVoiceNoteRecording(false));
 
+	let unsubscribeDelivered = null;
+	function startDeliveredReceiptListener() {
+		if (unsubscribeDelivered) unsubscribeDelivered();
+		if (!myPin) return;
+
+		const qDelivered = query(
+			collection(db, "chats"),
+			where("chatType", "==", "private"),
+			where("targetId", "==", myPin),
+			where("status", "==", "S")
+		);
+
+		unsubscribeDelivered = onSnapshot(qDelivered, (snapshot) => {
+			snapshot.forEach((ds) => {
+				updateDoc(doc(db, "chats", ds.id), { status: "D" }).catch(() => {});
+			});
+		});
+	}
+
     function watchChatTargetOnline(targetPin) {
         if (onlineUnsub) onlineUnsub();
         onlineUnsub = onSnapshot(doc(db, "users", targetPin), (snap) => {
@@ -3204,7 +3231,7 @@
         if ("vibrate" in navigator) navigator.vibrate([200, 100, 200]);
     }
 
-    // ========== WEBRTC VOICE CALL (SATU IMPLEMENTASI) ==========
+// ========== WEBRTC VOICE CALL (SATU IMPLEMENTASI) ==========
     const vcModal = $("voiceCallModal");
     const vcTargetAvatar = $("vcTargetAvatar");
     const vcTargetName = $("vcTargetName");
@@ -3223,256 +3250,445 @@
     let unsubCallDoc = null, unsubRemoteCands = null, unsubIncoming = null;
     let vcTimerInterval = null, vcSeconds = 0;
     let pendingCandidates = [];
+    let isCleaningUp = false;
+    let incomingSwalCallId = null;
     const seenIncomingCalls = new Set();
 
     function buildCallId(a, b) {
-        return [a, b].map(p => String(p||"").trim().toUpperCase()).filter(Boolean).sort().join("_");
+        return [a, b].map(p => String(p || "").trim().toUpperCase()).filter(Boolean).sort().join("_");
     }
+
     function startVcTimer() {
-        stopVcTimer(); vcSeconds = 0;
+        stopVcTimer();
+        vcSeconds = 0;
         if (vcTimer) vcTimer.textContent = "00:00";
         vcTimerInterval = setInterval(() => {
             vcSeconds++;
-            if (vcTimer) vcTimer.textContent = `${String(Math.floor(vcSeconds/60)).padStart(2,"0")}:${String(vcSeconds%60).padStart(2,"0")}`;
+            if (vcTimer) {
+                vcTimer.textContent = `${String(Math.floor(vcSeconds / 60)).padStart(2, "0")}:${String(vcSeconds % 60).padStart(2, "0")}`;
+            }
         }, 1000);
     }
-    function stopVcTimer() { if (vcTimerInterval) { clearInterval(vcTimerInterval); vcTimerInterval = null; } }
+
+    function stopVcTimer() {
+        if (vcTimerInterval) {
+            clearInterval(vcTimerInterval);
+            vcTimerInterval = null;
+        }
+    }
+
     function setVcStatus(text, connected) {
         if (vcStatusText) vcStatusText.textContent = text;
         if (vcStatusDot) vcStatusDot.classList.toggle("connected", !!connected);
         if (vcAvatarWrap) vcAvatarWrap.classList.toggle("speaking", !!connected);
     }
+
     async function flushPendingCandidates() {
         if (!vcPc || !vcPc.remoteDescription || !pendingCandidates.length) return;
-        const list = [...pendingCandidates]; pendingCandidates = [];
-        for (const c of list) { try { await vcPc.addIceCandidate(new RTCIceCandidate(c)); } catch(e){} }
+        const list = [...pendingCandidates];
+        pendingCandidates = [];
+        for (const c of list) {
+            try {
+                await vcPc.addIceCandidate(new RTCIceCandidate(c));
+            } catch (e) {}
+        }
     }
+
+    async function clearCallCandidates(callId) {
+        if (!callId) return;
+        for (const sub of ["callerCandidates", "calleeCandidates"]) {
+            try {
+                const snap = await getDocs(collection(db, "voice_calls", callId, sub));
+                await Promise.all(snap.docs.map(d => deleteDoc(d.ref)));
+            } catch (e) {}
+        }
+    }
+
     function setupVcPeer(callId, role) {
-        if (vcPc) vcPc.close();
+        if (vcPc) {
+            vcPc.ontrack = null;
+            vcPc.onicecandidate = null;
+            vcPc.onconnectionstatechange = null;
+            vcPc.close();
+            vcPc = null;
+        }
         pendingCandidates = [];
         vcPc = new RTCPeerConnection(rtcConfig);
-        if (vcStream) vcStream.getTracks().forEach(t => vcPc.addTrack(t, vcStream));
-        vcPc.ontrack = (ev) => { if (ev.streams?.[0] && vcRemoteAudio) vcRemoteAudio.srcObject = ev.streams[0]; };
+
+        if (vcStream) {
+            vcStream.getTracks().forEach(t => vcPc.addTrack(t, vcStream));
+        }
+
+        vcPc.ontrack = (ev) => {
+            if (ev.streams?.[0] && vcRemoteAudio) {
+                vcRemoteAudio.srcObject = ev.streams[0];
+                vcRemoteAudio.play().catch(() => {});
+            }
+        };
+
         const localCol = collection(db, "voice_calls", callId, role === "caller" ? "callerCandidates" : "calleeCandidates");
         const remoteCol = collection(db, "voice_calls", callId, role === "caller" ? "calleeCandidates" : "callerCandidates");
-        vcPc.onicecandidate = async (ev) => { if (ev.candidate) await addDoc(localCol, ev.candidate.toJSON()); };
-        vcPc.onconnectionstatechange = () => {
-            if (!vcPc) return;
-            if (vcPc.connectionState === "connected") { setVcStatus("Terhubung", true); startVcTimer(); }
-            else if (vcPc.connectionState === "failed" || vcPc.connectionState === "disconnected") cleanupVoiceCall(false);
+
+        vcPc.onicecandidate = async (ev) => {
+            if (!ev.candidate || isCleaningUp || activeCallId !== callId) return;
+            try {
+                await addDoc(localCol, ev.candidate.toJSON());
+            } catch (e) {}
         };
-        if (unsubRemoteCands) unsubRemoteCands();
+
+        vcPc.onconnectionstatechange = () => {
+            if (!vcPc || isCleaningUp || activeCallId !== callId) return;
+            if (vcPc.connectionState === "connected") {
+                setVcStatus("Terhubung", true);
+                startVcTimer();
+            } else if (vcPc.connectionState === "failed" || vcPc.connectionState === "closed") {
+                cleanupVoiceCall(false, callId);
+            }
+        };
+
+        if (unsubRemoteCands) {
+            unsubRemoteCands();
+            unsubRemoteCands = null;
+        }
         unsubRemoteCands = onSnapshot(remoteCol, (snap) => {
+            if (isCleaningUp || activeCallId !== callId) return;
             snap.docChanges().forEach(async (change) => {
                 if (change.type !== "added") return;
                 const cand = change.doc.data();
                 if (vcPc?.remoteDescription) {
-                    try { await vcPc.addIceCandidate(new RTCIceCandidate(cand)); } catch(e){}
-                } else pendingCandidates.push(cand);
+                    try {
+                        await vcPc.addIceCandidate(new RTCIceCandidate(cand));
+                    } catch (e) {}
+                } else {
+                    pendingCandidates.push(cand);
+                }
             });
         });
     }
+
     async function startVoiceCall() {
         const receiverPin = currentTargetPin || (activeChatType === "private" ? activeChatId : null);
         if (!myPin || !receiverPin) return toastError("Voice call hanya untuk chat personal.");
+        if (activeCallId) await cleanupVoiceCall(true, activeCallId);
+
         const callId = buildCallId(myPin, receiverPin);
-        activeCallId = callId; activeCallRole = "caller";
+        isCleaningUp = false;
+        activeCallId = callId;
+        activeCallRole = "caller";
+
         if (vcTargetName) vcTargetName.textContent = chatTargetName?.innerText || receiverPin;
         if (vcTargetAvatar) vcTargetAvatar.src = chatTargetAvatar?.src || "fazz.png";
         if (vcModal) vcModal.classList.remove("hidden");
         setVcStatus("Memanggil...", false);
+
         try {
-            vcStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation:true, noiseSuppression:true, autoGainControl:true }, video: false });
+            await clearCallCandidates(callId);
+            vcStream = await navigator.mediaDevices.getUserMedia({
+                audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+                video: false
+            });
+            if (isCleaningUp || activeCallId !== callId) {
+                vcStream.getTracks().forEach(t => t.stop());
+                vcStream = null;
+                return;
+            }
+
             setupVcPeer(callId, "caller");
             const offer = await vcPc.createOffer();
             await vcPc.setLocalDescription(offer);
+
             await setDoc(doc(db, "voice_calls", callId), {
-                callId, callerPin: myPin, calleePin: receiverPin,
-                callerName: displayName || myPin, callerAvatar: userAvatar || "fazz.png",
-                offer: { type: offer.type, sdp: offer.sdp }, answer: null,
-                status: "calling", updatedAt: serverTimestamp()
+                callId,
+                callerPin: myPin,
+                calleePin: receiverPin,
+                callerName: displayName || myPin,
+                callerAvatar: userAvatar || "fazz.png",
+                offer: { type: offer.type, sdp: offer.sdp },
+                answer: null,
+                status: "calling",
+                updatedAt: serverTimestamp()
             });
+
             listenActiveCall(callId);
         } catch (e) {
-            console.error(e); toastError("Gagal akses mikrofon / memulai panggilan.");
-            await cleanupVoiceCall(true);
+            console.error(e);
+            toastError("Gagal akses mikrofon / memulai panggilan.");
+            await cleanupVoiceCall(true, callId);
         }
     }
+
     async function acceptVoiceCall(callData) {
         const callId = callData.callId || buildCallId(callData.callerPin, myPin);
-        activeCallId = callId; activeCallRole = "callee";
+        isCleaningUp = false;
+        activeCallId = callId;
+        activeCallRole = "callee";
+
         if (vcTargetName) vcTargetName.textContent = callData.callerName || callData.callerPin || "Panggilan";
         if (vcTargetAvatar) vcTargetAvatar.src = callData.callerAvatar || "fazz.png";
         if (vcModal) vcModal.classList.remove("hidden");
         setVcStatus("Menghubungkan...", false);
+
         try {
             vcStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            if (isCleaningUp || activeCallId !== callId) {
+                vcStream.getTracks().forEach(t => t.stop());
+                vcStream = null;
+                return;
+            }
+
             setupVcPeer(callId, "callee");
             await vcPc.setRemoteDescription(new RTCSessionDescription(callData.offer));
             await flushPendingCandidates();
+
             const answer = await vcPc.createAnswer();
             await vcPc.setLocalDescription(answer);
+
             await updateDoc(doc(db, "voice_calls", callId), {
-                answer: { type: answer.type, sdp: answer.sdp }, status: "connected", updatedAt: serverTimestamp()
+                answer: { type: answer.type, sdp: answer.sdp },
+                status: "connected",
+                updatedAt: serverTimestamp()
             });
-            setVcStatus("Terhubung", true); startVcTimer(); listenActiveCall(callId);
-        } catch (e) { console.error(e); toastError("Gagal menerima panggilan."); await cleanupVoiceCall(true); }
+
+            setVcStatus("Terhubung", true);
+            startVcTimer();
+            listenActiveCall(callId);
+        } catch (e) {
+            console.error(e);
+            toastError("Gagal menerima panggilan.");
+            await cleanupVoiceCall(true, callId);
+        }
     }
+
     function listenActiveCall(callId) {
-        if (unsubCallDoc) unsubCallDoc();
+        if (unsubCallDoc) {
+            unsubCallDoc();
+            unsubCallDoc = null;
+        }
         unsubCallDoc = onSnapshot(doc(db, "voice_calls", callId), async (snap) => {
-            if (!snap.exists()) return cleanupVoiceCall(false);
+            if (isCleaningUp || activeCallId !== callId) return;
+            if (!snap.exists()) return cleanupVoiceCall(false, callId);
+
             const d = snap.data();
-            if (d.status === "ended") return cleanupVoiceCall(false);
+            if (d.status === "ended") return cleanupVoiceCall(false, callId);
+
             if (activeCallRole === "caller" && d.answer && vcPc && !vcPc.currentRemoteDescription) {
                 try {
                     await vcPc.setRemoteDescription(new RTCSessionDescription(d.answer));
                     await flushPendingCandidates();
-                    setVcStatus("Terhubung", true); startVcTimer();
-                } catch(e){}
+                    setVcStatus("Terhubung", true);
+                    startVcTimer();
+                } catch (e) {}
             }
         });
     }
-    async function cleanupVoiceCall(updateRemote = true) {
-        stopVcTimer(); setVcStatus("Panggilan berakhir", false);
-        if (unsubCallDoc) { unsubCallDoc(); unsubCallDoc = null; }
-        if (unsubRemoteCands) { unsubRemoteCands(); unsubRemoteCands = null; }
-        if (updateRemote && activeCallId) {
-            try { await updateDoc(doc(db, "voice_calls", activeCallId), { status: "ended", updatedAt: serverTimestamp() }); } catch(e){}
+
+    async function cleanupVoiceCall(updateRemote = true, targetCallId = activeCallId) {
+        if (isCleaningUp && !targetCallId) return;
+        isCleaningUp = true;
+
+        const callIdToClose = targetCallId || activeCallId;
+        stopVcTimer();
+        stopRingtone();
+        setVcStatus("Panggilan berakhir", false);
+
+        if (unsubCallDoc) {
+            unsubCallDoc();
+            unsubCallDoc = null;
         }
-        if (vcPc) { vcPc.ontrack=null; vcPc.onicecandidate=null; vcPc.onconnectionstatechange=null; vcPc.close(); vcPc=null; }
-        if (vcStream) { vcStream.getTracks().forEach(t => t.stop()); vcStream = null; }
-        if (vcRemoteAudio) vcRemoteAudio.srcObject = null;
-        activeCallId = null; activeCallRole = null; pendingCandidates = [];
+        if (unsubRemoteCands) {
+            unsubRemoteCands();
+            unsubRemoteCands = null;
+        }
+
+        if (vcPc) {
+            vcPc.ontrack = null;
+            vcPc.onicecandidate = null;
+            vcPc.onconnectionstatechange = null;
+            try { vcPc.close(); } catch (e) {}
+            vcPc = null;
+        }
+
+        if (vcStream) {
+            vcStream.getTracks().forEach(t => {
+                t.enabled = false;
+                t.stop();
+            });
+            vcStream = null;
+        }
+
+        if (vcRemoteAudio) {
+            try { vcRemoteAudio.pause(); } catch (e) {}
+            vcRemoteAudio.srcObject = null;
+        }
+
+        if (vcMuteBtn) {
+            vcMuteBtn.classList.remove("active");
+            vcMuteBtn.textContent = "🎤";
+        }
+        if (vcSpeakerBtn) {
+            vcSpeakerBtn.classList.remove("active");
+            vcSpeakerBtn.textContent = "🔊";
+        }
+
+        activeCallId = null;
+        activeCallRole = null;
+        pendingCandidates = [];
         vcModal?.classList.add("hidden");
+
+        if (updateRemote && callIdToClose) {
+            try {
+                await updateDoc(doc(db, "voice_calls", callIdToClose), {
+                    status: "ended",
+                    updatedAt: serverTimestamp()
+                });
+            } catch (e) {}
+        }
     }
+
     function watchIncomingCalls() {
-		if (!myPin) return;
-		if (unsubIncoming) unsubIncoming();
-		unsubIncoming = onSnapshot(collection(db, "voice_calls"), (snap) => {
-			snap.docChanges().forEach(async (change) => {
-				if (change.type !== "added" && change.type !== "modified") return;
-				const d = change.doc.data();
-				if (!d || d.callType === "video") return;
-				const key = `${change.doc.id}_${d.status || ""}`;
-				if (activeCallId || activeVidCallId || seenIncomingCalls.has(key)) return;
-				if (d.calleePin === myPin && d.status === "calling" && d.offer) {
-					seenIncomingCalls.add(key);
-					playRingtone();
-					const res = await Swal.fire({
-						...SWAL_THEME,
-						icon: "info",
-						title: "Panggilan Suara Masuk",
-						text: `${d.callerName || d.callerPin} memanggil Anda...`,
-						showCancelButton: true,
-						confirmButtonText: "Terima 📞",
-						cancelButtonText: "Tolak ✕"
-					});
-					stopRingtone();
-					if (res.isConfirmed) {
-						await acceptVoiceCall({ ...d, callId: change.doc.id });
-					} else {
-						try {
-							await updateDoc(doc(db, "voice_calls", change.doc.id), {
-								status: "ended",
-								updatedAt: serverTimestamp()
-							});
-						} catch (e) {}
-					}
-				}
-			});
-		});
-	}
+        if (!myPin) return;
+        if (unsubIncoming) {
+            unsubIncoming();
+            unsubIncoming = null;
+        }
+        unsubIncoming = onSnapshot(collection(db, "voice_calls"), (snap) => {
+            snap.docChanges().forEach(async (change) => {
+                if (change.type !== "added" && change.type !== "modified") return;
+                const d = change.doc.data();
+                if (!d || d.callType === "video") return;
+
+                if (d.status === "ended" && incomingSwalCallId === change.doc.id) {
+                    incomingSwalCallId = null;
+                    stopRingtone();
+                    if (typeof Swal !== "undefined" && Swal.isVisible()) {
+                        Swal.close();
+                    }
+                    return;
+                }
+
+                const key = `${change.doc.id}_${d.status || ""}`;
+                if (activeCallId || activeVidCallId || seenIncomingCalls.has(key)) return;
+
+                if (d.calleePin === myPin && d.status === "calling" && d.offer) {
+                    seenIncomingCalls.add(key);
+                    incomingSwalCallId = change.doc.id;
+                    playRingtone();
+                    const res = await Swal.fire({
+                        ...SWAL_THEME,
+                        icon: "info",
+                        title: "Panggilan Suara Masuk",
+                        text: `${d.callerName || d.callerPin} memanggil Anda...`,
+                        showCancelButton: true,
+                        confirmButtonText: "Terima 📞",
+                        cancelButtonText: "Tolak ✕"
+                    });
+                    incomingSwalCallId = null;
+                    stopRingtone();
+                    if (res.isConfirmed) {
+                        await acceptVoiceCall({ ...d, callId: change.doc.id });
+                    } else if (res.dismiss !== Swal.DismissReason.close) {
+                        try {
+                            await updateDoc(doc(db, "voice_calls", change.doc.id), {
+                                status: "ended",
+                                updatedAt: serverTimestamp()
+                            });
+                        } catch (e) {}
+                    }
+                }
+            });
+        });
+    }
 
     let ringtoneCtx = null;
-	let ringtoneFallbackTimer = null;
+    let ringtoneFallbackTimer = null;
 
-	function unlockRingtoneAudio() {
-		try {
-			const AudioCtx = window.AudioContext || window.webkitAudioContext;
-			if (!AudioCtx) return;
-			if (!ringtoneCtx) ringtoneCtx = new AudioCtx();
-			if (ringtoneCtx.state === "suspended") {
-				ringtoneCtx.resume().catch(() => {});
-			}
-		} catch (e) {}
-	}
+    function unlockRingtoneAudio() {
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            if (!ringtoneCtx) ringtoneCtx = new AudioCtx();
+            if (ringtoneCtx.state === "suspended") {
+                ringtoneCtx.resume().catch(() => {});
+            }
+        } catch (e) {}
+    }
 
-	document.addEventListener("pointerdown", unlockRingtoneAudio, { once: true });
-	document.addEventListener("keydown", unlockRingtoneAudio, { once: true });
+    document.addEventListener("pointerdown", unlockRingtoneAudio, { once: true });
+    document.addEventListener("keydown", unlockRingtoneAudio, { once: true });
 
-	function triggerRingtoneTone() {
-		try {
-			const AudioCtx = window.AudioContext || window.webkitAudioContext;
-			if (!AudioCtx) return;
-			if (!ringtoneCtx) ringtoneCtx = new AudioCtx();
-			if (ringtoneCtx.state === "suspended") ringtoneCtx.resume();
+    function triggerRingtoneTone() {
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            if (!ringtoneCtx) ringtoneCtx = new AudioCtx();
+            if (ringtoneCtx.state === "suspended") ringtoneCtx.resume();
 
-			const now = ringtoneCtx.currentTime;
-			const notes = [783.99, 1046.5];
-			notes.forEach((freq, idx) => {
-				const osc = ringtoneCtx.createOscillator();
-				const gain = ringtoneCtx.createGain();
-				osc.type = "sine";
-				osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+            const now = ringtoneCtx.currentTime;
+            const notes = [783.99, 1046.5];
+            notes.forEach((freq, idx) => {
+                const osc = ringtoneCtx.createOscillator();
+                const gain = ringtoneCtx.createGain();
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(freq, now + idx * 0.16);
 
-				gain.gain.setValueAtTime(0.0001, now + idx * 0.16);
-				gain.gain.exponentialRampToValueAtTime(0.2, now + idx * 0.16 + 0.02);
-				gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.16 + 0.15);
+                gain.gain.setValueAtTime(0.0001, now + idx * 0.16);
+                gain.gain.exponentialRampToValueAtTime(0.2, now + idx * 0.16 + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.16 + 0.15);
 
-				osc.connect(gain);
-				gain.connect(ringtoneCtx.destination);
-				osc.start(now + idx * 0.16);
-				osc.stop(now + idx * 0.16 + 0.16);
-			});
-		} catch (e) {}
-	}
+                osc.connect(gain);
+                gain.connect(ringtoneCtx.destination);
+                osc.start(now + idx * 0.16);
+                osc.stop(now + idx * 0.16 + 0.16);
+            });
+        } catch (e) {}
+    }
 
-	function playRingtone() {
-		stopRingtone();
-		if ("vibrate" in navigator) {
-			try { navigator.vibrate([400, 200, 400, 200, 400]); } catch (e) {}
-		}
+    function playRingtone() {
+        stopRingtone();
+        if ("vibrate" in navigator) {
+            try { navigator.vibrate([400, 200, 400, 200, 400]); } catch (e) {}
+        }
 
-		if (ringtoneAudio) {
-			try {
-				ringtoneAudio.currentTime = 0;
-				const p = ringtoneAudio.play();
-				if (p && typeof p.catch === "function") {
-					p.catch(() => {
-						triggerRingtoneTone();
-						ringtoneFallbackTimer = setInterval(triggerRingtoneTone, 1100);
-					});
-				}
-				return;
-			} catch (e) {}
-		}
+        if (ringtoneAudio) {
+            try {
+                ringtoneAudio.currentTime = 0;
+                const p = ringtoneAudio.play();
+                if (p && typeof p.catch === "function") {
+                    p.catch(() => {
+                        triggerRingtoneTone();
+                        ringtoneFallbackTimer = setInterval(triggerRingtoneTone, 1100);
+                    });
+                }
+                return;
+            } catch (e) {}
+        }
 
-		triggerRingtoneTone();
-		ringtoneFallbackTimer = setInterval(triggerRingtoneTone, 1100);
-	}
+        triggerRingtoneTone();
+        ringtoneFallbackTimer = setInterval(triggerRingtoneTone, 1100);
+    }
 
-	function stopRingtone() {
-		if (ringtoneFallbackTimer) {
-			clearInterval(ringtoneFallbackTimer);
-			ringtoneFallbackTimer = null;
-		}
-		if (ringtoneAudio) {
-			try {
-				ringtoneAudio.pause();
-				ringtoneAudio.currentTime = 0;
-			} catch (e) {}
-		}
-		if ("vibrate" in navigator) {
-			try { navigator.vibrate(0); } catch (e) {}
-		}
-	}
-	
+    function stopRingtone() {
+        if (ringtoneFallbackTimer) {
+            clearInterval(ringtoneFallbackTimer);
+            ringtoneFallbackTimer = null;
+        }
+        if (ringtoneAudio) {
+            try {
+                ringtoneAudio.pause();
+                ringtoneAudio.currentTime = 0;
+            } catch (e) {}
+        }
+        if ("vibrate" in navigator) {
+            try { navigator.vibrate(0); } catch (e) {}
+        }
+    }
+
     $("voiceCallBtn")?.addEventListener("click", startVoiceCall);
-    vcHangupBtn?.addEventListener("click", () => cleanupVoiceCall(true));
+    vcHangupBtn?.addEventListener("click", () => cleanupVoiceCall(true, activeCallId));
     vcMuteBtn?.addEventListener("click", () => {
         if (!vcStream) return;
-        const t = vcStream.getAudioTracks()[0]; if (!t) return;
+        const t = vcStream.getAudioTracks()[0];
+        if (!t) return;
         t.enabled = !t.enabled;
         const m = !t.enabled;
         vcMuteBtn.classList.toggle("active", m);
@@ -3485,7 +3701,7 @@
         vcSpeakerBtn.textContent = vcRemoteAudio.muted ? "🔈" : "🔊";
     });
 	
-	// ========== WEBRTC VIDEO CALL ==========
+// ========== WEBRTC VIDEO CALL ==========
 	const vidModal = $("videoCallModal");
 	const vidTargetAvatar = $("vidTargetAvatar");
 	const vidTargetName = $("vidTargetName");
@@ -3512,6 +3728,8 @@
 	let vidPendingCandidates = [];
 	let vidFacingMode = "user";
 	let isVidCamOff = false;
+	let isVidCleaningUp = false;
+	let incomingVidSwalCallId = null;
 	const seenIncomingVidCalls = new Set();
 
 	function startVidTimer() {
@@ -3568,8 +3786,24 @@
 		}
 	}
 
+	async function clearVidCallCandidates(callId) {
+		if (!callId) return;
+		for (const sub of ["callerCandidates", "calleeCandidates"]) {
+			try {
+				const snap = await getDocs(collection(db, "voice_calls", callId, sub));
+				await Promise.all(snap.docs.map(d => deleteDoc(d.ref)));
+			} catch (e) {}
+		}
+	}
+
 	function setupVidPeer(callId, role) {
-		if (vidPc) vidPc.close();
+		if (vidPc) {
+			vidPc.ontrack = null;
+			vidPc.onicecandidate = null;
+			vidPc.onconnectionstatechange = null;
+			try { vidPc.close(); } catch (e) {}
+			vidPc = null;
+		}
 		vidPendingCandidates = [];
 		vidPc = new RTCPeerConnection(rtcConfig);
 
@@ -3580,6 +3814,7 @@
 		vidPc.ontrack = (ev) => {
 			if (ev.streams && ev.streams[0] && vidRemoteVideo) {
 				vidRemoteVideo.srcObject = ev.streams[0];
+				vidRemoteVideo.play().catch(() => {});
 			}
 		};
 
@@ -3587,23 +3822,26 @@
 		const remoteCol = collection(db, "voice_calls", callId, role === "caller" ? "calleeCandidates" : "callerCandidates");
 
 		vidPc.onicecandidate = async (ev) => {
-			if (ev.candidate) {
-				try { await addDoc(localCol, ev.candidate.toJSON()); } catch (e) {}
-			}
+			if (!ev.candidate || isVidCleaningUp || activeVidCallId !== callId) return;
+			try { await addDoc(localCol, ev.candidate.toJSON()); } catch (e) {}
 		};
 
 		vidPc.onconnectionstatechange = () => {
-			if (!vidPc) return;
+			if (!vidPc || isVidCleaningUp || activeVidCallId !== callId) return;
 			if (vidPc.connectionState === "connected") {
 				setVidStatus("Terhubung", true);
 				startVidTimer();
-			} else if (vidPc.connectionState === "failed" || vidPc.connectionState === "disconnected") {
-				cleanupVideoCall(false);
+			} else if (vidPc.connectionState === "failed" || vidPc.connectionState === "closed") {
+				cleanupVideoCall(false, callId);
 			}
 		};
 
-		if (unsubVidRemoteCands) unsubVidRemoteCands();
+		if (unsubVidRemoteCands) {
+			unsubVidRemoteCands();
+			unsubVidRemoteCands = null;
+		}
 		unsubVidRemoteCands = onSnapshot(remoteCol, (snap) => {
+			if (isVidCleaningUp || activeVidCallId !== callId) return;
 			snap.docChanges().forEach(async (change) => {
 				if (change.type !== "added") return;
 				const cand = change.doc.data();
@@ -3636,6 +3874,7 @@
 		if (activeCallId || activeVidCallId) return toastInfo("Sedang ada panggilan aktif.");
 
 		const callId = `${buildCallId(myPin, receiverPin)}_VID`;
+		isVidCleaningUp = false;
 		activeVidCallId = callId;
 		activeVidCallRole = "caller";
 		resetVidControlsUi();
@@ -3646,7 +3885,13 @@
 		setVidStatus("Meminta izin kamera & mic...", false);
 
 		try {
+			await clearVidCallCandidates(callId);
 			const stream = await getVideoCallMedia(vidFacingMode);
+			if (isVidCleaningUp || activeVidCallId !== callId) {
+				stream.getTracks().forEach(t => { t.enabled = false; t.stop(); });
+				return;
+			}
+
 			attachLocalVideoStream(stream);
 			setupVidPeer(callId, "caller");
 
@@ -3671,12 +3916,13 @@
 		} catch (e) {
 			console.error(e);
 			toastError("Gagal membuka kamera/mikrofon atau memulai video call.");
-			await cleanupVideoCall(true);
+			await cleanupVideoCall(true, callId);
 		}
 	}
 
 	async function acceptVideoCall(callData) {
 		const callId = callData.callId || `${buildCallId(callData.callerPin, myPin)}_VID`;
+		isVidCleaningUp = false;
 		activeVidCallId = callId;
 		activeVidCallRole = "callee";
 		resetVidControlsUi();
@@ -3688,6 +3934,11 @@
 
 		try {
 			const stream = await getVideoCallMedia(vidFacingMode);
+			if (isVidCleaningUp || activeVidCallId !== callId) {
+				stream.getTracks().forEach(t => { t.enabled = false; t.stop(); });
+				return;
+			}
+
 			attachLocalVideoStream(stream);
 			setupVidPeer(callId, "callee");
 
@@ -3709,23 +3960,24 @@
 		} catch (e) {
 			console.error(e);
 			toastError("Gagal menerima video call.");
-			await cleanupVideoCall(true);
+			await cleanupVideoCall(true, callId);
 		}
 	}
 
 	function listenActiveVideoCall(callId) {
-		if (unsubVidCallDoc) unsubVidCallDoc();
+		if (unsubVidCallDoc) {
+			unsubVidCallDoc();
+			unsubVidCallDoc = null;
+		}
 		unsubVidCallDoc = onSnapshot(doc(db, "voice_calls", callId), async (snap) => {
-			if (!snap.exists()) return;
+			if (isVidCleaningUp || activeVidCallId !== callId) return;
+			if (!snap.exists()) return cleanupVideoCall(false, callId);
+
 			const d = snap.data();
 			if (!d || d.callType !== "video") return;
 
 			if (d.status === "ended") {
-				return cleanupVideoCall(false);
-			}
-
-			if (activeVidCallId === callId) {
-				vidModal?.classList.remove("hidden");
+				return cleanupVideoCall(false, callId);
 			}
 
 			if (activeVidCallRole === "caller" && d.answer && vidPc && !vidPc.currentRemoteDescription) {
@@ -3742,50 +3994,92 @@
 		});
 	}
 
-	async function cleanupVideoCall(updateRemote = true) {
+	async function cleanupVideoCall(updateRemote = true, targetCallId = activeVidCallId) {
+		if (isVidCleaningUp && !targetCallId) return;
+		isVidCleaningUp = true;
+
+		const callIdToClose = targetCallId || activeVidCallId;
 		stopVidTimer();
+		stopRingtone();
 		setVidStatus("Panggilan berakhir", false);
-		if (unsubVidCallDoc) { unsubVidCallDoc(); unsubVidCallDoc = null; }
-		if (unsubVidRemoteCands) { unsubVidRemoteCands(); unsubVidRemoteCands = null; }
-		if (updateRemote && activeVidCallId) {
+
+		if (unsubVidCallDoc) {
+			unsubVidCallDoc();
+			unsubVidCallDoc = null;
+		}
+		if (unsubVidRemoteCands) {
+			unsubVidRemoteCands();
+			unsubVidRemoteCands = null;
+		}
+
+		if (vidPc) {
+			vidPc.ontrack = null;
+			vidPc.onicecandidate = null;
+			vidPc.onconnectionstatechange = null;
+			try { vidPc.close(); } catch (e) {}
+			vidPc = null;
+		}
+
+		if (vidStream) {
+			vidStream.getTracks().forEach(t => {
+				t.enabled = false;
+				t.stop();
+			});
+			vidStream = null;
+		}
+
+		if (vidLocalVideo) {
+			try { vidLocalVideo.pause(); } catch (e) {}
+			vidLocalVideo.srcObject = null;
+		}
+		if (vidRemoteVideo) {
+			try { vidRemoteVideo.pause(); } catch (e) {}
+			vidRemoteVideo.srcObject = null;
+		}
+
+		resetVidControlsUi();
+		activeVidCallId = null;
+		activeVidCallRole = null;
+		vidPendingCandidates = [];
+		vidModal?.classList.add("hidden");
+
+		if (updateRemote && callIdToClose) {
 			try {
-				await updateDoc(doc(db, "voice_calls", activeVidCallId), {
+				await updateDoc(doc(db, "voice_calls", callIdToClose), {
 					status: "ended",
 					updatedAt: serverTimestamp()
 				});
 			} catch (e) {}
 		}
-		if (vidPc) {
-			vidPc.ontrack = null;
-			vidPc.onicecandidate = null;
-			vidPc.onconnectionstatechange = null;
-			vidPc.close();
-			vidPc = null;
-		}
-		if (vidStream) {
-			vidStream.getTracks().forEach(t => t.stop());
-			vidStream = null;
-		}
-		if (vidLocalVideo) vidLocalVideo.srcObject = null;
-		if (vidRemoteVideo) vidRemoteVideo.srcObject = null;
-		activeVidCallId = null;
-		activeVidCallRole = null;
-		vidPendingCandidates = [];
-		vidModal?.classList.add("hidden");
 	}
 
 	function watchIncomingVideoCalls() {
 		if (!myPin) return;
-		if (unsubVidIncoming) unsubVidIncoming();
+		if (unsubVidIncoming) {
+			unsubVidIncoming();
+			unsubVidIncoming = null;
+		}
 		unsubVidIncoming = onSnapshot(collection(db, "voice_calls"), (snap) => {
 			snap.docChanges().forEach(async (change) => {
 				if (change.type !== "added" && change.type !== "modified") return;
 				const d = change.doc.data();
 				if (!d || d.callType !== "video") return;
+
+				if (d.status === "ended" && incomingVidSwalCallId === change.doc.id) {
+					incomingVidSwalCallId = null;
+					stopRingtone();
+					if (typeof Swal !== "undefined" && Swal.isVisible()) {
+						Swal.close();
+					}
+					return;
+				}
+
 				const key = `${change.doc.id}_${d.status || ""}`;
 				if (activeCallId || activeVidCallId || seenIncomingVidCalls.has(key)) return;
+
 				if (d.calleePin === myPin && d.status === "calling" && d.offer) {
 					seenIncomingVidCalls.add(key);
+					incomingVidSwalCallId = change.doc.id;
 					playRingtone();
 					const res = await Swal.fire({
 						...SWAL_THEME,
@@ -3796,10 +4090,11 @@
 						confirmButtonText: "Terima 📹",
 						cancelButtonText: "Tolak ✕"
 					});
+					incomingVidSwalCallId = null;
 					stopRingtone();
 					if (res.isConfirmed) {
 						await acceptVideoCall({ ...d, callId: change.doc.id });
-					} else {
+					} else if (res.dismiss !== Swal.DismissReason.close) {
 						try {
 							await updateDoc(doc(db, "voice_calls", change.doc.id), {
 								status: "ended",
@@ -3814,7 +4109,7 @@
 
 	// Tombol kontrol Video Call
 	$("videoCallBtn")?.addEventListener("click", startVideoCall);
-	vidHangupBtn?.addEventListener("click", () => cleanupVideoCall(true));
+	vidHangupBtn?.addEventListener("click", () => cleanupVideoCall(true, activeVidCallId));
 
 	vidMuteBtn?.addEventListener("click", () => {
 		if (!vidStream) return;
