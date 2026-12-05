@@ -2882,7 +2882,8 @@
 	        messagesList.scrollTop = messagesList.scrollHeight;
 	    });
 	}
-	// ========== VOICE NOTE (PESAN SUARA) ==========
+	
+// ========== VOICE NOTE (PESAN SUARA) ==========
 	const voiceNoteBtn = $("voiceNoteBtn");
 	const vnRecordBar = $("vnRecordBar");
 	const vnTimerEl = $("vnTimer");
@@ -3033,22 +3034,44 @@
 				const finalMime = vnRecorder?.mimeType || activeMime;
 				const blob = new Blob(vnChunks, { type: finalMime });
 
+				console.log("[VN] onstop:", {
+					shouldSend,
+					recordedDuration,
+					finalMime,
+					blobSize: blob.size,
+					chunksCount: vnChunks.length
+				});
+
 				cleanupVnStream();
 				resetVnUi();
 
-				if (!shouldSend) return;
-				if (!blob || blob.size === 0) {
-					return toastError("Rekaman suara kosong. Coba lagi.");
+				if (!shouldSend) {
+					console.log("[VN] Dibatalkan / tidak dikirim.");
+					return;
 				}
 
-				if (blob.size > VN_MAX_BLOB_BYTES) {
-					return toastError("Ukuran voice note terlalu besar. Coba rekam lebih singkat.");
+				if (!blob || blob.size === 0) {
+					console.warn("[VN] Blob kosong (0 byte).");
+					return toastError("Rekaman suara kosong. Coba rekam lebih lama.");
+				}
+
+				const MAX_SAFE_BLOB_BYTES = 220 * 1024;
+				if (blob.size > MAX_SAFE_BLOB_BYTES) {
+					console.warn("[VN] Blob terlalu besar:", blob.size);
+					return toastError("Voice note terlalu panjang/besar untuk dikirim langsung. Coba rekam lebih singkat.");
 				}
 
 				try {
 					const audioBase64 = await blobToDataUrl(blob);
 					if (typeof audioBase64 !== "string" || !audioBase64.startsWith("data:")) {
-						throw new Error("Format audio Base64 tidak valid.");
+						throw new Error("Format audioBase64 tidak valid.");
+					}
+					
+					const base64Bytes = new Blob([audioBase64]).size;
+					console.log("[VN] audioBase64 siap, bytes:", base64Bytes);
+
+					if (base64Bytes > 750 * 1024) {
+						return toastError("Data audio melebihi batas ukuran pesan. Rekam lebih singkat.");
 					}
 
 					const replyPayload = activeReplyTarget ? { replyTo: { ...activeReplyTarget } } : {};
@@ -3061,11 +3084,20 @@
 						status: "S",
 						...replyPayload
 					});
+
+					console.log("[VN] Mengirim ke Firestore...");
+					await sendDataToFirestore(payload);
+					console.log("[VN] Berhasil terkirim ke Firestore.");
+
 					clearReplyTarget();
 					toastSuccess("Voice note terkirim!");
 				} catch (err) {
-					console.error("Gagal kirim voice note:", err);
-					toastError("Gagal mengirim voice note.");
+					console.error("[VN] Gagal kirim ke Firestore:", {
+						code: err?.code,
+						message: err?.message,
+						raw: err
+					});
+					toastError(`Gagal mengirim voice note: ${err?.code || err?.message || "unknown error"}`);
 				}
 			};
 
@@ -3180,7 +3212,7 @@
 	});
 	vnSendBtn?.addEventListener("click", () => stopVoiceNoteRecording(true));
 	vnCancelBtn?.addEventListener("click", () => stopVoiceNoteRecording(false));
-
+	
 	let unsubscribeDelivered = null;
 	function startDeliveredReceiptListener() {
 		if (unsubscribeDelivered) unsubscribeDelivered();
@@ -3248,17 +3280,40 @@
         typingTimeout = setTimeout(setTypingFalse, 2000);
     });
 
-    async function sendDataToFirestore(payload) {
-        if (!myPin) return toastError("Sesi login tidak valid.");
-        if (!activeChatId || !activeChatType) return toastError("Pilih kontak/grup dulu.");
-        try {
-            await addDoc(collection(db, "chats"), {
-                senderPin: myPin, senderName: displayName, senderAvatar: userAvatar,
-                chatType: activeChatType, targetId: activeChatId,
-                ...payload, createdAt: serverTimestamp()
-            });
-        } catch (e) { toastError("Gagal kirim: " + e.message); }
-    }
+	async function sendDataToFirestore(payload = {}) {
+		if (!myPin) {
+			toastError("Sesi login tidak valid.");
+			throw new Error("myPin kosong");
+		}
+		if (!activeChatId || !activeChatType) {
+			toastError("Pilih kontak/grup dulu.");
+			throw new Error("activeChatId/activeChatType kosong");
+		}
+
+		const rawDoc = {
+			senderPin: String(myPin),
+			senderName: displayName || String(myPin),
+			senderAvatar: userAvatar || "",
+			chatType: String(activeChatType),
+			targetId: String(activeChatId),
+			...payload,
+			createdAt: serverTimestamp()
+		};
+
+		const cleanDoc = Object.fromEntries(
+			Object.entries(rawDoc).filter(([, v]) => v !== undefined)
+		);
+
+		try {
+			await addDoc(collection(db, "chats"), cleanDoc);
+			return true;
+		} catch (e) {
+			console.error("Firestore addDoc error:", e?.code, e?.message, e);
+			toastError("Gagal kirim: " + (e?.code ? `[${e.code}] ` : "") + (e?.message || "unknown error"));
+			throw e;
+		}
+	}
+	
     chatForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!activeChatId || !activeChatType) return toastError("Pilih kontak/grup dulu!");
