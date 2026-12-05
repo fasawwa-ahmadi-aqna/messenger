@@ -2949,6 +2949,73 @@
 		});
 	}
 
+	const VN_MAX_BASE64_CHARS = 700000; 
+
+	async function compressAudioBlobToWavBase64(blob, targetSampleRate = 8000) {
+		const AudioCtx = window.AudioContext || window.webkitAudioContext;
+		const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+	
+		if (!AudioCtx || !OfflineCtx) {
+			return await blobToDataUrl(blob);
+		}
+	
+		const arrayBuffer = await blob.arrayBuffer();
+		const decodeCtx = new AudioCtx();
+		let decodedBuffer;
+		try {
+			decodedBuffer = await decodeCtx.decodeAudioData(arrayBuffer);
+		} finally {
+			if (typeof decodeCtx.close === "function") {
+				await decodeCtx.close().catch(() => {});
+			}
+		}
+	
+		const durationSec = Math.max(0.1, decodedBuffer.duration);
+		const frameCount = Math.max(1, Math.ceil(durationSec * targetSampleRate));
+	
+		const offlineCtx = new OfflineCtx(1, frameCount, targetSampleRate);
+		const source = offlineCtx.createBufferSource();
+		source.buffer = decodedBuffer;
+		source.connect(offlineCtx.destination);
+		source.start(0);
+	
+		const renderedBuffer = await offlineCtx.startRendering();
+		const samples = renderedBuffer.getChannelData(0);
+	
+		const wavBuffer = new ArrayBuffer(44 + samples.length * 2);
+		const view = new DataView(wavBuffer);
+	
+		const writeString = (offset, str) => {
+			for (let i = 0; i < str.length; i++) {
+				view.setUint8(offset + i, str.charCodeAt(i));
+			}
+		};
+	
+		writeString(0, "RIFF");
+		view.setUint32(4, 36 + samples.length * 2, true);
+		writeString(8, "WAVE");
+		writeString(12, "fmt ");
+		view.setUint32(16, 16, true);
+		view.setUint16(20, 1, true); // PCM
+		view.setUint16(22, 1, true); // Mono
+		view.setUint32(24, targetSampleRate, true);
+		view.setUint32(28, targetSampleRate * 2, true);
+		view.setUint16(32, 2, true);
+		view.setUint16(34, 16, true);
+		writeString(36, "data");
+		view.setUint32(40, samples.length * 2, true);
+	
+		let offset = 44;
+		for (let i = 0; i < samples.length; i++) {
+			const s = Math.max(-1, Math.min(1, samples[i]));
+			view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+			offset += 2;
+		}
+	
+		const wavBlob = new Blob([wavBuffer], { type: "audio/wav" });
+		return await blobToDataUrl(wavBlob);
+	}
+
 	async function startVoiceNoteRecording() {
 		if (!myPin) return toastError("Sesi login tidak valid.");
 		if (!activeChatId || !activeChatType) return toastError("Pilih kontak/grup dulu!");
@@ -3016,11 +3083,10 @@
 				}
 
 				try {
-					const audioBase64 = await blobToDataUrl(blob);
+					const audioBase64 = await compressAudioBlobToWavBase64(blob, 8000);
 
-					// Validasi ukuran string Base64 akhir agar tidak ditolak Firestore (limit 1MB)
-					if (!audioBase64 || audioBase64.length > VN_MAX_BASE64_BYTES) {
-						return toastError(`Ukuran voice note terlalu besar (${Math.round((audioBase64?.length || 0) / 1024)} KB). Rekam lebih singkat.`);
+					if (!audioBase64 || audioBase64.length > VN_MAX_BASE64_CHARS) {
+						return toastError("Durasi/ukuran voice note terlalu besar untuk Firestore. Coba rekam lebih singkat.");
 					}
 
 					const replyPayload = activeReplyTarget ? { replyTo: { ...activeReplyTarget } } : {};
