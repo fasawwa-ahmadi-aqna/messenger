@@ -494,6 +494,90 @@
 			box-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
 			transition: outline 0.3s ease, box-shadow 0.3s ease;
 		}
+		.loc-bubble {
+			margin-top: 4px;
+			padding: 8px 10px;
+			border-radius: 12px;
+			background: rgba(15, 23, 42, 0.55);
+			border: 1px solid rgba(52, 211, 153, 0.25);
+			min-width: 195px;
+		}
+		.loc-coords {
+			font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+			font-size: 10px;
+			color: #a7f3d0;
+			margin-top: 2px;
+		}
+		.loc-acc {
+			font-size: 9px;
+			opacity: 0.75;
+			margin-top: 2px;
+		}
+		.loc-map-link {
+			display: inline-flex;
+			align-items: center;
+			gap: 4px;
+			margin-top: 7px;
+			padding: 4px 9px;
+			border-radius: 8px;
+			background: rgba(16, 185, 129, 0.2);
+			border: 1px solid rgba(16, 185, 129, 0.4);
+			color: #6ee7b7;
+			font-size: 10px;
+			font-weight: 700;
+			text-decoration: none;
+			transition: all 0.15s ease;
+		}
+		.loc-map-link:hover {
+			background: rgba(16, 185, 129, 0.35);
+			color: #fff;
+		}
+		.live-loc-badge {
+			display: inline-flex;
+			align-items: center;
+			gap: 5px;
+			font-size: 10px;
+			font-weight: 800;
+			padding: 2px 7px;
+			border-radius: 9999px;
+			background: rgba(34, 197, 94, 0.2);
+			border: 1px solid rgba(34, 197, 94, 0.5);
+			color: #86efac;
+		}
+		.live-loc-badge.expired {
+			background: rgba(148, 163, 184, 0.18);
+			border-color: rgba(148, 163, 184, 0.35);
+			color: #cbd5e1;
+		}
+		.live-loc-dot {
+			width: 7px;
+			height: 7px;
+			border-radius: 9999px;
+			background: #22c55e;
+			animation: vnPulse 1.1s infinite;
+		}
+		.live-loc-countdown {
+			font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+			font-size: 10px;
+			color: #fde68a;
+			margin-top: 4px;
+		}
+		.live-loc-stop-btn {
+			margin-top: 7px;
+			margin-left: 6px;
+			padding: 4px 8px;
+			border-radius: 8px;
+			background: rgba(239, 68, 68, 0.2);
+			border: 1px solid rgba(239, 68, 68, 0.45);
+			color: #fca5a5;
+			font-size: 10px;
+			font-weight: 700;
+			cursor: pointer;
+		}
+		.live-loc-stop-btn:hover {
+			background: rgba(239, 68, 68, 0.35);
+			color: #fff;
+		}
     </style>
     <style>
         @keyframes rainbow-bg-shift {0% {background-position: 0% 50%;}50% {background-position: 100% 50%;}100% {background-position: 0% 50%;}}
@@ -512,7 +596,7 @@
     <!-- ========== PULSEWAVE MUSIC PLAYER STYLES ========== -->
     <style>
 /* ============================================
-   FAZZ MUSICS PLAYER — PREMIUM THEME
+   FAZZ MUSICS PLAYER — COMPACT THEME
    ============================================ */
 
 .pw-shell {
@@ -525,21 +609,21 @@
   --pw-accent: #ec4899;
   --pw-accent-2: #6366f1;
   --pw-accent-grad: linear-gradient(135deg, #ec4899 0%, #6366f1 100%);
-  --pw-radius: 18px;
-  --pw-radius-sm: 12px;
-  --pw-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+  --pw-radius: 14px;
+  --pw-radius-sm: 10px;
+  --pw-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
   --pw-transition: cubic-bezier(0.22, 1, 0.36, 1);
 
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  max-width: 480px;
+  gap: 11px;
+  max-width: 370px;
   margin: 0 auto;
-  padding: 22px 18px 28px;
+  padding: 14px 14px 16px;
   background: radial-gradient(120% 80% at 50% 0%, #1a1230 0%, var(--pw-bg) 60%);
   border: 1px solid var(--pw-border);
-  border-radius: 24px;
+  border-radius: 18px;
   box-shadow: var(--pw-shadow);
   color: var(--pw-text);
   font-family: "Inter", "Segoe UI", system-ui, sans-serif;
@@ -550,13 +634,13 @@
 .pw-shell::before {
   content: "";
   position: absolute;
-  top: -120px;
+  top: -90px;
   left: 50%;
   transform: translateX(-50%);
-  width: 320px;
-  height: 320px;
+  width: 240px;
+  height: 240px;
   background: var(--pw-accent-grad);
-  filter: blur(120px);
+  filter: blur(100px);
   opacity: 0.18;
   pointer-events: none;
   transition: opacity 0.6s var(--pw-transition);
@@ -569,25 +653,26 @@
   0%, 100% { opacity: 0.26; transform: translateX(-50%) scale(1); }
   50%      { opacity: 0.4;  transform: translateX(-50%) scale(1.08); }
 }
+
 .pw-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   position: relative;
   z-index: 2;
-  height:20px;
+  height: 28px;
 }
 .pw-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   font-weight: 700;
-  font-size: 15px;
+  font-size: 13px;
   letter-spacing: 0.2px;
 }
 .pw-brand-dot {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--pw-accent-grad);
   box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.6);
@@ -598,21 +683,21 @@
 }
 @keyframes pwDotPulse {
   0%   { box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.55); }
-  70%  { box-shadow: 0 0 0 10px rgba(236, 72, 153, 0); }
+  70%  { box-shadow: 0 0 0 8px rgba(236, 72, 153, 0); }
   100% { box-shadow: 0 0 0 0 rgba(236, 72, 153, 0); }
 }
 
 .pw-header-actions {
   display: flex;
-  gap: 8px;
+  gap: 6px;
 }
 
 /* Tombol ikon generik */
 .pw-icon-btn {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   background: var(--pw-bg-elev);
   border: 1px solid var(--pw-border);
@@ -621,8 +706,8 @@
   transition: all 0.25s var(--pw-transition);
 }
 .pw-icon-btn svg {
-  width: 18px;
-  height: 18px;
+  width: 14px;
+  height: 14px;
   fill: currentColor;
 }
 .pw-icon-btn:hover {
@@ -634,24 +719,25 @@
   color: #fff;
   background: var(--pw-accent-grad);
   border-color: transparent;
-  box-shadow: 0 6px 18px rgba(236, 72, 153, 0.35);
+  box-shadow: 0 4px 14px rgba(236, 72, 153, 0.35);
 }
+
 .pw-artwork-stage {
-	position: relative;
-	width: 100%;
-	aspect-ratio: 1 / 1;
-	max-height: 230px;
-	margin: 0 auto;
-	border-radius: 21px;
-	overflow: hidden;
-	background: linear-gradient(135deg, #1e293b, #0f172a);
-	box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+  position: relative;
+  width: 100%;
+  max-width: 181px;
+  aspect-ratio: 1 / 1;
+  margin: 0 auto;
+  border-radius: 16px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #1e293b, #0f172a);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
 }
 .pw-artwork-img {
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
-	transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .pw-shell.playing .pw-artwork-img {
   transform: scale(1.04);
@@ -671,12 +757,13 @@
 .pw-shell.playing #pwVisualizer {
   opacity: 1;
 }
+
 .pw-track-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  padding: 0 4px;
+  gap: 10px;
+  padding: 0 2px;
   position: relative;
   z-index: 2;
 }
@@ -685,17 +772,17 @@
 
 .pw-track-title {
   margin: 0;
-  font-size: 20px;
+  font-size: 15.5px;
   font-weight: 700;
-  letter-spacing: -0.3px;
+  letter-spacing: -0.2px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .pw-track-artist {
-  margin: 4px 0 0;
-  font-size: 13px;
+  margin: 2px 0 0;
+  font-size: 11.5px;
   color: var(--pw-text-dim);
   white-space: nowrap;
   overflow: hidden;
@@ -706,8 +793,8 @@
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   background: var(--pw-bg-elev);
   border: 1px solid var(--pw-border);
@@ -716,8 +803,8 @@
   transition: all 0.3s var(--pw-transition);
 }
 .pw-like-btn svg {
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   fill: currentColor;
   transition: transform 0.3s var(--pw-transition);
 }
@@ -726,7 +813,7 @@
   color: #fff;
   background: var(--pw-accent-grad);
   border-color: transparent;
-  box-shadow: 0 6px 18px rgba(236, 72, 153, 0.4);
+  box-shadow: 0 4px 14px rgba(236, 72, 153, 0.4);
   animation: pwHeartPop 0.4s var(--pw-transition);
 }
 @keyframes pwHeartPop {
@@ -734,11 +821,12 @@
   40%  { transform: scale(1.18); }
   100% { transform: scale(1); }
 }
-.pw-progress-section { padding: 0 4px; position: relative; z-index: 2; }
+
+.pw-progress-section { padding: 0 2px; position: relative; z-index: 2; }
 
 .pw-progress-bar {
   position: relative;
-  height: 6px;
+  height: 5px;
   border-radius: 999px;
   background: var(--pw-bg-elev-2);
   cursor: pointer;
@@ -746,7 +834,7 @@
   transition: height 0.2s var(--pw-transition);
 }
 .pw-progress-bar:hover,
-.pw-progress-bar.dragging { height: 9px; }
+.pw-progress-bar.dragging { height: 7px; }
 
 .pw-progress-fill {
   position: absolute;
@@ -755,20 +843,21 @@
   border-radius: inherit;
   background: var(--pw-accent-grad);
   transition: width 0.1s linear;
-  box-shadow: 0 0 12px rgba(236, 72, 153, 0.5);
+  box-shadow: 0 0 10px rgba(236, 72, 153, 0.5);
 }
+
 /* knob kecil di ujung fill */
 .pw-progress-fill::after {
   content: "";
   position: absolute;
-  right: -6px;
+  right: -5px;
   top: 50%;
   transform: translateY(-50%);
-  width: 12px;
-  height: 12px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 0 8px rgba(236, 72, 153, 0.8);
+  box-shadow: 0 0 6px rgba(236, 72, 153, 0.8);
   opacity: 0;
   transition: opacity 0.2s;
 }
@@ -778,16 +867,17 @@
 .pw-time-row {
   display: flex;
   justify-content: space-between;
-  margin-top: 8px;
-  font-size: 11px;
+  margin-top: 6px;
+  font-size: 10.5px;
   font-variant-numeric: tabular-nums;
   color: var(--pw-text-dim);
 }
+
 .pw-controls-main {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: 8px;
   position: relative;
   z-index: 2;
 }
@@ -795,8 +885,8 @@
 .pw-ctrl-btn {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   background: transparent;
   border: none;
@@ -804,7 +894,7 @@
   cursor: pointer;
   transition: all 0.25s var(--pw-transition);
 }
-.pw-ctrl-btn svg { width: 22px; height: 22px; fill: currentColor; }
+.pw-ctrl-btn svg { width: 17px; height: 17px; fill: currentColor; }
 .pw-ctrl-btn:hover {
   color: var(--pw-text);
   background: var(--pw-bg-elev);
@@ -822,27 +912,28 @@
 .pw-play-btn {
   display: grid;
   place-items: center;
-  width: 68px;
-  height: 68px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   border: none;
   cursor: pointer;
   background: var(--pw-accent-grad);
   color: #fff;
-  box-shadow: 0 10px 28px rgba(236, 72, 153, 0.45), 0 0 0 0 rgba(236, 72, 153, 0.5);
+  box-shadow: 0 8px 20px rgba(236, 72, 153, 0.42), 0 0 0 0 rgba(236, 72, 153, 0.5);
   transition: transform 0.25s var(--pw-transition), box-shadow 0.25s var(--pw-transition);
 }
-.pw-play-btn svg { width: 30px; height: 30px; fill: currentColor; }
+.pw-play-btn svg { width: 21px; height: 21px; fill: currentColor; }
 .pw-play-btn:hover { transform: scale(1.06); }
 .pw-play-btn:active { transform: scale(0.96); }
 .pw-shell.playing .pw-play-btn {
-  box-shadow: 0 10px 28px rgba(236, 72, 153, 0.5), 0 0 0 8px rgba(236, 72, 153, 0.08);
+  box-shadow: 0 8px 20px rgba(236, 72, 153, 0.48), 0 0 0 6px rgba(236, 72, 153, 0.08);
 }
+
 .pw-volume-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 6px;
+  gap: 8px;
+  padding: 0 2px;
   position: relative;
   z-index: 2;
 }
@@ -850,8 +941,8 @@
 .pw-vol-btn {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: transparent;
   border: none;
@@ -859,14 +950,14 @@
   cursor: pointer;
   transition: color 0.2s;
 }
-.pw-vol-btn svg { width: 20px; height: 20px; fill: currentColor; }
+.pw-vol-btn svg { width: 16px; height: 16px; fill: currentColor; }
 .pw-vol-btn:hover { color: var(--pw-text); }
 
 .pw-volume-slider {
   -webkit-appearance: none;
   appearance: none;
   flex: 1;
-  height: 4px;
+  height: 3.5px;
   border-radius: 999px;
   background: var(--pw-bg-elev-2);
   outline: none;
@@ -874,26 +965,27 @@
 }
 .pw-volume-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 14px;
-  height: 14px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 0 8px rgba(236, 72, 153, 0.7);
+  box-shadow: 0 0 6px rgba(236, 72, 153, 0.7);
   transition: transform 0.2s;
 }
 .pw-volume-slider::-webkit-slider-thumb:hover { transform: scale(1.2); }
 .pw-volume-slider::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
+  width: 11px;
+  height: 11px;
   border: none;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 0 8px rgba(236, 72, 153, 0.7);
+  box-shadow: 0 0 6px rgba(236, 72, 153, 0.7);
 }
+
 .pw-playlist-panel {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   max-height: 0;
   overflow: hidden;
   opacity: 0;
@@ -902,14 +994,14 @@
   z-index: 2;
 }
 .pw-playlist-panel.open {
-  max-height: 320px;
+  max-height: 210px;
   opacity: 1;
   overflow-y: auto;
-  padding-top: 6px;
+  padding-top: 4px;
 }
 
 /* Scrollbar tipis */
-.pw-playlist-panel::-webkit-scrollbar { width: 6px; }
+.pw-playlist-panel::-webkit-scrollbar { width: 4px; }
 .pw-playlist-panel::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.12);
   border-radius: 999px;
@@ -918,8 +1010,8 @@
 .pw-playlist-item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 10px;
+  gap: 9px;
+  padding: 6px 8px;
   border-radius: var(--pw-radius-sm);
   cursor: pointer;
   transition: background 0.2s var(--pw-transition), transform 0.2s var(--pw-transition);
@@ -930,30 +1022,30 @@
 }
 
 .pw-playlist-thumb {
-  width: 42px;
-  height: 42px;
-  border-radius: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
   object-fit: cover;
   flex-shrink: 0;
 }
 
 .pw-playlist-info { flex: 1; min-width: 0; }
 .pw-playlist-title {
-  font-size: 13.5px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .pw-playlist-artist {
-  font-size: 11.5px;
+  font-size: 10.5px;
   color: var(--pw-text-dim);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .pw-playlist-duration {
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--pw-text-dim);
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
@@ -961,13 +1053,13 @@
 
 .pw-playlist-del {
   flex-shrink: 0;
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(239, 68, 68, 0.12);
   color: #fca5a5;
-  font-size: 12px;
+  font-size: 11px;
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -991,19 +1083,20 @@
 }
 .pw-shell.playing .pw-playlist-item.active::after {
   content: "";
-  width: 14px;
-  height: 14px;
-  margin-left: 4px;
+  width: 12px;
+  height: 12px;
+  margin-left: 2px;
   background:
-    linear-gradient(var(--pw-accent), var(--pw-accent)) 0 50%/3px 40% no-repeat,
-    linear-gradient(var(--pw-accent), var(--pw-accent)) 5px 50%/3px 80% no-repeat,
-    linear-gradient(var(--pw-accent), var(--pw-accent)) 10px 50%/3px 55% no-repeat;
+    linear-gradient(var(--pw-accent), var(--pw-accent)) 0 50%/2.5px 40% no-repeat,
+    linear-gradient(var(--pw-accent), var(--pw-accent)) 4.5px 50%/2.5px 80% no-repeat,
+    linear-gradient(var(--pw-accent), var(--pw-accent)) 9px 50%/2.5px 55% no-repeat;
   animation: pwEq 0.9s ease-in-out infinite alternate;
 }
 @keyframes pwEq {
   0%   { transform: scaleY(0.5); }
   100% { transform: scaleY(1.1); }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .pw-shell *,
   .pw-shell *::before,
@@ -1470,6 +1563,10 @@
                     <div class="pm text-[11px] text-slate-400 truncate" id="chatTargetPm">Status...</div>
                     <div id="typingIndicator" class="text-[10px] text-emerald-400 font-medium hidden animate-pulse">Sedang mengetik...</div>
                 </div>
+				<button type="button" id="shareLocationBtn" title="Kirim Lokasi Terkini" aria-label="Kirim Lokasi Terkini"
+						class="shrink-0 bg-slate-800 hover:bg-slate-700 text-sky-400 p-2.5 rounded-xl text-sm font-bold transition-all border border-slate-700/60 active:scale-95">
+					📍
+				</button>
 				<button type="button" id="videoCallBtn" title="Panggilan Video" aria-label="Panggilan Video"
 						class="bg-orange-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 w-8 h-8 rounded-lg text-sm flex items-center justify-center transition-all active:scale-95">
 					📹
@@ -2022,7 +2119,11 @@
 			? '📷 Mengirim gambar'
 			: (data.type === 'audio'
 				? `🎤 Voice Note (${formatVnDuration(data.audioDuration || 0)})`
-				: (data.type === 'ping' ? '🔔 PING!' : (data.text || '')));
+				: (data.type === 'location'
+					? '📍 Mengirim lokasi terkini'
+					: (data.type === 'live_location'
+						? '📡 Sedang berbagi Live Location'
+						: (data.type === 'ping' ? '🔔 PING!' : (data.text || '')))));					
         const senderDisplay = chatType === 'group' ? `${data.senderName} • 👥 Grup` : data.senderName;
         showNotifBanner({
             senderName: senderDisplay, message: preview,
@@ -2031,6 +2132,14 @@
                 : (data.senderAvatar || `https://i.pravatar.cc/150?u=${data.senderPin}`),
             chatKey, chatType, targetId
         });
+		const senderTitle = data.chatType === "group"
+			? `${data.senderName || "Anggota"} (Grup)`
+			: (data.senderName || data.senderPin || "Pesan Baru");
+
+		notifyAndroidDevice(senderTitle, preview, {
+			chatId: data.chatType === "group" ? data.targetId : data.senderPin,
+			chatType: data.chatType || "private"
+		});
         if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
             const n = new Notification(`💬 ${data.senderName}`, {
                 body: preview, icon: data.senderAvatar || `https://i.pravatar.cc/150?u=${data.senderPin}`, tag: chatKey
@@ -2628,7 +2737,44 @@
 	                                </div>
 	                            </div>
 	                        </div>`;
-	                } else {
+	                } else if (data.type === "location" && data.lat != null && data.lng != null) {
+						const mapHref = data.mapsUrl || `https://www.google.com/maps?q=${data.lat},${data.lng}`;
+						const accText = data.accuracy ? `Akurasi ±${data.accuracy} m` : "Lokasi GPS";
+						html += `
+							<div class="loc-bubble">
+								<div class="font-bold text-emerald-300 text-[11px]">📍 Lokasi Terkini</div>
+								<div class="loc-coords">${data.lat}, ${data.lng}</div>
+								<div class="loc-acc">${accText}</div>
+								<a href="${mapHref}" target="_blank" rel="noopener noreferrer" class="loc-map-link">
+									🗺️ Buka di Peta
+								</a>
+							</div>`;
+					} else if (data.type === "live_location" && data.lat != null && data.lng != null) {
+						const mapHref = data.mapsUrl || `https://www.google.com/maps?q=${data.lat},${data.lng}`;
+						const expiresAt = Number(data.expiresAt || 0);
+						const isCurrentlyLive = Boolean(data.isLive) && expiresAt > Date.now();
+						const accText = data.accuracy ? `Akurasi ±${data.accuracy} m` : "GPS Live";
+						const remLabel = isCurrentlyLive ? `⏳ Sisa waktu: ${formatCountdown(expiresAt - Date.now())}` : "Sesi live location telah berakhir";
+
+						html += `
+							<div class="loc-bubble live-loc-bubble" data-msg-doc-id="${docId}" data-expires-at="${expiresAt}" data-is-live="${isCurrentlyLive}">
+								<div class="flex items-center justify-between gap-2">
+									<span class="font-bold text-emerald-300 text-[11px]">📡 Live Location</span>
+									<span class="live-loc-badge ${isCurrentlyLive ? "" : "expired"}">
+										${isCurrentlyLive ? `<span class="live-loc-dot"></span> LIVE` : "BERAKHIR"}
+									</span>
+								</div>
+								<div class="loc-coords">${data.lat}, ${data.lng}</div>
+								<div class="loc-acc">${accText}</div>
+								<div class="live-loc-countdown">${remLabel}</div>
+								<div class="flex items-center flex-wrap">
+									<a href="${mapHref}" target="_blank" rel="noopener noreferrer" class="loc-map-link">
+										🗺️ Buka di Peta
+									</a>
+									${isMe && isCurrentlyLive ? `<button type="button" class="live-loc-stop-btn" data-stop-doc-id="${docId}">⏹ Stop</button>` : ""}
+								</div>
+							</div>`;
+					} else {
 	                    html += `<div>${data.text}</div>`;
 	                }
 	                const reactionsMap = data.reactions && typeof data.reactions === "object" ? data.reactions : {};
@@ -2657,6 +2803,18 @@
 	                }
 	                html += `<span class="message-status text-[9px] opacity-70 bottom-1 right-2 font-mono">${status}</span>`;
 	                div.innerHTML = html;
+					div.querySelector(".live-loc-stop-btn")?.addEventListener("click", async (e) => {
+						e.stopPropagation();
+						const stopId = e.currentTarget.dataset.stopDocId;
+						if (activeLiveSession && activeLiveSession.msgDocId === stopId) {
+							await stopActiveLiveLocation(true);
+						} else if (stopId) {
+							try {
+								await updateDoc(doc(db, "chats", stopId), { isLive: false, stoppedAt: Date.now() });
+								toastInfo("Berbagi live location dihentikan.");
+							} catch (err) {}
+						}
+					});
 	                div.querySelector(".del-msg-btn")?.addEventListener("click", (e) => {
 	                    e.stopPropagation();
 	                    deleteChatMessage(docId);
@@ -2715,7 +2873,8 @@
 	        });
 	        messagesList.scrollTop = messagesList.scrollHeight;
 	    });
-	}	
+	}
+	
 	// ========== VOICE NOTE (PESAN SUARA) ==========
 	const voiceNoteBtn = $("voiceNoteBtn");
 	const vnRecordBar = $("vnRecordBar");
@@ -3734,6 +3893,8 @@
 		if (msgData.type === "image") return msgData.text ? `📷 ${msgData.text}` : "📷 Gambar";
 		if (msgData.type === "audio") return `🎤 Voice Note (${formatVnDuration(msgData.audioDuration || 0)})`;
 		if (msgData.type === "ping") return "🔔 PING!!!";
+		if (msgData.type === "location") return "📍 Lokasi Terkini";
+		if (msgData.type === "live_location") return "📡 Live Location";
 		return msgData.text || "";
 	}
 
@@ -4025,7 +4186,7 @@
 		// Expose (opsional, jika ingin dipanggil dari luar)
 		window.sendChatMessage = sendChatMessage;
 	})();
-	
+
     // ========== PHOTO VIEWER ==========
     window.openPhoto = function(src) {
         if (!src || src.includes('pravatar.cc')) return;
@@ -4042,6 +4203,272 @@
     $('photoViewer')?.addEventListener('click', (e) => { if (e.target.id === 'photoViewer') $('closePhotoViewer')?.click(); });
     myAvatar?.addEventListener('click', (e) => { e.stopPropagation(); window.openPhoto(myAvatar.src); });
 	
+	// ========== KIRIM LOKASI TERKINI ==========
+	const shareLocationBtn = $("shareLocationBtn");
+
+	function getCurrentPositionAsync(options = {}) {
+		return new Promise((resolve, reject) => {
+			if (!navigator.geolocation) {
+				reject(new Error("Geolocation tidak didukung di perangkat ini."));
+				return;
+			}
+			navigator.geolocation.getCurrentPosition(resolve, reject, {
+				enableHighAccuracy: true,
+				timeout: 12000,
+				maximumAge: 0,
+				...options
+			});
+		});
+	}
+
+	async function sendCurrentLocation() {
+		if (!myPin) return toastError("Sesi login tidak valid.");
+		if (!activeChatId || !activeChatType) return toastError("Pilih kontak/grup dulu!");
+
+		if (shareLocationBtn) {
+			shareLocationBtn.disabled = true;
+			shareLocationBtn.textContent = "⏳";
+		}
+
+		try {
+			const pos = await getCurrentPositionAsync();
+			const lat = Number(pos.coords.latitude.toFixed(6));
+			const lng = Number(pos.coords.longitude.toFixed(6));
+			const accuracy = Math.round(pos.coords.accuracy || 0);
+			const mapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
+			const replyPayload = activeReplyTarget ? { replyTo: { ...activeReplyTarget } } : {};
+
+			await sendDataToFirestore({
+				type: "location",
+				lat,
+				lng,
+				accuracy,
+				mapsUrl,
+				text: `📍 Lokasi Terkini (${lat}, ${lng})`,
+				status: "S",
+				...replyPayload
+			});
+
+			if (activeReplyTarget) clearReplyTarget();
+			toastSuccess("Lokasi terkini terkirim!");
+		} catch (err) {
+			console.error(err);
+			const msg = err?.code === 1
+				? "Izin lokasi ditolak. Aktifkan izin GPS/Lokasi terlebih dahulu."
+				: "Gagal mengambil lokasi terkini. Pastikan GPS aktif.";
+			toastError(msg);
+		} finally {
+			if (shareLocationBtn) {
+				shareLocationBtn.disabled = false;
+				shareLocationBtn.textContent = "📍";
+			}
+		}
+	}
+
+	shareLocationBtn?.addEventListener("click", sendCurrentLocation);
+
+	// ========== LIVE LOCATION (UPDATE BERKALA + COUNTDOWN) ==========
+	const LIVE_LOC_UPDATE_MS = 10000; // update GPS tiap 10 detik
+	let activeLiveSession = null; // { msgDocId, intervalId, expiresAt }
+	let liveCountdownTickId = null;
+
+	function formatCountdown(remainingMs) {
+		const totalSec = Math.max(0, Math.floor(remainingMs / 1000));
+		const mins = Math.floor(totalSec / 60);
+		const secs = totalSec % 60;
+		return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+	}
+
+	async function stopActiveLiveLocation(showToast = true) {
+		if (activeLiveSession?.intervalId) {
+			clearInterval(activeLiveSession.intervalId);
+		}
+		const targetDocId = activeLiveSession?.msgDocId;
+		activeLiveSession = null;
+
+		if (targetDocId) {
+			try {
+				await updateDoc(doc(db, "chats", targetDocId), {
+					isLive: false,
+					stoppedAt: Date.now()
+				});
+			} catch (e) {
+				console.warn("Gagal menghentikan live location:", e);
+			}
+		}
+		if (showToast) toastInfo("Berbagi live location dihentikan.");
+	}
+	
+	const safeSenderName = typeof displayName !== "undefined" && displayName ? displayName : myPin;
+	const safeAvatar = typeof userAvatar !== "undefined" ? userAvatar : "";
+	async function startLiveLocationSharing(durationMinutes = 15) {
+		
+		if (!myPin) return toastError("Sesi login tidak valid.");
+		if (!activeChatId || !activeChatType) return toastError("Pilih kontak/grup dulu!");
+
+		if (shareLocationBtn) {
+			shareLocationBtn.disabled = true;
+			shareLocationBtn.textContent = "⏳";
+		}
+
+		try {
+			const pos = await getCurrentPositionAsync({ enableHighAccuracy: false, timeout: 15000, maximumAge: 10000 });
+			const lat = Number(pos.coords.latitude.toFixed(6));
+			const lng = Number(pos.coords.longitude.toFixed(6));
+			const accuracy = Math.round(pos.coords.accuracy || 0);
+			const now = Date.now();
+			const expiresAt = now + durationMinutes * 60 * 1000;
+			const mapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
+			const replyPayload = activeReplyTarget ? { replyTo: { ...activeReplyTarget } } : {};
+
+			const docRef = await addDoc(collection(db, "chats"), {
+				senderPin: myPin,
+				senderName: typeof displayName !== "undefined" && displayName ? displayName : myPin,
+				senderAvatar: typeof userAvatar !== "undefined" ? userAvatar : "",
+				chatType: activeChatType,
+				targetId: activeChatId,
+				type: "live_location",
+				lat,
+				lng,
+				accuracy,
+				mapsUrl,
+				isLive: true,
+				durationMinutes,
+				startedAt: now,
+				expiresAt,
+				updatedAt: now,
+				createdAt: serverTimestamp(),
+				text: `📡 Live Location (${lat}, ${lng})`,
+				status: "S",
+				...replyPayload
+			});
+
+			if (activeReplyTarget) clearReplyTarget();
+			toastSuccess(`Live location aktif (${durationMinutes} menit)`);
+
+			if (activeLiveSession?.intervalId) clearInterval(activeLiveSession.intervalId);
+			const intervalId = setInterval(async () => {
+				if (!activeLiveSession || activeLiveSession.msgDocId !== docRef.id) {
+					clearInterval(intervalId);
+					return;
+				}
+				if (Date.now() >= activeLiveSession.expiresAt) {
+					await stopActiveLiveLocation(false);
+					return;
+				}
+				try {
+					const nextPos = await getCurrentPositionAsync({ enableHighAccuracy: false, timeout: 15000, maximumAge: 5000 });
+					const nextLat = Number(nextPos.coords.latitude.toFixed(6));
+					const nextLng = Number(nextPos.coords.longitude.toFixed(6));
+					const nextAcc = Math.round(nextPos.coords.accuracy || 0);
+					await updateDoc(doc(db, "chats", docRef.id), {
+						lat: nextLat,
+						lng: nextLng,
+						accuracy: nextAcc,
+						mapsUrl: `https://www.google.com/maps?q=${nextLat},${nextLng}`,
+						updatedAt: Date.now(),
+						text: `📡 Live Location (${nextLat}, ${nextLng})`
+					});
+				} catch (e) {
+					console.warn("[LiveLoc] update GPS gagal:", e);
+				}
+			}, LIVE_LOC_UPDATE_MS);
+
+			activeLiveSession = { msgDocId: docRef.id, intervalId, expiresAt };
+		} catch (err) {
+			console.error("[LiveLoc] error detail:", err?.code, err?.message, err);
+			const msg = err?.code === 1
+				? "Izin lokasi ditolak. Aktifkan izin GPS/Lokasi terlebih dahulu."
+				: `Gagal memulai live location (${err?.message || "cek GPS/izin"}).`;
+			toastError(msg);
+		} finally {
+			if (shareLocationBtn) {
+				shareLocationBtn.disabled = false;
+				shareLocationBtn.textContent = "📍";
+			}
+		}
+	}
+
+	async function openLocationShareMenu() {
+		if (!myPin) return toastError("Sesi login tidak valid.");
+		if (!activeChatId || !activeChatType) return toastError("Pilih kontak/grup dulu!");
+
+		if (!window.Swal) {
+			return sendCurrentLocation();
+		}
+
+		const res = await Swal.fire({
+			...SWAL_THEME,
+			title: "Bagikan Lokasi",
+			text: "Pilih kirim lokasi satu kali atau live location dengan countdown.",
+			showCancelButton: true,
+			showDenyButton: true,
+			confirmButtonText: "📍 Sekali Kirim",
+			denyButtonText: "📡 Live 15 Menit",
+			cancelButtonText: "Batal"
+		});
+
+		if (res.isConfirmed) {
+			await sendCurrentLocation();
+		} else if (res.isDenied) {
+			await startLiveLocationSharing(15);
+		}
+	}
+	// Ganti listener tombol lokasi lama agar membuka pilihan Sekali Kirim / Live 15 Menit
+	shareLocationBtn?.removeEventListener("click", sendCurrentLocation);
+	shareLocationBtn?.addEventListener("click", openLocationShareMenu);
+
+	function refreshLiveCountdowns() {
+		const now = Date.now();
+		messagesList?.querySelectorAll(".live-loc-bubble").forEach((box) => {
+			const expiresAt = Number(box.dataset.expiresAt || 0);
+			const isLiveFlag = box.dataset.isLive === "true";
+			const badgeEl = box.querySelector(".live-loc-badge");
+			const cdEl = box.querySelector(".live-loc-countdown");
+			const stopBtn = box.querySelector(".live-loc-stop-btn");
+
+			const remaining = expiresAt - now;
+			const stillLive = isLiveFlag && remaining > 0;
+
+			if (stillLive) {
+				if (cdEl) cdEl.textContent = `⏳ Sisa waktu: ${formatCountdown(remaining)}`;
+				if (badgeEl) {
+					badgeEl.classList.remove("expired");
+					badgeEl.innerHTML = `<span class="live-loc-dot"></span> LIVE`;
+				}
+			} else {
+				if (cdEl) cdEl.textContent = "Sesi live location telah berakhir";
+				if (badgeEl) {
+					badgeEl.classList.add("expired");
+					badgeEl.textContent = "BERAKHIR";
+				}
+				if (stopBtn) stopBtn.remove();
+				if (activeLiveSession && box.dataset.msgDocId === activeLiveSession.msgDocId) {
+					stopActiveLiveLocation(false);
+				}
+			}
+		});
+	}
+
+	if (liveCountdownTickId) clearInterval(liveCountdownTickId);
+	liveCountdownTickId = setInterval(refreshLiveCountdowns, 1000);
+
+	// ========== LOCAL PUSH NOTIFICATION (ANDROID WEBVIEW BRIDGE) ==========
+	function notifyAndroidDevice(title, body, meta = {}) {
+		try {
+			if (window.AndroidBridge && typeof window.AndroidBridge.showLocalNotification === "function") {
+				window.AndroidBridge.showLocalNotification(
+					String(title || "Fazz Messenger"),
+					String(body || "Pesan baru masuk"),
+					String(meta.chatId || ""),
+					String(meta.chatType || "")
+				);
+			}
+		} catch (e) {
+			console.warn("Gagal memanggil AndroidBridge:", e);
+		}
+	}
+
 	// Expose ke player (script non-module)
 	window.__fazzDB = db;
 	window.__fazzFS = { doc, getDoc, updateDoc, setDoc };
@@ -4095,6 +4522,82 @@
     let isPlaying = false, isShuffle = false, repeatMode = 0, isDragging = false;
     let audioCtx, analyser, source, dataArray;
     let favorites = new Set();
+	
+	// ========== INDEXEDDB UNTUK FILE AUDIO LOKAL ==========
+    const IDB_NAME = "fazz_pw_audio_db_v1";
+    const IDB_STORE = "local_tracks";
+
+    function openLocalAudioDB() {
+        return new Promise((resolve, reject) => {
+            if (!("indexedDB" in window)) {
+                return reject(new Error("IndexedDB tidak didukung di browser ini."));
+            }
+            const req = indexedDB.open(IDB_NAME, 1);
+            req.onupgradeneeded = (ev) => {
+                const db = ev.target.result;
+                if (!db.objectStoreNames.contains(IDB_STORE)) {
+                    db.createObjectStore(IDB_STORE, { keyPath: "id" });
+                }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    async function saveLocalTrackToIDB(trackRecord) {
+        const db = await openLocalAudioDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(IDB_STORE, "readwrite");
+            tx.objectStore(IDB_STORE).put(trackRecord);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+    }
+
+    async function getAllLocalTracksFromIDB() {
+        const db = await openLocalAudioDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(IDB_STORE, "readonly");
+            const req = tx.objectStore(IDB_STORE).getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    async function deleteLocalTrackFromIDB(id) {
+        const db = await openLocalAudioDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(IDB_STORE, "readwrite");
+            tx.objectStore(IDB_STORE).delete(id);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+    }
+
+    async function loadLocalTracksFromIndexedDB() {
+        try {
+            const records = await getAllLocalTracksFromIDB();
+            if (!records.length) return;
+
+            const existingIds = new Set(tracks.map(t => t.id));
+            records.forEach((rec) => {
+                if (!rec || !rec.blob || existingIds.has(rec.id)) return;
+                tracks.push({
+                    id: rec.id,
+                    title: rec.title,
+                    artist: rec.artist || "File Lokal",
+                    duration: rec.duration || "--:--",
+                    cover: rec.cover || "fazz_msg.png",
+                    src: URL.createObjectURL(rec.blob),
+                    local: true
+                });
+                existingIds.add(rec.id);
+            });
+            renderPlaylist();
+        } catch (err) {
+            console.warn("Gagal memuat file lokal dari IndexedDB:", err);
+        }
+    }
 
     function isPersistentSrc(src) {
         if (!src || typeof src !== "string") return false;
@@ -4250,6 +4753,20 @@
         if (!t) return;
         likeBtn.classList.toggle("liked", favorites.has(t.id));
     }
+	
+	(async function bootstrapPlayer() {
+        loadPlaylistFromLocalStorage();
+        await loadLocalTracksFromIndexedDB();
+        audio.volume = parseFloat(volumeSlider.value);
+        loadTrack(0, false);
+
+        const waitUser = setInterval(() => {
+            if (window.__fazzMyPin && window.__fazzDB) {
+                clearInterval(waitUser);
+                loadUserLibrary();
+            }
+        }, 500);
+    })();
 
     function loadTrack(idx, autoplay = false) {
         currentIndex = (idx + tracks.length) % tracks.length;
@@ -4325,8 +4842,11 @@
         const removed = tracks[index];
         const wasPlayingCurrent = index === currentIndex && isPlaying;
 
-        if (removed?.local && removed?.src?.startsWith("blob:")) {
-            try { URL.revokeObjectURL(removed.src); } catch (e) {}
+		if (removed?.local) {
+            if (removed?.src?.startsWith("blob:")) {
+                try { URL.revokeObjectURL(removed.src); } catch (e) {}
+            }
+            try { await deleteLocalTrackFromIDB(removed.id); } catch (e) {}
         }
 
         favorites.delete(removed.id);
@@ -4480,22 +5000,45 @@
     fileInput.addEventListener("change", async (e) => {
         const files = Array.from(e.target.files || []);
         if (!files.length) return;
-        files.forEach((f) => {
+
+        let addedCount = 0;
+        for (const f of files) {
             const id = `local_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-            tracks.push({
+            const title = f.name.replace(/\.[^/.]+$/, "");
+            const trackObj = {
                 id,
-                title: f.name.replace(/\.[^/.]+$/, ""),
+                title,
                 artist: "File Lokal",
                 duration: "--:--",
                 cover: "fazz_msg.png",
                 src: URL.createObjectURL(f),
                 local: true
-            });
-        });
-        loadTrack(tracks.length - files.length, true);
-        playlistPanel.classList.add("open");
-        togglePlaylistBtn.classList.add("active");
-        await persistLibrary();
+            };
+
+            tracks.push(trackObj);
+            addedCount += 1;
+
+            try {
+                await saveLocalTrackToIDB({
+                    id,
+                    title,
+                    artist: "File Lokal",
+                    duration: "--:--",
+                    cover: "fazz_msg.png",
+                    blob: f,
+                    createdAt: Date.now()
+                });
+            } catch (err) {
+                console.warn("Gagal menyimpan ke IndexedDB:", err);
+            }
+        }
+
+        if (addedCount > 0) {
+            loadTrack(tracks.length - addedCount, true);
+            playlistPanel.classList.add("open");
+            togglePlaylistBtn.classList.add("active");
+            await persistLibrary();
+        }
         e.target.value = "";
     });
 
@@ -4519,6 +5062,7 @@
         }
     }, 500);
 })();
+	
 </script>
 
 <script>
