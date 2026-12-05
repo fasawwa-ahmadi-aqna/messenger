@@ -2882,7 +2882,6 @@
 	        messagesList.scrollTop = messagesList.scrollHeight;
 	    });
 	}
-	
 	// ========== VOICE NOTE (PESAN SUARA) ==========
 	const voiceNoteBtn = $("voiceNoteBtn");
 	const vnRecordBar = $("vnRecordBar");
@@ -2891,6 +2890,7 @@
 	const vnSendBtn = $("vnSendBtn");
 
 	const VN_MAX_SECONDS = 60;
+	const VN_MAX_BLOB_BYTES = 450 * 1024; // ~600 KB setelah base64
 	let vnRecorder = null;
 	let vnStream = null;
 	let vnChunks = [];
@@ -2915,10 +2915,49 @@
 		const candidates = [
 			"audio/webm;codecs=opus",
 			"audio/webm",
+			"audio/mp4;codecs=mp4a.40.2",
 			"audio/mp4",
-			"audio/ogg;codecs=opus"
+			"audio/aac",
+			"audio/ogg;codecs=opus",
+			"audio/3gpp"
 		];
-		return candidates.find((type) => MediaRecorder.isTypeSupported(type)) || "";
+		return candidates.find((type) => {
+			try {
+				return MediaRecorder.isTypeSupported(type);
+			} catch (e) {
+				return false;
+			}
+		}) || "";
+	}
+
+	async function acquireVnMicStream() {
+		if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
+			throw new Error("getUserMedia tidak tersedia di WebView ini.");
+		}
+		try {
+			return await navigator.mediaDevices.getUserMedia({
+				audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+				video: false
+			});
+		} catch (err) {
+			// Fallback sederhana untuk WebView yang menolak constraints spesifik
+			return await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+		}
+	}
+
+	function createVnMediaRecorder(stream) {
+		if (typeof MediaRecorder === "undefined") {
+			throw new Error("MediaRecorder tidak didukung di WebView ini.");
+		}
+		const preferredMime = pickSupportedAudioMime();
+		if (preferredMime) {
+			try {
+				return new MediaRecorder(stream, { mimeType: preferredMime });
+			} catch (e) {
+				// Lanjut ke fallback tanpa mimeType
+			}
+		}
+		return new MediaRecorder(stream);
 	}
 
 	function stopVnTimer() {
@@ -2939,7 +2978,12 @@
 
 	function cleanupVnStream() {
 		if (vnStream) {
-			vnStream.getTracks().forEach((track) => track.stop());
+			vnStream.getTracks().forEach((track) => {
+				try {
+					track.enabled = false;
+					track.stop();
+				} catch (e) {}
+			});
 			vnStream = null;
 		}
 		vnRecorder = null;
@@ -2950,7 +2994,7 @@
 		return new Promise((resolve, reject) => {
 			const reader = new FileReader();
 			reader.onload = () => resolve(reader.result);
-			reader.onerror = reject;
+			reader.onerror = () => reject(reader.error || new Error("Gagal membaca file audio."));
 			reader.readAsDataURL(blob);
 		});
 	}
@@ -2960,21 +3004,19 @@
 		if (!activeChatId || !activeChatType) return toastError("Pilih kontak/grup dulu!");
 		if (vnRecorder && vnRecorder.state === "recording") return;
 
-		if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
-			return toastError("Perangkat/browser tidak mendukung perekaman suara.");
+		if (window.isSecureContext === false && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+			return toastError("Akses mikrofon di WebView memerlukan HTTPS.");
+		}
+
+		if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+			return toastError("WebView ini tidak mendukung perekaman suara (MediaRecorder/getUserMedia).");
 		}
 
 		try {
-			vnStream = await navigator.mediaDevices.getUserMedia({
-				audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-				video: false
-			});
+			vnStream = await acquireVnMicStream();
+			vnRecorder = createVnMediaRecorder(vnStream);
 
-			const mimeType = pickSupportedAudioMime();
-			vnRecorder = mimeType
-				? new MediaRecorder(vnStream, { mimeType })
-				: new MediaRecorder(vnStream);
-
+			const activeMime = vnRecorder.mimeType || pickSupportedAudioMime() || "audio/webm";
 			vnChunks = [];
 			vnShouldSendOnStop = false;
 			vnElapsedSec = 0;
@@ -2988,24 +3030,32 @@
 			vnRecorder.onstop = async () => {
 				const shouldSend = vnShouldSendOnStop;
 				const recordedDuration = Math.max(1, vnElapsedSec);
-				const finalMime = vnRecorder?.mimeType || mimeType || "audio/webm";
+				const finalMime = vnRecorder?.mimeType || activeMime;
 				const blob = new Blob(vnChunks, { type: finalMime });
 
 				cleanupVnStream();
 				resetVnUi();
 
-				if (!shouldSend || blob.size === 0) return;
+				if (!shouldSend) return;
+				if (!blob || blob.size === 0) {
+					return toastError("Rekaman suara kosong. Coba lagi.");
+				}
 
-				if (blob.size > 650 * 1024) {
+				if (blob.size > VN_MAX_BLOB_BYTES) {
 					return toastError("Ukuran voice note terlalu besar. Coba rekam lebih singkat.");
 				}
 
 				try {
 					const audioBase64 = await blobToDataUrl(blob);
+					if (typeof audioBase64 !== "string" || !audioBase64.startsWith("data:")) {
+						throw new Error("Format audio Base64 tidak valid.");
+					}
+
 					const replyPayload = activeReplyTarget ? { replyTo: { ...activeReplyTarget } } : {};
 					await sendDataToFirestore({
 						type: "audio",
 						audioBase64,
+						audioMime: finalMime,
 						audioDuration: recordedDuration,
 						text: `🎤 Voice Note (${formatVnDuration(recordedDuration)})`,
 						status: "S",
@@ -3014,9 +3064,16 @@
 					clearReplyTarget();
 					toastSuccess("Voice note terkirim!");
 				} catch (err) {
-					console.error(err);
+					console.error("Gagal kirim voice note:", err);
 					toastError("Gagal mengirim voice note.");
 				}
+			};
+
+			vnRecorder.onerror = (ev) => {
+				console.error("MediaRecorder error:", ev?.error || ev);
+				toastError("Terjadi gangguan saat merekam suara.");
+				cleanupVnStream();
+				resetVnUi();
 			};
 
 			vnRecorder.start(250);
@@ -3033,10 +3090,10 @@
 				}
 			}, 1000);
 		} catch (err) {
-			console.error(err);
+			console.error("startVoiceNoteRecording error:", err);
 			cleanupVnStream();
 			resetVnUi();
-			toastError("Izin mikrofon ditolak atau tidak tersedia.");
+			toastError("Izin mikrofon ditolak atau tidak didukung WebView.");
 		}
 	}
 
@@ -3045,6 +3102,9 @@
 		stopVnTimer();
 		if (vnRecorder && vnRecorder.state !== "inactive") {
 			try {
+				if (vnRecorder.state === "recording" && typeof vnRecorder.requestData === "function") {
+					try { vnRecorder.requestData(); } catch (e) {}
+				}
 				vnRecorder.stop();
 			} catch (e) {
 				cleanupVnStream();
@@ -3058,8 +3118,10 @@
 
 	function stopActiveVnPlayback() {
 		if (activeVnAudio) {
-			activeVnAudio.pause();
-			activeVnAudio.currentTime = 0;
+			try {
+				activeVnAudio.pause();
+				activeVnAudio.currentTime = 0;
+			} catch (e) {}
 			activeVnAudio = null;
 		}
 		if (activeVnBtn) {
@@ -3076,7 +3138,7 @@
 		if (!audioSrc) return;
 
 		if (activeVnBtn === btnEl && activeVnAudio && !activeVnAudio.paused) {
-			activeVnAudio.pause();
+			try { activeVnAudio.pause(); } catch (e) {}
 			btnEl.textContent = "▶";
 			return;
 		}
